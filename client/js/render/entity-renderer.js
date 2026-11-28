@@ -772,6 +772,27 @@ export class EntityRenderer {
     return new Node().addDrawable(mesh, mat);
   }
 
+  // Built-in item models (beds, chests, banners, shields, skulls...) bring their own materials; give this visual
+  // its own copies of the lit ones so the entity's packed light reaches them (full-bright and unlit ones, like
+  // the glint, are left as they are)
+  _ownLitMaterials(v, root, tag = 'item') {
+    v.materials = v.materials.filter((m) => m.ownedCopy !== tag);
+    const copies = new Map();
+    root.traverse((n) => {
+      for (const d of n.drawables) {
+        const m = d.mat, params = m?.params;
+        if (!params?.p || !params.setLight || params.p[10] === 1 || params.p[11] === 1 || v.materials.includes(m)) continue;
+        let copy = copies.get(m);
+        if (!copy) {
+          const own = new EntityParams(); own.p.set(params.p);
+          copy = { ...m, params: own, ownedCopy: tag };
+          copies.set(m, copy); v.materials.push(copy);
+        }
+        d.mat = copy;
+      }
+    });
+  }
+
   _itemObject(item, mat) {
     return this.game.itemRenderer.objectFor(item, mat);
   }
@@ -1470,7 +1491,7 @@ export class EntityRenderer {
       holder.clear();v.foxHeldKey=key;v.foxHeldOffset=null;v.foxHeldGlint=null;
       if(stack){const io=this.game.itemRenderer.objectFor(stack,v.atlasMat,true,e);if(io){
         const offset=new Node(),turn=new Node(),display=new Node();turn.add(display);offset.add(turn);holder.add(offset);
-        applyTransform(display,(io.model.display||{}).ground);display.add(io.obj);v.foxHeldOffset=offset;v.foxHeldTurn=turn;
+        applyTransform(display,(io.model.display||{}).ground);display.add(io.obj);v.foxHeldOffset=offset;v.foxHeldTurn=turn;this._ownLitMaterials(v,offset,'fox');
         if(io.obj.userData.glint)v.foxHeldGlint=io.obj;
       }else v.foxHeldKey=undefined;}
     }
@@ -1506,6 +1527,7 @@ export class EntityRenderer {
           const d = io.model.display || {};
           applyTransform(t, leftHand ? d.thirdperson_lefthand || d.thirdperson_righthand : d.thirdperson_righthand, leftHand);
           t.add(io.obj); off.add(t); turn.add(off); root.add(turn);
+          this._ownLitMaterials(v, root, 'held:' + (leftHand ? 'left' : 'right') + (eye ? ':head' : ''));
           holder.add(root);
           st.root = root;
           st.glint = io.obj.userData.glint ? io.obj : null;
@@ -1551,6 +1573,7 @@ export class EntityRenderer {
     const h = new Node(); applyTransform(h, (io.model.display || {}).head); // renderItem(HEAD)
     h.add(io.obj); t.add(h);
     v.headHolder.add(t);
+    this._ownLitMaterials(v, t, 'head');
   }
 
   _updateCarriedBlock(e, v) {
@@ -1690,6 +1713,7 @@ export class EntityRenderer {
           v.gui3d = io.gui3d;
           v.root.add(v.inner);
           if (io.obj.userData.glint) v.glintNode = v.inner;
+          this._ownLitMaterials(v, v.inner);
         } else v.itemKey = null; // retry next frame (textures still loading)
       }
     }
@@ -1909,6 +1933,7 @@ export class EntityRenderer {
           inner.add(io.obj);
           h.add(inner);
           v.itemGroup.add(h);
+          this._ownLitMaterials(v, h, 'frame');
         }
       }
     }
