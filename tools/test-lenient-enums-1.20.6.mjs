@@ -15,3 +15,9 @@ test('difficulty wraps and unknown game events are ignored',()=>{
   const d=decodePlayBody766('difficulty',new Writer766().u8(6).bool(false).build());assert.equal(d.difficulty,2);
   const e=decodePlayBody766('game_state_change',new Writer766().u8(200).f32(0).build());assert.equal(e.reason,-1);
 });
+test('unknown entity types spawn as pigs, unknown block entity types are skipped (defaulted / nullable registries)',()=>{
+  const uuid=new Uint8Array(16);
+  const w=new Writer766().varint(7).raw(uuid).varint(9999).f64(0).f64(64).f64(0).i8(0).i8(0).i8(0).varint(0).i16(0).i16(0).i16(0);
+  const p=decodePlayBody766('spawn_entity',w.build());assert.equal(p.entityTypeName,'minecraft:pig');
+  const t=decodePlayBody766('tile_entity_data',new Writer766().position(0,64,0).varint(9999).u8(10).u8(0).build());assert.equal(t.nbtData,null);
+});

@@ -300,8 +300,9 @@ function angle(value) {
 }
 
 function blockEntityNbt(tag, type, location) {
+  // BLOCK_ENTITY_TYPE.byId gives null for an unknown id; such block entity data is never applied
   const id = PLAY_SCHEMA_766.blockEntityTypes[type];
-  if (!id) throw new Error("Unknown protocol-766 block entity type " + type);
+  if (!id) return null;
   if (tag && tag.t !== 10) throw new Error("Invalid protocol-766 block entity NBT");
   return {
     t: 10,
@@ -322,10 +323,9 @@ function normalizeLight(packet) {
     out[key + "Words"] = packet[key];
     out[key] = compactMask(bitsetValue(packet[key]));
   }
-  if ((maskValue(out.skyLightMask) & maskValue(out.emptySkyLightMask)) ||
-      (maskValue(out.blockLightMask) & maskValue(out.emptyBlockLightMask))) {
-    throw new Error("Overlapping protocol-766 light masks");
-  }
+  // ClientPacketListener.readSectionList: a section with data takes it even if the empty mask also has it
+  out.emptySkyLightMask = compactMask(maskValue(out.emptySkyLightMask) & ~maskValue(out.skyLightMask));
+  out.emptyBlockLightMask = compactMask(maskValue(out.emptyBlockLightMask) & ~maskValue(out.blockLightMask));
   for (const [key, mask] of [["skyLight", out.skyLightMask], ["blockLight", out.blockLightMask]]) {
     const arrays = packet[key];
     const data = {};
@@ -336,7 +336,7 @@ function normalizeLight(packet) {
       if (bytes?.length !== 2048) throw new Error("Invalid protocol-766 light array");
       data[bit - 1] = bytes.slice();
     }
-    if (next !== arrays.length) throw new Error("Protocol-766 light arrays do not match mask");
+    // arrays beyond the mask are never read natively; too few fail above, as the iterator would
     out[key] = data;
   }
   return out;
@@ -521,7 +521,7 @@ function normalize(name, packet, context = null) {
           z: packet.z * 16 + entry.z
         };
         return blockEntityNbt(entry.nbtData, entry.type, location);
-      })
+      }).filter(Boolean)
     };
   }
 
@@ -598,11 +598,13 @@ function normalize(name, packet, context = null) {
   }
 
   if (name === "spawn_entity") {
-    const entityTypeName = PLAY_SCHEMA_766.entityTypes[packet.type];
-    if (!entityTypeName) throw new Error("Unknown protocol-766 entity type " + packet.type);
+    // ENTITY_TYPE is a defaulted registry: an unknown id is a pig
+    const known = PLAY_SCHEMA_766.entityTypes[packet.type] !== undefined;
+    const entityTypeName = known ? PLAY_SCHEMA_766.entityTypes[packet.type] : "minecraft:pig";
     return {
       ...packet,
-      wireType: packet.type,
+      type: known ? packet.type : PLAY_SCHEMA_766.entityTypes.indexOf("minecraft:pig"),
+      wireType: known ? packet.type : PLAY_SCHEMA_766.entityTypes.indexOf("minecraft:pig"),
       entityTypeName,
       yaw: angle(packet.yaw),
       pitch: angle(packet.pitch),
