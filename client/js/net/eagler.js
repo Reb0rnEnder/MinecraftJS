@@ -16,6 +16,8 @@
 import { platform } from '../platform/platform.js';
 import { decodeUtf8, encodeUtf8 } from '../util/utf8.js';
 import { PROTOCOL_VERSION as GAME_PROTOCOL } from './packets.js';
+import { eaglerProfileFrames } from './eagler-profile.js';
+import { DEFAULT_SKIN_PACKET } from '../game/cosmetics-packets.js';
 
 const BRAND = 'MinecraftJS';
 const VERSION = '1.20.6';
@@ -167,15 +169,11 @@ export class EaglerSocket extends Emitter {
         if (id !== 0x05) throw new Error('Unexpected packet 0x' + id.toString(16));
         this.username = r.str8();
         this.uuid = uuidString(r.bytes(16));
-        // Profile data: the account's chosen Eaglercraft skin and cape (default preset 0 when none),
-        // then finish. The server broadcasts these to the other players.
+        // Profile data: the account's chosen skin and cape, then finish. A cape frame is only
+        // sent when one is selected; otherwise the server keeps its own/Mojang cape.
         const profile = this.game && this.game.cosmetics && this.game.cosmetics.eaglerProfile
           ? this.game.cosmetics.eaglerProfile() : null;
-        const skin = profile && profile.skin ? profile.skin : new Uint8Array([0x01, 0, 0, 0, 0]);
-        this.sock.sendBinary(new Writer().byte(0x07).str8('skin_v1').short(skin.length).bytes(skin).done());
-        if (profile && profile.cape) {
-          this.sock.sendBinary(new Writer().byte(0x07).str8('cape_v1').short(profile.cape.length).bytes(profile.cape).done());
-        }
+        for (const frame of eaglerProfileFrames(profile, DEFAULT_SKIN_PACKET)) this.sock.sendBinary(frame);
         this.sock.sendBinary(new Uint8Array([0x08]));
         this.state = 'finish';
       } else if (this.state === 'finish') {
