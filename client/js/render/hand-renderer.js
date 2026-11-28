@@ -70,6 +70,8 @@ export class HandRenderer {
         copies.set(source,{...source,params});
       }d.mat=copies.get(source);
     }});
+    // these copies take the hand's light every frame (they started with whatever light the shared material had)
+    if(object)object.litCopies=[...copies.values()].filter(m=>m.params?.setLight);
     return object;
   }
 
@@ -207,6 +209,7 @@ export class HandRenderer {
       this.itemKey = key;
       this.content.clear();
       this.itemObj = null;
+      this.litCopies = [];
       if (held) {
         const io = this._itemObject(held);
         if (io) {
@@ -217,6 +220,7 @@ export class HandRenderer {
           s05.add(io.obj); t.add(s05); s2.add(t);
           this.itemObj = s2;
           this.content.add(s2);
+          this.litCopies = io.litCopies || [];
         }
       } else if (!pl.invisible) {
         this.content.add(this._arm());
@@ -228,6 +232,7 @@ export class HandRenderer {
     const blk = firstPersonBlockLight(g,eye,g.world.getBlockLight(Math.floor(eye[0]), Math.floor(eye[1]), Math.floor(eye[2])));
     if (this.armMat) this.armMat.params.setLight(sky, blk);
     this.atlasMat.params.setLight(sky, blk);
+    for (const m of this.litCopies || []) m.params.setLight(sky, blk);
 
     // Build transform chain each frame (as GL matrix ops, in order)
     const ops = [];

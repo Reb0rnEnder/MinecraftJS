@@ -640,6 +640,27 @@ export class EntityRenderer {
     return new Node().addDrawable(mesh, mat);
   }
 
+  // Built-in item models (beds, chests, banners, shields, skulls...) bring their own materials; give this visual
+  // its own copies of the lit ones so the entity's packed light reaches them (full-bright and unlit ones, like
+  // the glint, are left as they are)
+  _ownLitMaterials(v, root, tag = 'item') {
+    v.materials = v.materials.filter((m) => m.ownedCopy !== tag);
+    const copies = new Map();
+    root.traverse((n) => {
+      for (const d of n.drawables) {
+        const m = d.mat, params = m?.params;
+        if (!params?.p || !params.setLight || params.p[10] === 1 || params.p[11] === 1 || v.materials.includes(m)) continue;
+        let copy = copies.get(m);
+        if (!copy) {
+          const own = new EntityParams(); own.p.set(params.p);
+          copy = { ...m, params: own, ownedCopy: tag };
+          copies.set(m, copy); v.materials.push(copy);
+        }
+        d.mat = copy;
+      }
+    });
+  }
+
   _itemObject(item, mat) {
     return this.game.itemRenderer.objectFor(item, mat);
   }
@@ -1175,6 +1196,7 @@ export class EntityRenderer {
           t2.add(t3); s2.add(t2); t1.add(s2);
           v.itemHolder.add(t1);
           v.heldT1 = t1;
+          this._ownLitMaterials(v, t1, 'held');
           v.heldGlint = io.obj.userData.glint ? io.obj : null;
         } else v.heldKey = undefined;
       }
@@ -1215,6 +1237,7 @@ export class EntityRenderer {
     t.scale.set(0.625, -0.625, -0.625);
     t.add(io.obj);
     v.headHolder.add(t);
+    this._ownLitMaterials(v, t, 'head');
   }
 
   _updateNameTag(e, v, p) {
@@ -1333,6 +1356,7 @@ export class EntityRenderer {
           v.gui3d = io.gui3d;
           v.root.add(v.inner);
           if (io.obj.userData.glint) v.glintNode = v.inner;
+          this._ownLitMaterials(v, v.inner);
         } else v.itemKey = null; // retry next frame (textures still loading)
       }
     }
@@ -1514,6 +1538,7 @@ export class EntityRenderer {
           inner.add(io.obj);
           h.add(inner);
           v.itemGroup.add(h);
+          this._ownLitMaterials(v, h, 'frame');
         }
       }
     }
