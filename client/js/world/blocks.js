@@ -1,3 +1,4 @@
+import { NATIVE_RENDER_LAYERS } from '../render/render-layers-1.20.6.js';
 // Block registry for 1.13.2: block definitions are indexed by the flattened
 // registry id, while chunk values are direct global block-state ids.
 // Worker-safe (no DOM). Call initBlocks(blocksJson, shapesJson) once.
@@ -65,7 +66,7 @@ export function initBlocks(blocksJson, shapesJson) {
   for (const k of Object.keys(blocksByName)) delete blocksByName[k];
   for (const b of blocksJson) {
     const name = b.name;
-    const stairs = STAIRS(name),renderLayer=shapesJson?.render?.layers?.[name];
+    const stairs = STAIRS(name),renderLayer=shapesJson?.render?.layers?.[name]??NATIVE_RENDER_LAYERS[name];
     if(shapesJson?.render?.layers&&!renderLayer)throw Error("Missing native block render layer: "+name);
     const def = {
       id: b.id,

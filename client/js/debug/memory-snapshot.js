@@ -23,7 +23,7 @@ export function memorySnapshot(game) {
   let terrainVertexBytes = 0, terrainVertices = 0, terrainMeshes = 0, terrainCpuBytes = 0;
   const meshes = new Set();
   for (const s of game.renderer?.sections?.values() || []) {
-    for (const layer of ['solid', 'cutout', 'translucent', 'tripwire']) {
+    for (const layer of ['solid', 'cutoutMipped', 'cutout', 'translucent', 'tripwire']) {
       const m = s[layer]; if (!m || meshes.has(m)) continue; meshes.add(m);
       terrainMeshes++; terrainVertices += m.vertexCount || 0;
       terrainVertexBytes += m.vsize ?? m.byteLength ?? 0;
@@ -32,7 +32,7 @@ export function memorySnapshot(game) {
   }
   let pendingUploadBytes = 0;
   for (const m of game._meshUploads || [])
-    for (const layer of ['solid', 'cutout', 'translucent', 'tripwire']) pendingUploadBytes += bytes(m[layer]);
+    for (const layer of ['solid', 'cutoutMipped', 'cutout', 'translucent', 'tripwire']) pendingUploadBytes += bytes(m[layer]);
   let cullingBytes = 0;
   for (const key of ['state', 'dirs', 'queue', 'columns']) cullingBytes += bytes(game.renderer?.culler?.[key]);
   const heap = globalThis.performance?.memory;
