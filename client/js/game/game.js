@@ -71,7 +71,7 @@ import { Scoreboard } from './scoreboard.js';
 import { Interaction } from './interaction.js';
 import { Accounts } from './accounts.js';
 import { Cosmetics } from './cosmetics.js';
-import { scheduleAutoLogin, cancelAutoLogin } from './auto-login.js';
+import { scheduleAutoLogin, cancelAutoLogin, observeServerChat } from './auto-login.js';
 import { platform } from '../platform/platform.js';
 import { buildSlice } from '../world/slice.js';
 import { setModelDevice } from '../render/boxmodel.js';
@@ -571,6 +571,7 @@ export class Game {
         }
         auth = { accessToken: acc.accessToken, uuid: acc.uuid };
       }
+      if (acc.type === 'microsoft') { try { await this.cosmetics.prepareProfile(acc); } catch (e) { /* no skin route */ } }
       username = acc.name;
     }
     if(attempt!==this.connectAttempt)return;
@@ -750,6 +751,7 @@ export class Game {
   on_chat(p) {
     this.hud.checkAchievement(p.message);
     const text = chatToLegacy(p.message);
+    observeServerChat(this, text);
     if (p.position === 2) this.hud.setActionBar(text);
     else this.hud.addChat(text, p.message);
   }
