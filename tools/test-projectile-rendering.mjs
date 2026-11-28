@@ -18,7 +18,7 @@ function fixture(){
  byName.set('fire_charge',{id:200});
  const game={items:{byName,potionColor:()=>0x123456},assets:{atlas:{entries:new Map([['sprite',{uv:[0,0,1,1]}],['liquid',{uv:[0,0,1,1]}]])}},
  itemRenderer:{iconKey:s=>String(s.id),modelFor:s=>{seen.push(s);return{layers:s.custom?['liquid','sprite']:['sprite']};}},entityRenderer:{remove(){}},world:{}};
- const manager=new EntityManager(game),renderer=Object.assign(Object.create(EntityRenderer.prototype),{game,device,atlasTex:{},group:new Node(),visuals:new Map(),_cachedMesh:(key,make)=>make(),_mat:()=>({})});
+ const manager=new EntityManager(game),renderer=Object.assign(Object.create(EntityRenderer.prototype),{game,device,atlasTex:{},group:new Node(),visuals:new Map(),_cachedMesh:(key,make)=>make(),_mat:(v)=>{const m={params:{setTint(){},setLight(){},p:new Float32Array(16)}};v?.materials?.push(m);return m;}});
  return{manager,renderer,seen,byName};
 }
 for(const[name,oldId,oldItem]of cases)test(mcassets.MC_VERSION+': wire spawn renders '+name,()=>{
