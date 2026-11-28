@@ -77,6 +77,8 @@ export class CommandTree {
   namedRegistry(key){
     const codec=simplify(this.game.dimensionCodec),path=key.replace(/^minecraft:/,''),exists=codec&&(Object.hasOwn(codec,key)||Object.hasOwn(codec,path)||Object.hasOwn(codec,':'+path));
     if(exists)return registryEntries(codec,key).map(e=>e.name);
+    // Attribute is a static registry in 1.20.6
+    if(key==='minecraft:attribute')return Object.values(ITEM_DATA_766.registries.attribute||{});
     const kind=RESOURCE_KINDS[key];return kind?this.registry(kind):this.game.assets?.data?.commandRegistries?.[key];
   }
   argument(node,text,start) {
