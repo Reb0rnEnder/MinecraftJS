@@ -1,29 +1,43 @@
 // Auto Login for offline-mode ("cracked") servers.
 // A /login or /register command typed in chat is remembered per server + account name.
-// Register commands are converted to the matching /login command. Everything is stored
-// in this browser's settings store only.
+// The original command is kept so a registration form still works, while /login is sent on
+// the next join. Storage is opt-in and only ever lives in this browser's settings store.
 import { platform } from '../platform/platform.js';
 import { C } from '../net/packets.js';
 import { tr } from '../gui/i18n.js';
+import { entryCommand, fallbackCommand, maskedCommand, normalizeCommand, parseLoginCommand } from './auto-login-command.js';
 
 const KEY = 'minecraftjs.autologin';
-const MAX_COMMAND = 100;
-const SEND_DELAY = 1500;
+const ENABLED_KEY = 'minecraftjs.autologin.enabled';
+const DELAY_KEY = 'minecraftjs.autologin.delay';
+export const MAX_COMMAND = 100;
+const DEFAULT_DELAY = 1500;
+const MAX_ATTEMPTS = 2;
 
 let timer = null;
+let promptTimer = null;
 let generation = 0;
+let session = null;
+let attempts = 0;
+let lastPromptAt = 0;
+
+export { maskedCommand, normalizeCommand };
 
 function readStore() {
   try {
     const data = JSON.parse(platform().loadSetting(KEY) || '{}');
-    return {
-      version: 1,
-      entries: Array.isArray(data.entries)
-        ? data.entries.filter((e) => e && e.server && e.account && e.command)
-        : [],
-    };
+    if (!Array.isArray(data.entries)) return { version: 2, entries: [] };
+    const entries = data.entries.filter((e) => e && e.server && e.account && (e.command || e.login)).map((e) => {
+      const parsed = parseLoginCommand(e.command, MAX_COMMAND);
+      return {
+        ...e,
+        mode: e.mode || (parsed ? parsed.mode : 'login'),
+        login: e.login || (parsed ? parsed.login : e.command),
+      };
+    });
+    return { version: 2, entries };
   } catch (e) {
-    return { version: 1, entries: [] };
+    return { version: 2, entries: [] };
   }
 }
 
@@ -46,12 +60,31 @@ function serverName(addr) {
   return addr.port ? host + ':' + addr.port : host;
 }
 
-// The server and account a command typed or shown now belongs to.
+// Storage is opt-in: no command is captured or sent until the user turns it on.
+export function autoLoginEnabled() {
+  return platform().loadSetting(ENABLED_KEY) === 'true';
+}
+
+export function setAutoLoginEnabled(on) {
+  platform().saveSetting(ENABLED_KEY, on ? 'true' : 'false');
+  if (!on) cancelAutoLogin();
+}
+
+export function autoLoginDelay() {
+  const n = Number(platform().loadSetting(DELAY_KEY));
+  return Number.isFinite(n) && n > 0 ? Math.min(15000, Math.max(500, n)) : DEFAULT_DELAY;
+}
+
+export function setAutoLoginDelay(ms) {
+  platform().saveSetting(DELAY_KEY, String(Math.min(15000, Math.max(500, Number(ms) || DEFAULT_DELAY))));
+}
+
+// The server and account a command typed or shown now belongs to. The account record is the
+// stable name (an in-game display name can differ for Microsoft accounts), with the join name
+// as a fallback for offline accounts that have no record yet.
 export function currentPair(game) {
-  const server = serverName(game.serverAddress || game.settings?.lastServer || null);
-  const account = String(
-    (game.inWorld && game.username) || game.accounts?.active()?.name || ''
-  ).trim();
+  const server = serverName(game.serverAddress || null);
+  const account = String(game.accounts?.active()?.name || game.username || '').trim();
   return { key: pairKey(server, account), server, account };
 }
 
@@ -68,33 +101,29 @@ export function findAutoLogin(server, account) {
 
 export function currentAutoLogin(game) {
   const pair = currentPair(game);
-  return pair.server && pair.account ? findAutoLogin(pair.server, pair.account) : null;
+  if (!pair.server) return null;
+  return findAutoLogin(pair.server, pair.account)
+    || (game.username ? findAutoLogin(pair.server, game.username) : null)
+    || null;
 }
 
-// Only /login and /register commands are accepted. /register password becomes
-// /login password so the next join can log in without registering again.
-export function normalizeCommand(text) {
-  const command = String(text || '').trim().slice(0, MAX_COMMAND);
-  if (!/^\/(login|register)\b/i.test(command)) return '';
-  const login = command.match(/^\/login\s+\S/i);
-  if (login) return command.replace(/^\/login/i, '/login');
-  const register = command.match(/^\/register\s+(\S+)/i);
-  return register ? '/login ' + register[1] : '';
+// Kept for callers that only need the /login form.
+export function normalizeCommandText(text) {
+  return normalizeCommand(text, MAX_COMMAND);
 }
 
 export function saveAutoLogin(server, account, text) {
   server = String(server || '').trim();
   account = String(account || '').trim();
-  const command = normalizeCommand(text);
-  if (!server || !account || !command) return null;
+  const parsed = parseLoginCommand(text, MAX_COMMAND);
+  if (!server || !account || !parsed) return null;
   const store = readStore();
   const key = pairKey(server, account);
   let entry = store.entries.find((e) => entryKey(e) === key);
   if (entry) {
-    entry.command = command;
-    entry.updatedAt = Date.now();
+    Object.assign(entry, { command: parsed.command, login: parsed.login, mode: parsed.mode, updatedAt: Date.now() });
   } else {
-    entry = { server, account, command, updatedAt: Date.now() };
+    entry = { server, account, command: parsed.command, login: parsed.login, mode: parsed.mode, updatedAt: Date.now() };
     store.entries.push(entry);
   }
   writeStore(store);
@@ -112,35 +141,73 @@ export function removeAutoLogin(server, account) {
 }
 
 export function captureAutoLogin(game, text) {
-  const command = normalizeCommand(text);
-  if (!command) return null;
+  if (!autoLoginEnabled()) return null;
+  const parsed = parseLoginCommand(text, MAX_COMMAND);
+  if (!parsed) return null;
   const pair = currentPair(game);
-  return pair.server && pair.account ? saveAutoLogin(pair.server, pair.account, command) : null;
-}
-
-export function maskedCommand(command) {
-  const match = String(command || '').match(/^(\S+)\s+/);
-  return match ? match[1] + ' ******' : String(command || '');
+  return pair.server && pair.account ? saveAutoLogin(pair.server, pair.account, text) : null;
 }
 
 export function cancelAutoLogin() {
   generation++;
-  if (timer !== null) {
-    clearTimeout(timer);
-    timer = null;
-  }
+  session = null;
+  attempts = 0;
+  if (timer !== null) { clearTimeout(timer); timer = null; }
+  if (promptTimer !== null) { clearTimeout(promptTimer); promptTimer = null; }
+}
+
+function send(game, command) {
+  if (!command) return false;
+  game.send(C.chat(command));
+  return true;
 }
 
 export function scheduleAutoLogin(game) {
   cancelAutoLogin();
+  if (!autoLoginEnabled()) return;
   const entry = currentAutoLogin(game);
   if (!entry || !game.inWorld) return;
   const conn = game.conn;
   const gen = generation;
+  session = { conn, entry };
+  attempts = 0;
   timer = setTimeout(() => {
     timer = null;
     if (gen !== generation || game.conn !== conn || !game.inWorld) return;
-    game.send(C.chat(entry.command));
-    if (game.hud) game.hud.addChat('§a' + tr('minecraftjs.autologin.sent'), null, true);
-  }, SEND_DELAY);
+    send(game, entryCommand(entry));
+    attempts = 1;
+    timer = setTimeout(() => {
+      timer = null;
+      if (gen !== generation || game.conn !== conn || !game.inWorld || attempts >= MAX_ATTEMPTS) return;
+      send(game, entryCommand(entry));
+      attempts++;
+    }, autoLoginDelay() * 2);
+    if (game.hud) game.hud.addChat('\u00a7a' + tr('minecraftjs.autologin.sent'), null, true);
+  }, autoLoginDelay());
+}
+
+// Server chat tells us whether the login succeeded or the server wants another command. This
+// also covers a server that logs the player out mid-session (no new join packet is sent).
+export function observeServerChat(game, text) {
+  if (!session || session.conn !== game.conn || !autoLoginEnabled()) return;
+  const line = String(text || '');
+  if (!line) return;
+  if (/logged in|login successful|successfully logged|you are now logged|authenticated|already logged/i.test(line)) {
+    if (timer !== null) { clearTimeout(timer); timer = null; }
+    return;
+  }
+  if (!/\/login|please log ?in|use \/login|type \/login|not logged in|need to log ?in|\/register|please register|use \/register|type \/register/i.test(line)) return;
+  const now = Date.now();
+  if (now - lastPromptAt < 1000) return;
+  lastPromptAt = now;
+  if (timer !== null) { clearTimeout(timer); timer = null; }
+  if (promptTimer !== null) clearTimeout(promptTimer);
+  const registerPrompt = /\/register|please register|use \/register|type \/register/i.test(line);
+  const command = registerPrompt ? fallbackCommand(session.entry) : entryCommand(session.entry);
+  const conn = session.conn;
+  promptTimer = setTimeout(() => {
+    promptTimer = null;
+    if (!autoLoginEnabled() || game.conn !== conn || !game.inWorld) return;
+    send(game, command);
+  }, 400);
 }

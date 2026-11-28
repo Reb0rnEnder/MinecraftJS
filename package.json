@@ -10,7 +10,8 @@
     "test:adventure-tooltips": "node tools/adventure-tooltip-fixtures.mjs --check && node --test tools/test-adventure-tooltips.mjs tools/test-adventure.mjs",
     "test:resource-layers": "node --test tools/test-resource-layers.mjs tools/test-resource-image-namespaces.mjs tools/test-font-spacing.mjs",
     "test:wolf-parity": "node --test tools/test-wolf-collar.mjs",
-    "test:model-cache": "node --test tools/test-model-bundle-signature.mjs"
+    "test:model-cache": "node --test tools/test-model-bundle-signature.mjs",
+    "test:login": "node --test tools/test-login-profile.mjs"
   },
   "dependencies": {
     "express": "^4.18.2",
@@ -20,5 +21,8 @@
   "devDependencies": {
     "esbuild": "^0.25.12",
     "ffmpeg-static": "^5.3.0"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }
