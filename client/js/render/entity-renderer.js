@@ -115,6 +115,13 @@ function spriteMesh(device, u0, v0, u1, v1, w = 1, h = 1) {
   return device.createMesh(FORMAT.color, data, { quads: true });
 }
 
+// The same camera-facing quad for the lit entity shader (normal toward the camera), so ThrownItemRenderer and
+// ExperienceOrbRenderer sprites take the world light like other entities
+function litSpriteMesh(u0, v0, u1, v1, w = 1, h = 1) {
+  const x = w / 2, y = h / 2;
+  return entityMesh([-x, y, 0, -x, -y, 0, x, -y, 0, x, y, 0], [u0, v0, u0, v1, u1, v1, u1, v0], [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], null, { quads: true });
+}
+
 // Name tag scale and sneaking drop for this release (1.14: 0.025 with the sneak drop)
 const NAME_TAG = { scale: 0.025, sneakOffset: true };
 
@@ -783,13 +790,14 @@ export class EntityRenderer {
       case 'xp': {
         const size = e.count >= 2477 ? 10 : e.count >= 1237 ? 9 : e.count >= 617 ? 8 : e.count >= 307 ? 7 : e.count >= 149 ? 6 : e.count >= 73 ? 5 : e.count >= 37 ? 4 : e.count >= 17 ? 3 : e.count >= 7 ? 2 : e.count >= 3 ? 1 : 0;
         const u0 = (size % 4) * 16 / 64, v0 = Math.floor(size / 4) * 16 / 64;
-        const mesh = this._cachedMesh('xp' + size, () => spriteMesh(this.device, u0, v0, u0 + 0.25, v0 + 0.25));
+        const mesh = this._cachedMesh('litxp' + size, () => litSpriteMesh(u0, v0, u0 + 0.25, v0 + 0.25));
         v = { root: new Node(), kind: 'xp', materials: [] };
-        v.params = colorParams(1, 1, 1, 1, 0.01, 1);
+        // ExperienceOrbRenderer: itemEntityTranslucentCull, alpha 128, lit by the world with block light + 7
+        v.orbMat = this._mat(v, 'entity/experience_orb.png', { alphaTest: 0.01, transparent: true, cull: true });
         const sp = new Node();
         sp.billboard = true;
         sp.scale.setScalar(0.3);
-        sp.addDrawable(mesh, material('color', 'entity/experience_orb.png', v.params, { blend: 'add', depthWrite: false }), { order: 4 });
+        sp.addDrawable(mesh, v.orbMat, { order: 4 });
         v.sprite = sp;
         v.root.add(sp);
         break;
@@ -818,21 +826,24 @@ export class EntityRenderer {
           const layer = m.layers && m.layers[m.layers.length > 1 ? 1 : 0];
           const entry = layer ? this.game.assets.atlas.entries.get(layer) : null;
           if (entry) {
-            const mesh = this._cachedMesh('sprite:' + layer, () => spriteMesh(this.device, entry.uv[0], entry.uv[1], entry.uv[2], entry.uv[3]));
-            v.spriteParams = colorParams(1, 1, 1, 1, 0.1, 1);
+            const mesh = this._cachedMesh('litsprite:' + layer, () => litSpriteMesh(entry.uv[0], entry.uv[1], entry.uv[2], entry.uv[3]));
+            // ThrownItemRenderer: lit by the world; fireballs are registered full bright
+            const fullBright = name === 'fireball' || name === 'small_fireball';
             const n = new Node();
             n.billboard = true;
             const s = name === 'fireball' ? 2 : 0.5;
             n.scale.setScalar(s);
-            n.addDrawable(mesh, material('color', this.atlasTex, v.spriteParams, { blend: 'none' }));
+            n.addDrawable(mesh, this._mat(v, this.atlasTex, { alphaTest: 0.1, fullBright }));
             v.billboard = n;
             v.root.add(n);
             // RenderSnowball draws the whole item: the potion's liquid layer tinted with PotionUtils.getColor
             const over = name === 'potion' && m.layers.length > 1 ? this.game.assets.atlas.entries.get(m.layers[0]) : null;
             if (over) {
               const c = this.game.items.potionColor(item);
-              const om = this._cachedMesh('sprite:' + m.layers[0], () => spriteMesh(this.device, over.uv[0], over.uv[1], over.uv[2], over.uv[3]));
-              n.addDrawable(om, material('color', this.atlasTex, colorParams(((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255, 1, 0.1, 1), { blend: 'none' }));
+              const om = this._cachedMesh('litsprite:' + m.layers[0], () => litSpriteMesh(over.uv[0], over.uv[1], over.uv[2], over.uv[3]));
+              const tinted = this._mat(v, this.atlasTex, { alphaTest: 0.1 });
+              tinted.params.setTint(((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255, 1);
+              n.addDrawable(om, tinted);
             }
           }
         } else if (name === 'wither_skull') {
@@ -1686,7 +1697,9 @@ export class EntityRenderer {
   _renderXp(e, v, partial) {
     const t = (e.ticks + partial) / 2;
     const r = (Math.sin(t) + 1) * 0.5;
-    v.params[0] = r; v.params[1] = 1; v.params[2] = (Math.sin(t + 4.1887903) + 1) * 0.1; v.params[3] = 0.5;
+    const params = v.orbMat.params;
+    params.setTint(Math.floor(r * 255) / 255, 1, Math.floor((Math.sin(t + 4.1887903) + 1) * 0.1 * 255) / 255, 128 / 255);
+    params.setLight(params.p[8], Math.min(15, params.p[9] + 7)); // getBlockLightLevel + 7
     v.sprite.position.y = 0.1;
   }
 
