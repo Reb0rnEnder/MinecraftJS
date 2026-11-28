@@ -1,3 +1,4 @@
+import { tickProjectile766, OBJECT_NAMES } from './projectile-physics.js';
 import { tickDroppedItem } from './dropped-item.js';
 import{pickupVisual,pickupPosition,tickPickupVisuals}from'./item-pickup.js';
 import {isSquid,initSquid,tickSquid,squidInWater} from './squid-animation.js';
@@ -161,6 +162,14 @@ export class EntityManager {
       default: e.kind = 'projectile'; break;
     }
     if(e.kind==='projectile'&&p.type===63)e.pickable=true; // Native large fireballs can be punched back.
+    e.entityName = OBJECT_NAMES[p.type];
+    // handleSpawnObject builds fireballs from the speed as acceleration (normalized to 0.1) and drops the data,
+    // so they start without motion
+    if ([63, 64, 66, 93].includes(p.type) && p.velocity) {
+      const ax = p.velocity.x / 8000, ay = p.velocity.y / 8000, az = p.velocity.z / 8000, len = Math.sqrt(ax * ax + ay * ay + az * az);
+      if (len) { e.accelX = ax / len * 0.1; e.accelY = ay / len * 0.1; e.accelZ = az / len * 0.1; }
+      e.motionX = e.motionY = e.motionZ = 0;
+    }
     this.add(e);
   }
 
@@ -229,10 +238,11 @@ export class EntityManager {
     // EntityMinecart: turnProgress = increments + 2
     if (e.kind === 'boat') e.inc = inc + 5;
     else if (e.kind === 'minecart') e.inc = inc + 2;
-    if (e.kind === 'item' || e.kind === 'xp' || e.kind === 'arrow' || e.kind === 'projectile' || e.kind === 'falling' || e.kind === 'tnt' || e.kind === 'fishhook') {
-      // Non-living entities snap like vanilla's setPositionAndRotation for these
-      e.inc = 1;
-    }
+    if (e.kind === 'item' || e.kind === 'xp' || e.kind === 'arrow' || e.kind === 'projectile' || e.kind === 'falling' || e.kind === 'tnt') {
+      // Entity.setPositionAndRotation2 for non-living entities: setPosition + setRotation at once (the previous-
+      // tick position stays, so the frame interpolates into the correction); the next tick still simulates
+      e.x = x; e.y = y; e.z = z; e.yaw = yaw; e.pitch = pitch; e.inc = 0;
+    } else if (e.kind === 'fishhook') e.inc = 1;
   }
 
   relMove(p, move, look) {
@@ -702,16 +712,9 @@ export class EntityManager {
       } else if(e.kind==='falling'){
         tickFallingBlock(e,g.world);
       } else if ((e.kind === 'item' || e.kind === 'xp' || e.kind === 'arrow' || e.kind === 'projectile' || e.kind === 'falling' || e.kind === 'tnt') && !(e.kind === 'projectile' && e.type === 76)) {
-        // Client-side motion between server updates
-        if (e.kind !== 'arrow' || !e.inGround) {
-          e.x += e.motionX; e.y += e.motionY; e.z += e.motionZ;
-          const drag = e.kind === 'item' || e.kind === 'xp' ? 0.98 : 0.99;
-          e.motionX *= drag; e.motionY = (e.motionY - (e.kind === 'projectile' ? 0.03 : 0.04)) * 0.98; e.motionZ *= drag;
-          // stop at the ground
-          const st = g.world.getState(Math.floor(e.x), Math.floor(e.y), Math.floor(e.z));
-          const b = blocks[st >> 4];
-          if (b && b.opaque) { e.y = Math.floor(e.y) + 1; e.motionY = 0; e.motionX *= 0.5; e.motionZ *= 0.5; }
-        }
+        // Client-side motion between server updates: each type's native tick (projectile-physics.js); others
+        // (eye of ender) just move by their motion
+        if (!tickProjectile766(e, g.world, e.kind === 'xp' ? [g.player, ...[...this.map.values()].filter(o => o.kind === 'player')].filter(Boolean) : [])) { e.x += e.motionX; e.y += e.motionY; e.z += e.motionZ; }
       }
       tickEntityEffects(e, this);
       if (e.kind === 'mob' && e.type === 63) this._dragonUpdate(e);
