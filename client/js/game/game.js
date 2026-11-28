@@ -93,7 +93,7 @@ import { Scoreboard } from './scoreboard.js';
 import { Interaction } from './interaction.js';
 import { Accounts } from './accounts.js';
 import { Cosmetics } from './cosmetics.js';
-import { scheduleAutoLogin, cancelAutoLogin } from './auto-login.js';
+import { scheduleAutoLogin, cancelAutoLogin, observeServerChat } from './auto-login.js';
 import { platform } from '../platform/platform.js';
 import { buildSlice } from '../world/slice.js';
 import { setModelDevice } from '../render/boxmodel.js';
@@ -661,6 +661,7 @@ export class Game {
         }
         auth = { accessToken: acc.accessToken, uuid: acc.uuid };
       }
+      if (acc.type === 'microsoft') { try { await this.cosmetics.prepareProfile(acc); } catch (e) { /* no skin route */ } }
       username = acc.name;
     }
     if(attempt!==this.connectAttempt)return;
@@ -866,6 +867,7 @@ export class Game {
     if(this.hiddenPlayers?.has(p.sender)||(this.socialBlocking?.isBlocked(p.sender)||this.blockedPlayers?.has(p.sender)))return;
     if(this.settings.hideMatchedNames){const name=chatToLegacy(p.message).replace(/§./g,'').match(/<([^>]+)>/)?.[1],id=[...(this.scoreboard?.players||[])].find(([,player])=>player.name===name)?.[0];if(id&&(this.hiddenPlayers?.has(id)||(this.socialBlocking?.isBlocked(id)||this.blockedPlayers?.has(id))))return;}
     const text = chatToLegacy(p.message);
+    observeServerChat(this, text);
     if (p.position === 2) this.hud.setActionBar(text);
     else if(p.position===0)this.hud.queueChatMessage(text,p.message);
     else this.hud.addChat(text, p.message);
