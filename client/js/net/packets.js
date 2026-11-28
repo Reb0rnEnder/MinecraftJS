@@ -10,6 +10,7 @@ import { writeAnonymousNbt } from "./nbt-anonymous.js";
 // The 26.3 table renames chat_message -> chat and appends the LastSeenMessages.Update
 // checksum byte. Keep the historical export name for the game's chat tracking.
 export const chatState263 = new ChatState766({out: OUT, checksum: true});
+export const chatState774 = chatState263;
 export const chatState762 = chatState263;
 export const PROTOCOL_VERSION = 777;
 export const decodePacket = (data) => decodePlayPacket766(data);

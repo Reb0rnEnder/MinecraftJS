@@ -67,6 +67,22 @@ function componentsEqual(a,b){
 }
 export function stackable(a, b) { return sameItem(a, b) && componentsEqual(a, b); }
 
+// ItemStack.matchesIgnoringComponents marked with ignoreSwapAnimation (1.21.11): damage is
+// excluded from re-equip decisions, but remains significant for stacking.
+export function stackMatchesForSwapAnimation(a, b) {
+  if (a === b) return true;
+  if (!a || !b || a.id !== b.id || (a.count | 0) !== (b.count | 0)) return false;
+  const strip = (comps) => {
+    if (!comps) return comps;
+    if (Array.isArray(comps)) return comps.filter((e) => e && e.type !== 'minecraft:damage' && e.type !== 'damage');
+    const out = { ...comps };
+    delete out['minecraft:damage']; delete out.damage;
+    return out;
+  };
+  return valueEqual(strip(a.effectiveComponents), strip(b.effectiveComponents))
+    && valueEqual(strip(a.componentPatch), strip(b.componentPatch));
+}
+
 const ARMOR_POINTS = {
   leather: [1, 3, 2, 1], chainmail: [2, 5, 4, 1], iron: [2, 6, 5, 2], diamond: [3, 8, 6, 3], netherite: [3, 8, 6, 3], golden: [2, 5, 3, 1],
 };

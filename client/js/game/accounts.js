@@ -153,8 +153,9 @@ export class Accounts {
     if (!account || account.type !== 'microsoft') throw new Error('Only Microsoft accounts can change a Mojang cape');
     const fresh = await this.ensureFresh(account, true);
     const r = await authPost('/auth/cape', { accessToken: fresh.accessToken, capeId });
-    if (r.status !== 200 || !r.json?.profile) throw new Error((r.json && r.json.error) || 'Could not change the cape');
-    return this.applyProfile(fresh, r.json.profile);
+    if (r.status !== 200) throw new Error((r.json && r.json.error) || 'Could not change the cape');
+    if (r.json && r.json.profile) return this.applyProfile(fresh, r.json.profile);
+    return this.profile(fresh);
   }
 
   async hideCape(account) {
