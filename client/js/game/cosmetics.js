@@ -5,7 +5,9 @@ import { platform } from '../platform/platform.js';
 import { decodeBase64 } from '../util/base64.js';
 import { decodePng } from '../util/png.js';
 import { EAGLER_CAPES, EAGLER_SKINS } from '../net/eagler-presets.js';
+import { fetchSkin } from '../net/proxies.js';
 import { parseUserSkin } from '../render/entity-renderer.js';
+import { DEFAULT_SKIN_PACKET, presetPacket, skinPacketFromImage, capePacketFromImage } from './cosmetics-packets.js';
 
 const KEY = 'minecraftjs.cosmetics';
 
@@ -30,6 +32,7 @@ export class Cosmetics {
     this.game = game;
     this.data = read();
     this.cache = new Map(); // account id -> { skin: {version, texture}, cape: {version, texture} }
+    this.officialSkins = new Map(); // Microsoft account id -> { url, img, slim }
   }
 
   save() { platform().saveSetting(KEY, JSON.stringify(this.data)); }
@@ -52,21 +55,41 @@ export class Cosmetics {
   setCape(accountId, pngBase64, presetId = null) {
     if (!accountId) return null;
     if (!pngBase64) { this.clearCape(accountId); return this.entry(accountId); }
-    this._update(accountId, { cape: String(pngBase64), capePreset: presetId });
+    this._update(accountId, { cape: String(pngBase64), capePreset: presetId, capeMode: 'local' });
     return this.entry(accountId);
   }
 
+  // The model choice is independent of the skin source: a Microsoft account uploads the skin to
+  // Mojang, so its slim choice has to be remembered locally until the next upload.
   setSlim(accountId, slim) {
+    if (!accountId) return null;
+    const old = this.entry(accountId) || {};
+    this._update(accountId, { slimOverride: !!slim, ...(old.skin ? { slim: !!slim } : {}) });
+    return this.entry(accountId);
+  }
+
+  slimFor(account, fallback = false) {
+    const e = account && this.entry(account.id);
+    return e && e.slimOverride !== undefined ? !!e.slimOverride : !!fallback;
+  }
+
+  // A local custom cape and an active Mojang cape can both exist; the mode picks which one is worn.
+  capeMode(accountId) {
     const e = this.entry(accountId);
-    if (!e || !e.skin) return null;
-    this._update(accountId, { slim: !!slim });
+    return e && e.capeMode === 'official' ? 'official' : 'local';
+  }
+
+  setCapeMode(accountId, mode) {
+    if (!accountId) return null;
+    const old = this.entry(accountId) || {};
+    this._update(accountId, { capeMode: mode === 'official' ? 'official' : 'local' });
     return this.entry(accountId);
   }
 
   clearSkin(accountId) {
     const e = this.entry(accountId);
     if (!e) return;
-    delete e.skin; delete e.skinPreset; delete e.slim;
+    delete e.skin; delete e.skinPreset; delete e.slim; delete e.slimOverride;
     if (!e.cape) delete this.data.accounts[accountId]; else e.updatedAt = Date.now();
     this.save(); this.refresh();
   }
@@ -108,14 +131,19 @@ export class Cosmetics {
     if (!e || !e.skin) return null;
     const texture = this._texture(acc.id, 'skin', e);
     if (!texture) return null;
-    return { path: e.slim ? 'entity/alex.png' : 'entity/steve.png', slim: !!e.slim, texture, cape: this._texture(acc.id, 'cape', e) || null };
+    return {
+      path: e.slim ? 'entity/alex.png' : 'entity/steve.png',
+      slim: !!e.slim,
+      texture,
+      cape: this.capeMode(acc.id) === 'official' ? null : (this._texture(acc.id, 'cape', e) || null),
+    };
   }
 
   // A local cape is allowed for any account: Mojang has no custom-cape upload, so this is the
   // client-side custom cape (and the MCJS cape library for offline accounts).
   localCape(uuid) {
     const acc = this._localAccount(uuid);
-    if (!acc) return null;
+    if (!acc || this.capeMode(acc.id) === 'official') return null;
     const e = this.entry(acc.id);
     if (!e || !e.cape) return null;
     return this._texture(acc.id, 'cape', e) || null;
@@ -174,6 +202,21 @@ export class Cosmetics {
     g.handRenderer?.invalidateSkin();
   }
 
+  // Microsoft accounts wear their Mojang skin on Eagler/MCJS WebSocket servers too. The texture is
+  // prefetched before the handshake (it is sent inside the login sequence) and cached per account.
+  async prepareProfile(account) {
+    if (!account || account.type !== 'microsoft' || !account.skinUrl) return;
+    const cached = this.officialSkins.get(account.id);
+    if (cached && cached.url === account.skinUrl) return;
+    try {
+      const bytes = await fetchSkin(account.skinUrl, account.uuid, 'skin');
+      const img = parseUserSkin(decodePng(bytes));
+      this.officialSkins.set(account.id, { url: account.skinUrl, img, slim: !!account.slim });
+    } catch (e) {
+      // No skin route/proxy: the default preset is still sent, as before.
+    }
+  }
+
   // MCJS profile data (skin_v1 / cape_v1) sent in the WebSocket login handshake. This is what
   // makes a cracked account's chosen skin/cape visible to the server and the other players.
   eaglerProfile() {
@@ -182,51 +225,35 @@ export class Cosmetics {
 
   skinPacket() {
     const acc = this.activeAccount(), e = acc && this.entry(acc.id);
-    if (e && e.skinPreset != null && presetSkin(e.skinPreset)) {
-      const id = Number(e.skinPreset) | 0;
-      return new Uint8Array([0x01, (id >>> 24) & 255, (id >>> 16) & 255, (id >>> 8) & 255, id & 255]);
-    }
+    if (e && e.skinPreset != null && presetSkin(e.skinPreset)) return presetPacket(e.skinPreset);
     if (e && e.skin) {
       try {
         const img = parseUserSkin(decodePng(decodeBase64(e.skin)));
-        const out = new Uint8Array(2 + 64 * 64 * 4);
-        out[0] = 0x02;
-        out[1] = e.slim ? 1 : 0;
-        for (let i = 0; i < 64 * 64; i++) {
-          out[2 + i * 4] = img.data[i * 4 + 3];     // A
-          out[3 + i * 4] = img.data[i * 4];         // R
-          out[4 + i * 4] = img.data[i * 4 + 1];     // G
-          out[5 + i * 4] = img.data[i * 4 + 2];     // B
-        }
-        return out;
-      } catch (err) { /* fall through to the default preset */ }
+        const packet = skinPacketFromImage(img, !!e.slim);
+        if (packet) return packet;
+      } catch (err) { /* fall through */ }
     }
-    return new Uint8Array([0x01, 0, 0, 0, 0]);
+    if (acc && acc.type === 'microsoft') {
+      const cached = this.officialSkins.get(acc.id);
+      if (cached) {
+        const packet = skinPacketFromImage(cached.img, this.slimFor(acc, !!acc.slim));
+        if (packet) return packet;
+      }
+    }
+    return DEFAULT_SKIN_PACKET;
   }
 
   capePacket() {
     const acc = this.activeAccount(), e = acc && this.entry(acc.id);
-    if (e && e.capePreset != null && presetCape(e.capePreset)) {
-      const id = Number(e.capePreset) | 0;
-      return new Uint8Array([0x01, (id >>> 24) & 255, (id >>> 16) & 255, (id >>> 8) & 255, id & 255]);
-    }
-    if (e && e.cape) {
+    // With an active Mojang cape, send no cape preset so the server keeps showing it.
+    if (!e || this.capeMode(acc.id) === 'official') return null;
+    if (e.capePreset != null && presetCape(e.capePreset)) return presetPacket(e.capePreset);
+    if (e.cape) {
       try {
-        const img = this._capeImage(decodePng(decodeBase64(e.cape)));
-        const out = new Uint8Array(1 + 1173);
-        out[0] = 0x02;
-        const at = (x, y) => (y * 64 + x) * 4;
-        for (let y = 0; y < 17; y++) for (let x = 0; x < 22; x++) {
-          const i = at(x, y), o = 1 + (y * 23 + x) * 3;
-          out[o] = img.data[i + 2]; out[o + 1] = img.data[i + 1]; out[o + 2] = img.data[i];
-        }
-        for (let y = 0; y < 11; y++) {
-          const i = at(22, y + 11), o = 1 + ((y + 6) * 23 + 22) * 3;
-          out[o] = img.data[i + 2]; out[o + 1] = img.data[i + 1]; out[o + 2] = img.data[i];
-        }
-        return out;
-      } catch (err) { /* fall through to no cape */ }
+        const packet = capePacketFromImage(this._capeImage(decodePng(decodeBase64(e.cape))));
+        if (packet) return packet;
+      } catch (err) { /* fall through */ }
     }
-    return new Uint8Array([0x01, 0, 0, 0, 0]);
+    return null;
   }
 }

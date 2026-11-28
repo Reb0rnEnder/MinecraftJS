@@ -12,7 +12,7 @@ import { chatToLegacy } from '../chat.js';
 import { parseAddress } from '../../net/address.js';
 import { parseUserSkin } from '../../render/entity-renderer.js';
 import { Connection } from '../../net/connection.js';
-import { currentPair, entryKey, findAutoLogin, listAutoLogins, maskedCommand, removeAutoLogin, saveAutoLogin } from '../../game/auto-login.js';
+import { autoLoginDelay, autoLoginEnabled, setAutoLoginDelay, setAutoLoginEnabled, currentPair, entryKey, findAutoLogin, listAutoLogins, maskedCommand, removeAutoLogin, saveAutoLogin, MAX_COMMAND } from '../../game/auto-login.js';
 
 const ROW_H = 36;
 
@@ -141,7 +141,7 @@ export class AutoLoginScreen extends Screen {
     const entry = findAutoLogin(this.selectedServer, this.selectedAccount);
     this.field = new TextField(cx - 154, 98, 308, 20, {
       text: entry ? entry.command : '',
-      maxLength: 100,
+      maxLength: MAX_COMMAND,
       focused: true,
       onEnter: () => this.save(),
     });
@@ -149,11 +149,13 @@ export class AutoLoginScreen extends Screen {
     this.saveBtn = new Button(1, cx - 154, 122, 100, 20, tr('minecraftjs.autologin.save'), () => this.save());
     this.forgetBtn = new Button(2, cx - 50, 122, 100, 20, tr('minecraftjs.autologin.forget'), () => this.forget());
     this.currentBtn = new Button(3, cx + 54, 122, 100, 20, tr('minecraftjs.autologin.current'), () => this.useCurrent());
-    this.buttons.push(this.saveBtn, this.forgetBtn, this.currentBtn);
+    this.rememberBtn = new Button(4, cx - 154, 148, 200, 20, () => tr('minecraftjs.autologin.remember', tr(autoLoginEnabled() ? 'minecraftjs.autologin.on' : 'minecraftjs.autologin.off')), () => { setAutoLoginEnabled(!autoLoginEnabled()); this.init(); });
+    this.delayBtn = new Button(5, cx + 54, 148, 100, 20, () => tr('minecraftjs.autologin.delay', (autoLoginDelay() / 1000).toFixed(1)), () => { const d = autoLoginDelay(); setAutoLoginDelay(d === 1000 ? 2000 : d === 2000 ? 4000 : 1000); this.init(); });
+    this.buttons.push(this.saveBtn, this.forgetBtn, this.currentBtn, this.rememberBtn, this.delayBtn);
     this.buttons.push(new Button(0, cx - 50, this.height - 24, 100, 20, tr('gui.done'), () => this.close()));
     this.pingServer();
     const old = this.list;
-    this.list = new ListOf(this, 154, this.height - 30, 26, {
+    this.list = new ListOf(this, 176, this.height - 30, 26, {
       size: () => this.entries.length,
       selected: (i) => entryKey(this.entries[i]) === this.selectedKey,
       draw: (gui, i, x, y) => this._row(gui, this.entries[i], x, y),
@@ -205,6 +207,10 @@ export class AutoLoginScreen extends Screen {
   }
 
   save() {
+    if (!autoLoginEnabled()) {
+      this.status = { text: tr('minecraftjs.autologin.disabled'), color: '§c' };
+      return;
+    }
     const entry = saveAutoLogin(this.selectedServer, this.selectedAccount, this.field.text);
     if (!entry) {
       this.status = { text: tr('minecraftjs.autologin.invalid'), color: '§c' };
@@ -240,7 +246,7 @@ export class AutoLoginScreen extends Screen {
     gui.textCentered(tr('minecraftjs.autologin.title'), cx, 8, 0xffffff);
     const hint = this.status
       ? this.status.color + this.status.text
-      : '§7' + tr('minecraftjs.autologin.hint');
+      : '§7' + tr(autoLoginEnabled() ? 'minecraftjs.autologin.hint' : 'minecraftjs.autologin.hintOff');
     gui.textCentered(hint, cx, 20, 0xffffff);
 
     // Server card: favicon + MOTD from the ping, so a saved login is tied to the right server at a glance.
