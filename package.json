@@ -12,7 +12,8 @@
     "test:resource-layers": "node --test tools/test-resource-layers.mjs tools/test-resource-image-namespaces.mjs tools/test-font-spacing.mjs",
     "test:wolf-parity": "node tools/wolf-metadata.mjs --check && node --test tools/test-wolf-collar.mjs",
     "test:scoreboard-accuracy": "node --test tools/test-scoreboard-slots.mjs tools/test-scoreboard-background.mjs",
-    "test:model-cache": "node --test tools/test-model-bundle-signature.mjs"
+    "test:model-cache": "node --test tools/test-model-bundle-signature.mjs",
+    "test:login": "node --test tools/test-login-profile.mjs"
   },
   "dependencies": {
     "express": "^4.18.2",
@@ -22,5 +23,8 @@
   "devDependencies": {
     "esbuild": "^0.25.12",
     "ffmpeg-static": "^5.3.0"
+  },
+  "engines": {
+    "node": ">=18"
   }
 }
