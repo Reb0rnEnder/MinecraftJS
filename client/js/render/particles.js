@@ -7,7 +7,8 @@ import { resolveState } from '../world/blockstates.js';
 import { FORMAT, litParams } from '../gfx/device.js';
 
 const PARTICLE_GRID = 32; // Logical UV grid of this version, independent of resource-pack resolution.
-const MAX = 4000;
+// ParticleManager / ParticleEngine: 16384 per layer, the oldest particle is evicted
+const MAX = 16384;
 const rand = Math.random;
 const STRIDE = FORMAT.lit.stride;
 const PARAMS = litParams(0.1);
@@ -63,7 +64,6 @@ export class Particles {
   setting() { return this.game.settings.particles || 0; }
 
   add(p) {
-    if (this.list.length >= MAX) return;
     const s = this.setting();
     if (s === 2 && !p.important) return;
     if (s === 1 && !p.important && rand() * 3 < 1) return; // RenderGlobal.spawnEntityFX: 1 in 3 dropped
@@ -121,6 +121,7 @@ export class Particles {
       this.list[alive++] = p;
     }
     this.list.length = alive;
+    if (alive > MAX) { const evicted = this.list.splice(0, alive - MAX); for (const p of evicted) if (p.barrier) this.barrierIndex?.delete(p.barrierKey); }
   }
 
   move(p, w) { moveParticle(p,w); }
