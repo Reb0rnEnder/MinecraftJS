@@ -36,11 +36,13 @@ function list(r,read,max=1048576){const n=r.varint();if(n<0||n>max||n>r.remainin
 function light(r){
  const p={trustEdges:r.bool()};
  for(const key of ['skyLightMask','blockLightMask','emptySkyLightMask','emptyBlockLightMask']){const words=list(r,()=>r.i64(),4);p[key+'Words']=words;p[key]=compactMask(bitsetValue(words));}
- if((maskValue(p.skyLightMask)&maskValue(p.emptySkyLightMask))||(maskValue(p.blockLightMask)&maskValue(p.emptyBlockLightMask)))throw Error('Overlapping 762 light masks');
- for(const[key,mask]of[['skyLight',p.skyLightMask],['blockLight',p.blockLightMask]]){const arrays=list(r,()=>r.bytesN(r.varint()).slice(),256),data={};let next=0;for(let i=0;i<=maskHighest(mask);i++)if(maskHas(mask,i)){if(arrays[next]?.length!==2048)throw Error('Invalid 762 light array');data[i-1]=arrays[next++];}if(next!==arrays.length)throw Error('762 light arrays do not match mask');p[key]=data;}
+ // readSectionList: a section with data takes it even if the empty mask also has it
+ p.emptySkyLightMask=compactMask(maskValue(p.emptySkyLightMask)&~maskValue(p.skyLightMask));p.emptyBlockLightMask=compactMask(maskValue(p.emptyBlockLightMask)&~maskValue(p.blockLightMask));
+ for(const[key,mask]of[['skyLight',p.skyLightMask],['blockLight',p.blockLightMask]]){const arrays=list(r,()=>r.bytesN(r.varint()).slice(),256),data={};let next=0;for(let i=0;i<=maskHighest(mask);i++)if(maskHas(mask,i)){if(arrays[next]?.length!==2048)throw Error('Invalid 762 light array');data[i-1]=arrays[next++];}p[key]=data;}
  return p;
 }
-export function targetBlockEntity762(tag,type,location){const id=BLOCK_ENTITIES_762[type];if(!id)throw Error('Unknown 762 block entity type '+type);if(tag&&tag.t!==10)throw Error('Invalid 762 block entity NBT');return{t:10,name:'',v:{...(tag?.v||{}),id:{t:8,v:id},...Object.fromEntries(Object.entries(location).map(([k,v])=>[k,{t:3,v}]))}};}
+export function targetBlockEntity762(tag,type,location){const id=BLOCK_ENTITIES_762[type];if(!id)return null; // BLOCK_ENTITY_TYPE.byId is null: never applied
+ if(tag&&tag.t!==10)throw Error('Invalid 762 block entity NBT');return{t:10,name:'',v:{...(tag?.v||{}),id:{t:8,v:id},...Object.fromEntries(Object.entries(location).map(([k,v])=>[k,{t:3,v}]))}};}
 function death(r){return r.bool()?{dimensionName:r.string(),location:r.position()}:null;}
 export function resolveDimension762(codec,worldType){
  const data=registryEntries(simplify(codec),'minecraft:dimension_type').find(e=>e.name===worldType)?.element;
@@ -86,7 +88,7 @@ function changed(name,r){switch(name){
  case 'position':return{x:r.f64(),y:r.f64(),z:r.f64(),yaw:r.f32(),pitch:r.f32(),flags:r.i8(),teleportId:r.varint()};
  case 'spawn_entity':return{entityId:r.varint(),objectUUID:r.uuid(),type:r.varint(),x:r.f64(),y:r.f64(),z:r.f64(),pitch:r.i8()*360/256,yaw:r.i8()*360/256,headPitch:r.i8()*360/256,objectData:r.varint(),velocity:{x:r.i16(),y:r.i16(),z:r.i16()}};
  case 'map_chunk':{
-  const x=r.i32(),z=r.i32(),heightmaps=readNbtRoot(r),chunkData=r.bytesN(r.varint()).slice(),blockEntities=list(r,()=>{const packed=r.u8(),y=r.i16(),type=r.varint(),nbtData=readNbtRoot(r);return targetBlockEntity762(nbtData,type,{x:x*16+(packed>>4),y,z:z*16+(packed&15)});});
+  const x=r.i32(),z=r.i32(),heightmaps=readNbtRoot(r),chunkData=r.bytesN(r.varint()).slice(),blockEntities=list(r,()=>{const packed=r.u8(),y=r.i16(),type=r.varint(),nbtData=readNbtRoot(r);return targetBlockEntity762(nbtData,type,{x:x*16+(packed>>4),y,z:z*16+(packed&15)});}).filter(Boolean);
   return{x,z,groundUp:true,heightmaps,chunkData,blockEntities,...light(r)};
  }
  case 'update_light':return{chunkX:r.varint(),chunkZ:r.varint(),...light(r)};

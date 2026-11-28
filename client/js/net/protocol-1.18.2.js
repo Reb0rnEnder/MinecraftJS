@@ -21,12 +21,13 @@ const words=r=>list(r,()=>r.i64(),4);
 function light(r){
  const p={trustEdges:r.bool()};
  for(const key of ['skyLightMask','blockLightMask','emptySkyLightMask','emptyBlockLightMask']){p[key+'Words']=words(r);p[key]=compactMask(bitsetValue(p[key+'Words']));}
- if((maskValue(p.skyLightMask)&maskValue(p.emptySkyLightMask))||(maskValue(p.blockLightMask)&maskValue(p.emptyBlockLightMask)))throw Error('Overlapping light masks');
+ // readSectionList: a section with data takes it even if the empty mask also has it
+ p.emptySkyLightMask=compactMask(maskValue(p.emptySkyLightMask)&~maskValue(p.skyLightMask));p.emptyBlockLightMask=compactMask(maskValue(p.emptyBlockLightMask)&~maskValue(p.blockLightMask));
  for(const [key,mask]of[['skyLight',p.skyLightMask],['blockLight',p.blockLightMask]]){const arrays=list(r,()=>r.bytesN(r.varint()).slice(),256),data={};let next=0;for(let i=0;i<=maskHighest(mask);i++)if(maskHas(mask,i)){if(arrays[next]?.length!==2048)throw Error('Invalid 758 light array');data[i-1]=arrays[next++];}if(next!==arrays.length)throw Error('Light arrays do not match mask');p[key]=data;}
  return p;
 }
 export function blockEntityNbt(tag,type,location){
- const name=BLOCK_ENTITY_TYPES[type];if(name===undefined)throw Error('Unknown native block entity type '+type);
+ const name=BLOCK_ENTITY_TYPES[type];if(name===undefined)return null; // BLOCK_ENTITY_TYPE.byId is null: never applied
  if(tag&&tag.t!==TAG.COMPOUND)throw Error('Invalid block entity NBT');
  return{t:TAG.COMPOUND,name:'',v:{...(tag?.v||{}),id:{t:TAG.STRING,v:name},...Object.fromEntries(Object.entries(location).map(([k,v])=>[k,{t:TAG.INT,v}]))}};
 }
@@ -36,7 +37,7 @@ function changed(name,r){switch(name){
   const p={entityId,isHardcore,gameMode,previousGameMode,worldNames,dimensionCodec,worldName,dimension:effects==='minecraft:the_nether'?-1:effects==='minecraft:the_end'?1:0,dimensionData:data,hashedSeed:r.i64(),maxPlayers:r.varint(),viewDistance:r.varint(),simulationDistance:r.varint(),reducedDebugInfo:r.bool(),enableRespawnScreen:r.bool(),isDebug:r.bool(),isFlat:r.bool()};p.levelType=p.isFlat?'flat':'default';return p;
  }
  case 'map_chunk':{
-  const x=r.i32(),z=r.i32(),heightmaps=readNbtRoot(r),chunkData=r.bytesN(r.varint()).slice(),blockEntities=list(r,()=>{const packed=r.u8(),y=r.i16(),type=r.varint(),tag=readNbtRoot(r);return blockEntityNbt(tag,type,{x:x*16+(packed>>4),y,z:z*16+(packed&15)});});
+  const x=r.i32(),z=r.i32(),heightmaps=readNbtRoot(r),chunkData=r.bytesN(r.varint()).slice(),blockEntities=list(r,()=>{const packed=r.u8(),y=r.i16(),type=r.varint(),tag=readNbtRoot(r);return blockEntityNbt(tag,type,{x:x*16+(packed>>4),y,z:z*16+(packed&15)});}).filter(Boolean);
   return{x,z,groundUp:true,heightmaps,chunkData,blockEntities,...light(r)};
  }
  case 'update_light':{const chunkX=r.varint(),chunkZ=r.varint();return{chunkX,chunkZ,...light(r)};}
