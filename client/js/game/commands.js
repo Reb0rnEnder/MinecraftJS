@@ -1,4 +1,5 @@
 import {COMMAND_ARGUMENT_VALUES} from './command-arguments-1.19.4.js';
+import {ITEM_DATA_766} from './item-data-1.20.6.js';
 import {parseItemStack,parseItemPredicate,itemStackSuggestions,itemPredicateSuggestions} from './command-items-1.20.6.js';
 import {registryEntries} from '../net/registry-codec.js';
 import {simplify} from '../net/nbt.js';
@@ -68,7 +69,8 @@ export class CommandTree {
   constructor(packet,game) { this.nodes=packet.nodes;this.root=packet.root;this.game=game; }
   registry(kind) {
     const data=this.game.assets?.data?.[kind];
-    if(kind==='effects'&&this.game.assets?.data?.creative?.effects)return Object.values(this.game.assets.data.creative.effects).map(e=>e.key).filter(Boolean);
+    // MobEffect is a static registry in 1.20.6: the native list, namespaced
+    if(kind==='effects')return Object.values(ITEM_DATA_766.registries.mob_effect);
     if(kind==='effects')return ['speed','slowness','haste','mining_fatigue','strength','instant_health','instant_damage','jump_boost','nausea','regeneration','resistance','fire_resistance','water_breathing','invisibility','blindness','night_vision','hunger','weakness','poison','wither','health_boost','absorption','saturation','glowing','levitation','luck','unluck','slow_falling','conduit_power','dolphins_grace'].map(normalize);
     return Array.isArray(data)?data.filter(d=>!d.requiredFeatures||d.requiredFeatures.every(flag=>(this.game.enabledFeatures||new Set(['minecraft:vanilla'])).has(flag))).map(d=>d.name).filter(Boolean).map(normalize):[];
   }
@@ -88,7 +90,7 @@ export class CommandTree {
     if(['minecraft:resource','minecraft:resource_or_tag','minecraft:resource_key','minecraft:resource_or_tag_key'].includes(parser)){
       const tag=value.startsWith('#'),name=normalize(tag?value.slice(1):value),entries=this.namedRegistry(p.registry);
       if(tag&&!parser.includes('or_tag'))return fail(start);
-      if(!tag&&entries&&!entries.includes(name)&&!parser.endsWith('_key'))return fail(start,'argument.resource.not_found',[name,p.registry]);
+      if(!tag&&entries?.length&&!entries.includes(name)&&!parser.endsWith('_key'))return fail(start,'argument.resource.not_found',[name,p.registry]);
       if(tag&&parser==='minecraft:resource_or_tag'&&this.game.commandTags?.[p.registry]&&!Object.hasOwn(this.game.commandTags[p.registry],name))return fail(start,'argument.resource_tag.not_found',[name,p.registry]);
     }
     if(parser==='brigadier:string') {

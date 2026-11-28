@@ -46,3 +46,9 @@ test('suggestions follow ItemParser: [ after a complete id, component= names, = 
   assert.deepEqual(itemStackSuggestions('stone[damage=1',items),{offset:14,values:[',',']']});
   const p=itemPredicateSuggestions('*[!dam');assert.equal(p.offset,3);assert.ok(p.values.includes('minecraft:count')&&p.values.includes('minecraft:enchantments'));
 });
+test('/effect give checks the static MobEffect registry (minecraft:resource of minecraft:mob_effect)',async()=>{
+  const {CommandTree}=await import('../client/js/game/commands.js');
+  const tree=new CommandTree({root:0,nodes:[{type:0,children:[1]},{type:1,name:'effect',children:[2]},{type:1,name:'give',children:[3]},{type:2,name:'targets',parser:'minecraft:entity',properties:{flags:0},children:[4]},{type:2,name:'effect',parser:'minecraft:resource',properties:{registry:'minecraft:mob_effect'},children:[5],executable:true},{type:2,name:'seconds',parser:'brigadier:integer',properties:{flags:3,min:1,max:1000000},children:[],executable:true}]},{assets:{data:{creative:{effects:{}},items:[],blocks:[]}},scoreboard:{players:new Map()}});
+  for(const c of ['/effect give @s speed 10','/effect give @s minecraft:bad_omen','/effect give @s infested 5'])assert.equal(tree.parse(c).error,undefined,c);
+  assert.equal(tree.parse('/effect give @s nope').error?.key,'argument.resource.not_found');
+});
