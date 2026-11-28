@@ -2,6 +2,8 @@
 // synced data with native defaults, the start-tick / duration / render-state update flags applied on the client
 // tick, and the interpolated render state the renderer reads (transformation, text opacity and background).
 const f32 = Math.fround;
+// 26.3 metadata item stacks use itemId; renderers and item lookup use id.
+const itemValue263 = (v) => v && typeof v === 'object' && v.itemId !== undefined && v.id === undefined ? { ...v, id: v.itemId } : v;
 
 const BASE_KEYS = {
   DATA_TRANSFORMATION_INTERPOLATION_START_DELTA_TICKS_ID: 'startDelta',
@@ -55,7 +57,7 @@ export function applyDisplayMeta(e, wire, ids) {
   for (const [symbol, key] of Object.entries(BASE_KEYS)) {
     const id = ids?.[symbol];
     if (id === undefined || wire[id] === undefined) continue;
-    d[key] = wire[id];
+    d[key] = key === 'item' ? itemValue263(wire[id]) : wire[id];
     if (key === 'startDelta') d.updateStartTick = true;
     else if (key === 'duration') { if (d.legacy) d.interpolationDuration = d.duration; else d.updateDuration = true; }
     else if (key === 'width' || key === 'height') updateCulling(e);
