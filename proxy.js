@@ -12,6 +12,11 @@ const crypto = require('crypto');
 const { ZipFile } = require('./lib/zip');
 const {builtModelBundleMatches}=require('./lib/model-bundle-signature');
 const msauth = require('./lib/msauth');
+const NODE_MAJOR = Number(process.versions.node.split('.')[0]);
+if (NODE_MAJOR < 18) {
+  console.error('MinecraftJS proxy requires Node.js 18 or newer (found ' + process.version + ')');
+  process.exit(1);
+}
 const mcassets = require('./lib/mcassets');
 const { extractModels, assertCompleteModels } = require('./lib/modelextract');
 
@@ -128,10 +133,24 @@ app.use(['/auth', '/skin', '/profile', '/pack'], (req, res, next) => {
   next();
 });
 
+// The token-relaying endpoints are unauthenticated by design (the caller supplies the token), so
+// bound their cost per address. Responses are never cached.
+const authHits = new Map();
+const authLimit = (req, res, next) => {
+  if (req.method === 'OPTIONS') return next();
+  const now = Date.now(), ip = req.ip || req.socket.remoteAddress || 'unknown';
+  let hit = authHits.get(ip);
+  if (!hit || now - hit.start > 60000) { hit = { start: now, n: 0 }; authHits.set(ip, hit); }
+  if (++hit.n > 60) return res.status(429).json({ error: 'Too many requests; try again in a minute' });
+  if (authHits.size > 10000) authHits.clear();
+  next();
+};
+app.use('/auth', authLimit);
+
 // Microsoft account sign in (device code flow). The browser cannot call these services directly (CORS),
 // so the proxy relays them. Tokens are returned to the client, which stores them; the proxy keeps nothing.
 const authRoute = (fn) => async (req, res) => {
-  try { res.json(await fn(req.body || {})); } catch (e) { res.status(400).json({ error: e.message, code: e.code }); }
+  try { res.set('Cache-Control', 'no-store'); res.json(await fn(req.body || {})); } catch (e) { res.status(400).json({ error: e.message, code: e.code }); }
 };
 app.post('/auth/device', express.json(), authRoute(() => msauth.startDeviceCode()));
 app.post('/auth/poll', express.json(), authRoute(async (b) => ({ account: await msauth.pollDeviceCode(String(b.deviceCode || '')) })));

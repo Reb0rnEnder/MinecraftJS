@@ -47,7 +47,7 @@ function validCape(bytes) {
 function fitPremiumSkin(base64) {
   let bytes;
   try { bytes = decodeBase64(base64); } catch (e) { return null; }
-  if (bytes.length <= 24576) return base64;
+  if (bytes.length <= 24576) return { png: base64, degraded: false };
   const img = pngInfo(bytes);
   if (!img) return null;
   for (const bits of [8, 5, 4, 3]) {
@@ -60,7 +60,7 @@ function fitPremiumSkin(base64) {
       }
     }
     const out = encodePng(img.width, img.height, data);
-    if (out.length <= 24576) return encodeBase64(out);
+    if (out.length <= 24576) return { png: encodeBase64(out), degraded: bits < 8 };
   }
   return null;
 }
@@ -78,7 +78,7 @@ export class SkinsScreen extends Screen {
     this.profileError = null;
     this.profileRequested = false;
     this.capes = [];
-    this.slim = !!(active && active.slim);
+    this.slim = game.cosmetics.slimFor(active, !!(active && active.slim));
     this.skinPage = 0;
     this.capePage = 0;
     this.hoverName = null;
@@ -160,7 +160,7 @@ export class SkinsScreen extends Screen {
       if (gen !== this.profileGen) return;
       this.accountId = acc.id;
       this.capes = Array.isArray(acc.capes) ? acc.capes : [];
-      this.slim = !!acc.slim;
+      this.slim = this.game.cosmetics.slimFor(acc, !!acc.slim);
     } catch (e) {
       if (gen === this.profileGen) {
         this.profileError = e.message;
@@ -179,7 +179,7 @@ export class SkinsScreen extends Screen {
     this.profileError = null;
     this.profileLoading = false;
     this.capes = [];
-    this.slim = !!acc.slim;
+    this.slim = this.game.cosmetics.slimFor(acc, !!acc.slim);
     this.skinPage = 0;
     this.capePage = 0;
     this.status = null;
@@ -195,7 +195,7 @@ export class SkinsScreen extends Screen {
     const w = Math.min(156, this.width - x0 - 8);
     const h = Math.max(96, Math.min(160, this.height - VIEW_TOP - 54));
     const rightX = x0 + w + 10;
-    const controls = this.tab === 'skin' ? 3 : 2;
+    const controls = this.tab === 'skin' || this.tab === 'capes' ? 3 : 2;
     const controlY = VIEW_TOP + 2;
     const labelY = controlY + controls * 24 + 4;
     return { x0, top: VIEW_TOP, w, h, rightX, controlY, labelY, gridY: labelY + 12, pageSize: this.pageSize() };
@@ -210,7 +210,7 @@ export class SkinsScreen extends Screen {
     this.buttons.push(new Button(11, x, y + 24, 100, 20, () => tr('minecraftjs.skins.model', tr(this.slim ? 'minecraftjs.skins.modelSlim' : 'minecraftjs.skins.modelClassic')), () => {
       this.slim = !this.slim;
       this._viewer = null;
-      if (!this.premium) this.game.cosmetics.setSlim(this.account.id, this.slim);
+      this.game.cosmetics.setSlim(this.account.id, this.slim);
     }));
     this.buttons.push(new Button(12, x, y + 48, 100, 20, tr('minecraftjs.skins.reset'), () => this.resetSkin()));
     this._presetButtons('skin');
@@ -220,7 +220,8 @@ export class SkinsScreen extends Screen {
     const L = this._layout();
     const x = L.rightX, y = L.controlY;
     this.buttons.push(new Button(20, x, y, 100, 20, tr('minecraftjs.skins.uploadCape'), () => this.uploadCape()));
-    this.buttons.push(new Button(21, x, y + 24, 100, 20, tr('minecraftjs.skins.removeCape'), () => this.removeCape()));
+    this.buttons.push(new Button(21, x, y + 24, 100, 20, tr('minecraftjs.skins.removeLocalCape'), () => this.removeLocalCape()));
+    if (this.premium) this.buttons.push(new Button(22, x, y + 48, 100, 20, tr('minecraftjs.skins.hideMojangCape'), () => this.hideMojangCape()));
     this._presetButtons('cape');
   }
 
@@ -298,13 +299,14 @@ export class SkinsScreen extends Screen {
     this.status = { text: tr('minecraftjs.skins.applying'), color: '§7' };
     try {
       if (acc.type === 'microsoft') {
-        const png = fitPremiumSkin(preset.png);
-        if (!png) { this.status = { text: tr('minecraftjs.skins.invalidPng'), color: '§c' }; return; }
-        const updated = await this.game.accounts.setSkin(acc, png, preset.slim ? 'slim' : 'classic');
+        const fit = fitPremiumSkin(preset.png);
+        if (!fit) { this.status = { text: tr('minecraftjs.skins.invalidPng'), color: '§c' }; return; }
+        const updated = await this.game.accounts.setSkin(acc, fit.png, preset.slim ? 'slim' : 'classic');
         this.accountId = updated.id;
-        this.slim = !!updated.slim;
+        this.slim = preset.slim;
+        this.game.cosmetics.setSlim(acc.id, this.slim);
         this.game.entityRenderer.reloadSkins();
-        this.status = { text: tr('minecraftjs.skins.skinSaved'), color: '§a' };
+        this.status = { text: tr(fit.degraded ? 'minecraftjs.skins.skinDegraded' : 'minecraftjs.skins.skinSaved'), color: fit.degraded ? '§e' : '§a' };
       } else {
         this.game.cosmetics.applyPresetSkin(acc, preset);
         this.slim = !!preset.slim;
@@ -318,6 +320,7 @@ export class SkinsScreen extends Screen {
   async applyCapePreset(preset) {
     const acc = this.account;
     if (!acc) return;
+    this.game.cosmetics.setCapeMode(acc.id, 'local');
     this.game.cosmetics.applyPresetCape(acc, preset);
     this.status = { text: tr('minecraftjs.skins.capeLocal'), color: '§a' };
   }
@@ -330,8 +333,8 @@ export class SkinsScreen extends Screen {
       const updated = await this.game.accounts.setCape(acc, cape.id);
       this.accountId = updated.id;
       this.capes = Array.isArray(updated.capes) ? updated.capes : [];
-      // An official cape replaces a local custom cape on the local player.
-      this.game.cosmetics.clearCape(acc.id);
+      // Show the Mojang cape without deleting the custom cape; the Capes tab can switch back.
+      this.game.cosmetics.setCapeMode(acc.id, 'official');
       this.game.entityRenderer.reloadSkins();
       this.status = { text: tr('minecraftjs.skins.capeSaved'), color: '§a' };
     } catch (e) {
@@ -350,13 +353,13 @@ export class SkinsScreen extends Screen {
     this.status = { text: tr('minecraftjs.skins.applying'), color: '§7' };
     try {
       if (acc.type === 'microsoft') {
-        const png = fitPremiumSkin(encodeBase64(bytes));
-        if (!png) { this.status = { text: tr('minecraftjs.skins.invalidPng'), color: '§c' }; return; }
-        const updated = await this.game.accounts.setSkin(acc, png, this.slim ? 'slim' : 'classic');
+        const fit = fitPremiumSkin(encodeBase64(bytes));
+        if (!fit) { this.status = { text: tr('minecraftjs.skins.invalidPng'), color: '§c' }; return; }
+        const updated = await this.game.accounts.setSkin(acc, fit.png, this.slim ? 'slim' : 'classic');
         this.accountId = updated.id;
-        this.slim = !!updated.slim;
+        this.slim = this.game.cosmetics.slimFor(acc, this.slim);
         this.game.entityRenderer.reloadSkins();
-        this.status = { text: tr('minecraftjs.skins.skinSaved'), color: '§a' };
+        this.status = { text: tr(fit.degraded ? 'minecraftjs.skins.skinDegraded' : 'minecraftjs.skins.skinSaved'), color: fit.degraded ? '§e' : '§a' };
       } else {
         this.game.cosmetics.setSkin(acc.id, encodeBase64(bytes), this.slim, null);
         this.status = { text: tr('minecraftjs.skins.skinLocal'), color: '§a' };
@@ -375,7 +378,7 @@ export class SkinsScreen extends Screen {
         const updated = await this.game.accounts.resetSkin(acc);
         if (updated) {
           this.accountId = updated.id;
-          this.slim = !!updated.slim;
+          this.slim = this.game.cosmetics.slimFor(acc, !!updated.slim);
           this.capes = Array.isArray(updated.capes) ? updated.capes : this.capes;
         }
         this.game.entityRenderer.reloadSkins();
@@ -396,24 +399,29 @@ export class SkinsScreen extends Screen {
     const bytes = files && files[0] && files[0].bytes;
     if (!bytes) return;
     if (!validCape(bytes)) { this.status = { text: tr('minecraftjs.skins.invalidCape'), color: '§c' }; return; }
+    this.game.cosmetics.setCapeMode(acc.id, 'local');
     this.game.cosmetics.setCape(acc.id, encodeBase64(bytes), null);
     this.status = { text: this.premium ? tr('minecraftjs.skins.customCapeHint') : tr('minecraftjs.skins.capeLocal'), color: this.premium ? '§e' : '§a' };
   }
 
-  async removeCape() {
+  async removeLocalCape() {
     const acc = this.account;
     if (!acc) return;
     this.game.cosmetics.clearCape(acc.id);
-    this.status = { text: tr('minecraftjs.skins.capeRemoved'), color: '§a' };
-    if (acc.type === 'microsoft') {
-      try {
-        const updated = await this.game.accounts.hideCape(acc);
-        this.capes = Array.isArray(updated.capes) ? updated.capes : [];
-        this.game.entityRenderer.reloadSkins();
-      } catch (e) {
-        // The local cape is already gone; the Mojang cape may still be active.
-        this.status = { text: e.message, color: '§e' };
-      }
+    this.status = { text: tr('minecraftjs.skins.capeLocalRemoved'), color: '§a' };
+  }
+
+  async hideMojangCape() {
+    const acc = this.account;
+    if (!acc || acc.type !== 'microsoft') return;
+    this.status = { text: tr('minecraftjs.skins.applying'), color: '§7' };
+    try {
+      const updated = await this.game.accounts.hideCape(acc);
+      this.capes = Array.isArray(updated.capes) ? updated.capes : this.capes;
+      this.game.entityRenderer.reloadSkins();
+      this.status = { text: tr('minecraftjs.skins.capeHidden'), color: '§a' };
+    } catch (e) {
+      this.status = { text: e.message, color: '§c' };
     }
   }
 
@@ -611,7 +619,8 @@ export class SkinsScreen extends Screen {
 
   _capeTexture(acc) {
     if (!acc) return null;
-    const local = this.game.cosmetics.capeTexture(acc);
+    const official = this.game.cosmetics.capeMode(acc.id) === 'official';
+    const local = official ? null : this.game.cosmetics.capeTexture(acc);
     if (local) return local;
     const active = (this.capes || []).find((c) => c.state === 'ACTIVE');
     if (active && active.url) return this._officialTexture(active);
@@ -668,7 +677,10 @@ export class SkinsScreen extends Screen {
       fetchSkin(cape.url, this.account && this.account.uuid, 'cape').then((bytes) => {
         const img = decodePng(bytes);
         this.game.assets.makeTexture(key, img.width, img.height, img.data);
-      }).catch(() => {});
+      }).catch(() => {
+        this.officialRequests.delete(key);
+        this.status = { text: tr('minecraftjs.skins.capeLoadFailed'), color: '§c' };
+      });
     }
     return null;
   }
