@@ -119,6 +119,7 @@ const CATEGORY_OF = (name) => {
 // RenderGlobal.playEvent sounds: id -> [event, volume, pitch(rand)]
 const r = Math.random;
 const EVENT_SOUNDS = {
+  1049: ['block.crafter.craft', 1, () => 1, 'block'], 1050: ['block.crafter.fail', 1, () => 1, 'block'],
   1000: ['block.dispenser.dispense', 1, () => 1, 'block'], 1001: ['block.dispenser.fail', 1, () => 1.2, 'block'],
   1002: ['block.dispenser.launch', 1, () => 1.2, 'block'], 1003: ['entity.endereye.launch', 1, () => 1.2, 'neutral'],
   1004: ['entity.firework.shoot', 1, () => 1.2, 'neutral'],
