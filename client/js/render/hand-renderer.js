@@ -46,6 +46,8 @@ export class HandRenderer {
         copies.set(source,{...source,params});
       }d.mat=copies.get(source);
     }});
+    // these copies take the hand's light every frame (they started with whatever light the shared material had)
+    if(object)object.litCopies=[...copies.values()].filter(m=>m.params?.setLight);
     return object;
   }
 
@@ -122,6 +124,7 @@ export class HandRenderer {
     this.atlasMat.params.setLight(sky, blk);
     if (this.armMat) this.armMat.params.setLight(sky, blk);
     if (this.mapParams) this.mapParams.setLight(sky, blk);
+    for (const h of this.hands || []) for (const m of h.litCopies || []) m.params.setLight(sky, blk);
 
     // EntityRenderer.renderHand: hurt camera effect + view bobbing, then ItemRenderer.rotateArm
     const base = mat4.create();
@@ -213,6 +216,7 @@ export class HandRenderer {
       return;
     }
     const io = this._itemObject(stack);
+    h.litCopies = io?.litCopies || [];
     if (!io) return;
     // renderItemSide: FIRST_PERSON_RIGHT_HAND / LEFT_HAND transform (mirrored for the left hand)
     const t = new Node();
