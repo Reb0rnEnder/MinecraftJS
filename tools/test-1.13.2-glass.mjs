@@ -36,7 +36,7 @@ const colors = ['white', 'orange', 'magenta', 'light_blue', 'yellow', 'lime', 'p
 const glassNames = ['glass', ...colors.map((c) => c + '_stained_glass')];
 const paneNames = ['glass_pane', ...colors.map((c) => c + '_stained_glass_pane')];
 const leaves = ['oak', 'spruce', 'birch', 'jungle', 'acacia', 'dark_oak'].map((w) => w + '_leaves');
-const layers = ['solid', 'cutout', 'translucent'];
+const layers = ['solid', 'cutout', 'translucent', 'cutoutMipped'];
 const origin = [8, 8, 8];
 const state = (name) => {
   assert.ok(blocksByName[name], name);
@@ -80,7 +80,7 @@ function expectLayers(result, expected, label) {
     assert.equal(result[layer].byteLength % (4 * BYTES_PER_VERTEX), 0, label + ': packed quads');
     counts[layer] = result[layer].byteLength / (4 * BYTES_PER_VERTEX);
   }
-  assert.deepEqual(counts, { solid: 0, cutout: 0, translucent: 0, ...expected }, label);
+  assert.deepEqual(counts, { solid: 0, cutout: 0, cutoutMipped: 0, translucent: 0, ...expected }, label);
 }
 
 // Inspect positions in the actual packed buffers, not shouldRenderFace's return value.
@@ -98,7 +98,7 @@ function facesOnPlane(buffer, axis, plane) {
   return count;
 }
 
-const layerFor = (name) => name === 'glass' || name === 'glass_pane' ? 'cutout' : 'translucent';
+const layerFor = (name) => name === 'glass' ? 'cutout' : name === 'glass_pane' ? 'cutoutMipped' : 'translucent'; // 1.14 panes: CUTOUT_MIPPED
 const alphaValues = (name) => new Set(textures.find((t) => t.name === 'block/' + name).image.data.filter((_, i) => i % 4 === 3));
 
 test('jar alpha distinguishes clear cutout glass from every stained glass color', () => {
@@ -124,7 +124,7 @@ test('all 16 stained cubes and panes emit blended geometry, including fast/LOD',
 
 test('clear glass and clear panes use alpha-tested cutout, not solid or blended', () => {
   for (const name of ['glass', 'glass_pane']) {
-    expectLayers(mesh([at(state(name))]), { cutout: 6 }, name);
+    expectLayers(mesh([at(state(name))]), { [layerFor(name)]: 6 }, name);
     assert.equal(blocksByName[name].opaque, false, name);
     assert.equal(blocksByName[name].translucent, false, name);
   }
@@ -207,10 +207,10 @@ test('all leaves remain cutout in fancy and solid in fast/LOD with existing face
     const s = state(name);
     assert.equal(blocksByName[name].opaque, false, name);
     assert.equal(blocksByName[name].translucent, false, name);
-    expectLayers(mesh([at(s)]), { cutout: 6 }, name + ' fancy');
-    expectLayers(mesh([at(s), at(s, [9, 8, 8])]), { cutout: 12 }, name + ' fancy interiors');
+    expectLayers(mesh([at(s)]), { cutoutMipped: 6 }, name + ' fancy'); // 1.14 leaves: CUTOUT_MIPPED
+    expectLayers(mesh([at(s), at(s, [9, 8, 8])]), { cutoutMipped: 12 }, name + ' fancy interiors');
     expectLayers(mesh([at(s), at(s, [9, 8, 8])], { fancy: false }), { solid: 10 }, name + ' fast');
     expectLayers(mesh([at(s), at(s, [9, 8, 8])], {}, true), { solid: 10 }, name + ' lod');
-    expectLayers(mesh([at(s), at(state('stone'), [9, 8, 8])]), { solid: 6, cutout: 5 }, name + ' / stone fancy');
+    expectLayers(mesh([at(s), at(state('stone'), [9, 8, 8])]), { solid: 6, cutoutMipped: 5 }, name + ' / stone fancy');
   }
 });

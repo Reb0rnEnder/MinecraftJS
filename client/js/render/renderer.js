@@ -14,12 +14,17 @@ import { platform } from '../platform/platform.js';
 import { SectionCuller, sectionKey } from './culling.js';
 
 const P_SOLID = terrainParams(0, 1);
-const P_CUTOUT = terrainParams(0.1, 1);
+// RenderType.cutout samples the unmipped block sheet (level 0) and discards alpha < 0.1; cutoutMipped samples the
+// mipmapped sheet and discards alpha < 0.5
+const P_CUTOUT = terrainParams(0.1, 1, undefined, -16);
+const P_CUTOUT_MIPPED = terrainParams(0.5, 1);
+const P_TRIPWIRE = terrainParams(0.1, 1);
 const P_TRANSLUCENT = terrainParams(0.004, 1);
 // far (LOD) sections sample the atlas one and a half mip levels smaller
 const LOD_BIAS = 1.5;
 const P_SOLID_LOD = terrainParams(0, 1, undefined, LOD_BIAS);
 const P_CUTOUT_LOD = terrainParams(0.1, 1, undefined, LOD_BIAS);
+const P_CUTOUT_MIPPED_LOD = terrainParams(0.5, 1, undefined, LOD_BIAS);
 const P_TRANSLUCENT_LOD = terrainParams(0.004, 1, undefined, LOD_BIAS);
 const P_WHITE = colorParams(1, 1, 1, 1);
 const P_BREAK = colorParams(1, 1, 1, 1, 0.1);
@@ -84,7 +89,7 @@ export class Renderer {
     this.removeSection(key);
     if (!data || data.empty) return;
     const s = { cx, sy, cz, vis: data.vis || null, lod: !!data.lod };
-    for (const layer of ['solid', 'cutout', 'translucent']) {
+    for (const layer of ['solid', 'cutoutMipped', 'cutout', 'translucent']) {
       const arr = data[layer];
       if (arr && arr.length) s[layer] = this.device.createMesh(FORMAT.terrain, arr, { quads: true });
     }
@@ -97,7 +102,7 @@ export class Renderer {
     if (typeof key === 'string') { const p = key.split(','); key = sectionKey(+p[0], +p[1], +p[2]); }
     const s = this.sections.get(key);
     if (!s) return;
-    for (const layer of ['solid', 'cutout', 'translucent']) if (s[layer]) this.device.destroyMesh(s[layer]);
+    for (const layer of ['solid', 'cutoutMipped', 'cutout', 'translucent']) if (s[layer]) this.device.destroyMesh(s[layer]);
     this.sections.delete(key);this.invalidateVisibility();
   }
 
@@ -472,6 +477,8 @@ export class Renderer {
     P.start('solid');
     this._drawLayer(d, vis, 'solid', P_SOLID, P_SOLID_LOD, SOLID_STATE, atlas, false);
     P.endStart('cutout');
+    // WorldRenderer: solid, cutoutMipped, cutout
+    this._drawLayer(d, vis, 'cutoutMipped', P_CUTOUT_MIPPED, P_CUTOUT_MIPPED_LOD, SOLID_STATE, atlas, false);
     this._drawLayer(d, vis, 'cutout', P_CUTOUT, P_CUTOUT_LOD, SOLID_STATE, atlas, false);
     P.end();
     P.endStart('entities');
