@@ -1,8 +1,9 @@
 import {calcXOffset,calcYOffset,calcZOffset} from '../game/physics.js';
 // Particle collision uses its small swept AABB and actual block shapes, not block opacity.
+// 1.8.9 EntityFX moves as an Entity: a blocked axis zeroes its motion (Block.onLanded zeroes motionY).
 export function moveParticle(p,world){
- const dx=p.mx||0,dy=p.my||0,dz=p.mz||0;p.onGround=false;
- if(!p.collide){p.x+=dx;p.y+=dy;p.z+=dz;return;}
+ const dx=p.mx||0,dy=p.my||0,dz=p.mz||0;
+ if(!p.collide||(!dx&&!dy&&!dz)){p.x+=dx;p.y+=dy;p.z+=dz;p.onGround=false;return;}
  const width=p.width??.2,height=p.height??.2,r=width/2,bb=[p.x-r,p.y,p.z-r,p.x+r,p.y+height,p.z+r];
  const swept=[bb[0]+Math.min(0,dx),bb[1]+Math.min(0,dy),bb[2]+Math.min(0,dz),bb[3]+Math.max(0,dx),bb[4]+Math.max(0,dy),bb[5]+Math.max(0,dz)];
  const boxes=world.getCollisions(swept);let x=dx,y=dy,z=dz;
