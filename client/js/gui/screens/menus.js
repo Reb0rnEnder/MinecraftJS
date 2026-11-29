@@ -1,4 +1,5 @@
 // Title, multiplayer, connecting, disconnected and loading screens.
+import { VANILLA_UI } from '../vanilla-layout.js';
 import { tr } from '../i18n.js';
 import { Screen } from './manager.js';
 import { Button, TextField } from '../widgets.js';
@@ -59,24 +60,27 @@ export class TitleScreen extends Screen {
     accessibility.render=(gui,mx,my)=>gui.blit('gui/accessibility.png',accessibility.x,accessibility.y,0,accessibility.focused||accessibility.hovered(mx,my)?20:0,20,20,32,64);
     this.buttons.push(accessibility);
     // Account manager (top right): current account's face and name
-    const acct = new Button(20, this.width - 104, 4, 100, 20, '', () => g.screens.open(new AccountsScreen(g, this)));
+    // Both corner buttons share one width that fits "Network Settings" beside its ping icon
+    const cornerW = Math.max(100, this.gui.textWidth(tr('minecraftjs.network.title')) + 30);
+    const buttonText = (on) => (on ? VANILLA_UI.buttonText.hover : VANILLA_UI.buttonText.normal);
+    const acct = new Button(20, this.width - cornerW - 4, 4, cornerW, 20, '', () => g.screens.open(new AccountsScreen(g, this)));
     acct.render = (gui, mx, my) => {
       const a = g.accounts.active();
-      const hov = acct.hovered(mx, my);
-      gui.button(acct.x, acct.y, acct.w, acct.h, '', hov);
+      const hov = acct.hovered(mx, my), lit = hov || acct.focused;
+      gui.button(acct.x, acct.y, acct.w, acct.h, '', lit);
       drawFace(gui, g, a, acct.x + 4, acct.y + 4, 12);
       const name = gui.font.trimToWidth(a.name, acct.w - 24);
-      gui.text(name, acct.x + 20, acct.y + 6, hov ? 0xffffa0 : 0xe0e0e0, true);
+      gui.text(name, acct.x + 20, acct.y + 6, buttonText(lit), true);
     };
     this.buttons.push(acct);
     // Proxy servers (below the account button), the selected proxy's ping bars on the left (no proxy: failed bars)
-    const prox = new Button(21, this.width - 104, 28, 100, 20, '', () => g.screens.open(new NetworkSettingsScreen(g, this)));
+    const prox = new Button(21, this.width - cornerW - 4, 28, cornerW, 20, '', () => g.screens.open(new NetworkSettingsScreen(g, this)));
     prox.render = (gui, mx, my) => {
       const p = g.proxies.current();
       const r = p ? ensureTested(p) : { error: 'none' };
-      const hov = prox.hovered(mx, my);
-      gui.button(prox.x, prox.y, prox.w, prox.h, '', hov);
-      gui.textCentered(tr('minecraftjs.network.title'), prox.x + 14 + (prox.w - 14) / 2 - 2, prox.y + 6, hov ? 0xffffa0 : 0xe0e0e0, true);
+      const hov = prox.hovered(mx, my), lit = hov || prox.focused;
+      gui.button(prox.x, prox.y, prox.w, prox.h, '', lit);
+      gui.textCentered(tr('minecraftjs.network.title'), prox.x + 14 + (prox.w - 14) / 2 - 2, prox.y + 6, buttonText(lit), true);
       let k = 0, l, hover;
       if (r.pending) {
         k = 1;
