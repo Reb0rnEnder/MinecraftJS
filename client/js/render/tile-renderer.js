@@ -470,7 +470,8 @@ export class TileEntityRenderer {
         const name = getBlock(st).name;
         const type = skullType(name) ?? 0;
         const tex = ['entity/skeleton/skeleton.png', 'entity/skeleton/wither_skeleton.png', 'entity/zombie/zombie.png', DEFAULT_SKIN, 'entity/creeper/creeper.png', 'entity/enderdragon/dragon.png', 'entity/piglin/piglin.png'][type] || 'entity/skeleton/skeleton.png';
-        mat = entityMaterial(type===3&&t.data?.SkullOwner?this.game.entityRenderer.skullTexture(t.data.SkullOwner):tex, { alphaTest: 0.1 });
+        const owner = type === 3 ? t.data?.profile ?? t.data?.SkullOwner : null; // SkullBlockEntity "profile" (1.20.5+)
+        mat = entityMaterial(owner ? this.game.entityRenderer.skullTexture(owner) : tex, { alphaTest: 0.1 });
         const model = skullModel(type, mat);
         if (model.skullAnimate) { t.skullAnimate = model.skullAnimate; t.skullTicks = t.skullTicks || 0; t.skullAnimating = false; }
         const outer = new Node();

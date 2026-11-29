@@ -29,7 +29,7 @@ export const MENUS_766 = Object.freeze({
 
 const aliases = Object.freeze({
   "minecraft:generic_3x3": ["minecraft:dispenser", 9],
-  "minecraft:crafter_3x3": ["minecraft:dispenser", 9],
+  "minecraft:crafter_3x3": ["minecraft:crafter", 9],
   "minecraft:crafting": ["minecraft:crafting_table", 10],
   "minecraft:enchantment": ["minecraft:enchanting_table", 2],
   "minecraft:merchant": ["minecraft:villager", 3],

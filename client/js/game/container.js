@@ -566,11 +566,14 @@ export class ContainerWindow extends ContainerBase {
     if(this.type==='minecraft:lectern'){this.slots=s;return;}
     for (let i = 9; i < 36; i++) s.push({ get item() { return inv.main[i]; }, set item(v) { inv.main[i] = v; }, playerIndex: i });
     for (let i = 0; i < 9; i++) s.push({ get item() { return inv.main[i]; }, set item(v) { inv.main[i] = v; }, playerIndex: i });
+    // CrafterMenu: the NonInteractiveResultSlot comes after the player inventory (slot 45)
+    if (this.type === 'minecraft:crafter') { let result = null; s.push({ get item() { return result; }, set item(v) { result = v; }, output: true, valid: () => false, canTake: () => false }); }
     this.slots = s;
   }
 
   _configureSlot(i, slot) {
     switch (this.type) {
+      case 'minecraft:crafter': slot.valid = () => (this.properties[i] | 0) !== 1; break; // CrafterSlot.mayPlace: not disabled
       case "minecraft:smithing":
         if(i===3){slot.output=true;slot.valid=()=>false;}
         break;

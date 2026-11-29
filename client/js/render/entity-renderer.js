@@ -41,7 +41,7 @@ import { JavaRandom } from '../util/jrandom.js';
 import { decodePng } from '../util/png.js';
 import { decodeBase64 } from '../util/base64.js';
 import { platform } from '../platform/platform.js';
-import { fetchSkin, fetchSkinProfile, uuidSkinProxyAvailable } from '../net/proxies.js';
+import { fetchSkin, fetchSkinProfile, fetchProfileUuid, uuidSkinProxyAvailable } from '../net/proxies.js';
 import { EntityFire } from './entity-fire.js';
 import { decodeUtf8 } from '../util/utf8.js';
 
@@ -202,21 +202,37 @@ export class EntityRenderer {
     return s;
   }
 
-  // Decorative player-head blocks/items carry a full GameProfile in SkullOwner.
+  // Player heads: the legacy SkullOwner tag (Name/Id/Properties.textures[].Value) or the 1.20.5+ ResolvableProfile
+  // (item component {name, uuid, properties[]} / block entity "profile" {name, id, properties[]}). A profile without
+  // textures is resolved like SkullBlockEntity.fetchGameProfile: by UUID, or by name then UUID.
   skullTexture(owner) {
-    let url=null;
-    try {
-      const property=owner?.Properties?.textures?.[0];
-      const value=property?.Value??property?.value;
-      if(value)url=JSON.parse(decodeUtf8(decodeBase64(value))).textures?.SKIN?.url;
-    }catch{ /* Malformed profiles use the default head. */ }
-    if(typeof url!=='string'||!/^https?:\/\//i.test(url))return ()=>this.game.assets.texture(profileDefaultSkin(owner).path);
-    const key=nameUuid(new TextEncoder().encode('EaglercraftSkinURL:'+url));
-    return ()=>{
-      let skin=this.game.eaglerTextures?.requestUrl(url);
-      if(!skin){skin=this.skins.get(key);if(!skin){skin={path:DEFAULT_SKIN,slim:false,texture:null};this.skins.set(key,skin);this._loadSkin(skin,key,url);}}
-      return skin.texture||this.game.assets.texture(skin.path);
+    const props = Array.isArray(owner?.properties) ? owner.properties : null;
+    const textures = props ? props.find((p) => p?.name === 'textures')?.value : (owner?.Properties?.textures?.[0]?.Value ?? owner?.Properties?.textures?.[0]?.value);
+    const rawId = owner?.uuid ?? owner?.id ?? owner?.Id, name = owner?.name ?? owner?.Name;
+    const uuid = (Array.isArray(rawId) || ArrayBuffer.isView(rawId)) && rawId.length === 4 ? Array.from(rawId, (n) => (n >>> 0).toString(16).padStart(8, '0')).join('') : typeof rawId === 'string' ? rawId.replace(/-/g, '').toLowerCase() : null;
+    const fallback = () => this.game.assets.texture(profileDefaultSkin(uuid ? { id: uuid } : owner).path);
+    const fromUrl = (url) => {
+      const key = nameUuid(new TextEncoder().encode('EaglercraftSkinURL:' + url));
+      let skin = this.game.eaglerTextures?.requestUrl(url);
+      if (!skin) { skin = this.skins.get(key); if (!skin) { skin = { path: DEFAULT_SKIN, slim: false, texture: null }; this.skins.set(key, skin); this._loadSkin(skin, key, url); } }
+      return skin.texture || this.game.assets.texture(skin.path);
     };
+    const urlOf = (value) => { try { const url = JSON.parse(decodeUtf8(decodeBase64(value))).textures?.SKIN?.url; return typeof url === 'string' && /^https?:\/\//i.test(url) ? url : null; } catch { return null; } };
+    if (textures) { const url = urlOf(textures); return url ? () => fromUrl(url) : fallback; }
+    if (!uuid && !name) return fallback;
+    // unresolved profile: look it up once per UUID / name
+    const cacheKey = 'profile:' + (uuid || String(name).toLowerCase());
+    const resolved = (this.resolvedProfiles ||= new Map());
+    if (!resolved.has(cacheKey)) {
+      const entry = { url: null };
+      resolved.set(cacheKey, entry);
+      (uuid ? Promise.resolve(uuid) : fetchProfileUuid(name)).then((id) => fetchSkinProfile(id)).then((j) => {
+        const value = (j?.properties || []).find((p) => p.name === 'textures')?.value;
+        entry.url = value ? urlOf(value) : null;
+      }).catch(() => {});
+    }
+    const entry = resolved.get(cacheKey);
+    return () => (entry.url ? fromUrl(entry.url) : fallback());
   }
 
   _sessionTextures(s, uuid) {

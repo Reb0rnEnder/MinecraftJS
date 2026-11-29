@@ -439,6 +439,40 @@ class SimpleScreen extends ContainerScreen {
   }
 }
 
+// CrafterScreen (1.20.3+): clicking an empty enabled slot with an empty cursor disables it, clicking a disabled slot
+// (or number-key swapping a stack into it) re-enables it; ContainerSlotStateChanged + ui.button.click 0.4 / 1 or 0.75.
+// ContainerData 0-8 are the disabled flags, 9 the triggered (powered) state.
+class CrafterScreen extends SimpleScreen {
+  constructor(game, win) {
+    const slots = [];
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) slots.push([j + i * 3, 26 + j * 18, 17 + i * 18]);
+    super(game, win, 'gui/container/crafter.png', slots);
+    this.slotPos.push([45, 134, 35]);
+  }
+  disabled(i) { return i >= 0 && i < 9 && (this.container.properties[i] | 0) === 1; }
+  togglable(i) { return i >= 0 && i < 9 && !this.container.get(i) && !this.game.player.spectator; }
+  setState(i, enabled) {
+    this.container.properties[i] = enabled ? 0 : 1;
+    this.game.send(C.setSlotState(i, this.container.windowId, enabled));
+    this.game.sound?.playAtPlayer?.('ui.button.click', 0.4, enabled ? 1 : 0.75, 'master');
+  }
+  handleClick(slot, slotId, button, mode) {
+    if (this.togglable(slotId)) {
+      if (mode === 0) { if (this.disabled(slotId)) this.setState(slotId, true); else if (!this.inv.cursor) this.setState(slotId, false); }
+      else if (mode === 2 && this.disabled(slotId) && this.inv.main[button]) this.setState(slotId, true);
+    }
+    super.handleClick(slot, slotId, button, mode);
+  }
+  drawEmptySlot(gui, i, x, y) { if (this.disabled(i)) gui.sprite('container/crafter/disabled_slot', x - 1, y - 1, 18, 18); }
+  drawOverlay(gui, mx, my) {
+    gui.sprite((this.container.properties[9] | 0) === 1 ? 'container/crafter/powered_redstone' : 'container/crafter/unpowered_redstone', Math.floor(this.width / 2) + 9, Math.floor(this.height / 2) - 48, 16, 16);
+  }
+  renderExtraTooltip(gui, mx, my) {
+    const i = this.hovered;
+    if (i !== null && this.togglable(i) && !this.disabled(i) && !this.inv.cursor) gui.tooltip([this.game.assets.translate('gui.togglable_slot')], mx, my);
+  }
+}
+
 class FurnaceScreen extends SimpleScreen {
   constructor(game, win) { super(game, win, 'gui/container/'+({'minecraft:blast_furnace':'blast_furnace','minecraft:smoker':'smoker'}[win.type]||'furnace')+'.png', [[0, 56, 17], [1, 56, 53], [2, 116, 35]]); }
   drawBackground(gui) {
@@ -820,6 +854,7 @@ export function openContainerScreen(game, win) {
       break;
     }
     case 'minecraft:blast_furnace': case 'minecraft:smoker': case 'minecraft:furnace': s = new FurnaceScreen(game, win); {const kind=win.type==='minecraft:smoker'?'smoking':win.type==='minecraft:blast_furnace'?'blasting':'smelting';withRecipeBook(s,{kind,tabs:kind==='smoking'?['search','food']:kind==='blasting'?['search','buildingBlocks','misc']:['search','food','buildingBlocks','misc'],slots:[2,0],gridW:1,gridH:1,button:[20,-49,0,0,'gui/recipe_button.png']});} break;
+    case 'minecraft:crafter': s = new CrafterScreen(game, win); break;
     case 'minecraft:dispenser': case 'minecraft:dropper': {
       const slots = [];
       for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) slots.push([j + i * 3, 62 + j * 18, 17 + i * 18]);

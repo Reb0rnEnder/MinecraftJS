@@ -30,7 +30,7 @@ function stack(count = 4, damage = null) {
 test("protocol 766 menu registry accounts for crafter insertion and modern smithing", () => {
   assert.deepEqual(menuInfo766(7), {
     registryName: "minecraft:crafter_3x3",
-    type: "minecraft:dispenser",
+    type: "minecraft:crafter",
     slotCount: 9
   });
   assert.deepEqual(menuInfo766(8), {

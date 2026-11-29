@@ -126,6 +126,16 @@ export async function fetchSkin(url,uuid=null,kind='skin') {
   catch(error){return Promise.reject(error);}
 }
 
+// A player name to its profile UUID (the lookup a name-only ResolvableProfile needs), on the direct route only
+export async function fetchProfileUuid(name) {
+  if(!/^[A-Za-z0-9_]{1,16}$/.test(String(name)))throw new Error('Invalid player name');
+  const direct=await directSkinRoute();
+  if(!direct)throw new Error('No direct route for name lookups');
+  const r=await direct.httpsRequest('https://api.mojang.com/users/profiles/minecraft/'+name);
+  if(r.status!==200)throw new Error('Name lookup failed (HTTP '+r.status+')');
+  return r.json().id;
+}
+
 export async function fetchSkinProfile(uuid) {
   const id=String(uuid).replace(/-/g,'');
   if(!/^[0-9a-f]{32}$/i.test(id))throw new Error('Invalid profile UUID');

@@ -117,8 +117,11 @@ export class ItemRenderer {
       case 'bundle':pv.filled=bundleContentWeight(item,g.items)/64;break;
       case 'bow':
         pv.pulling = 0; pv.pull = 0;
-        if (using) { pv.pulling = 1; pv.pull = local && it ? Math.min(1, it.useTicks / 20) : 0; }
+        if (using) { pv.pulling = 1; pv.pull = ((local ? it?.useTicks : holder?.useTicks) || 0) / 20; } // (useDuration - remaining) / 20
         break;
+      // BrushItem: (remaining use ticks % 10) / 10 while brushing; GoatHornItem: 1 while sounding
+      case 'brush': { const ticks = (local ? it?.useTicks : holder?.useTicks) || 0; pv.brushing = using ? ((g.items.useDuration(item) - ticks) % 10) / 10 : 0; break; }
+      case 'goat_horn': pv.tooting = using ? 1 : 0; break;
       case 'crossbow': {
         const charged = g.items.crossbowCharged(item);
         pv.charged = charged ? 1 : 0;
@@ -163,9 +166,12 @@ export class ItemRenderer {
       k += ':' + JSON.stringify(itemBannerLayers766(this.game,item));
     }
     if(name==='decorated_pot')k+=':'+JSON.stringify(itemPotDecorations766(this.game,item));
-    if(name==='player_head')k+=':'+JSON.stringify(this.game.items.nbt(item)?.SkullOwner||null);
+    if(name==='player_head')k+=':'+JSON.stringify(this.skullOwner(item)||null);
     return k;
   }
+
+  // The head's owner: the 1.20.5+ profile component (ResolvableProfile), else the legacy SkullOwner tag
+  skullOwner(item) { const p = this.game.items.component?.(item, 'profile'); return p && (p.name || p.uuid || p.properties?.length) ? p : this.game.items.nbt(item)?.SkullOwner || null; }
 
   // ---------------------------------------------------------------- GUI
 
@@ -358,7 +364,8 @@ export class ItemRenderer {
         DEFAULT_SKIN, 'entity/creeper/creeper.png', 'entity/enderdragon/dragon.png', 'entity/piglin/piglin.png'][type];
       // the skull node is in scale(-1, -1, 1) 1/16 units; this item space flips z instead of x
       const g = new Node();
-      const sk = skullModel(type, mat(type===3&&this.game.items.nbt(item)?.SkullOwner?this.game.entityRenderer.skullTexture(this.game.items.nbt(item).SkullOwner):texPath));
+      const owner = type === 3 ? this.skullOwner(item) : null;
+      const sk = skullModel(type, mat(owner ? this.game.entityRenderer.skullTexture(owner) : texPath));
       sk.scale.set(1, 1, 1); g.add(sk);
       g.scale.set(1 / 16, -1 / 16, -1 / 16);
       g.position.set(0.5, 0, 0.5);
