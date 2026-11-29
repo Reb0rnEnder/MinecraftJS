@@ -428,8 +428,9 @@ export class EntityRenderer {
     const mesh = bm && this.game.itemRenderer.blockMesh({ baked: bm, name: 'red_mushroom' });
     if (!mesh) return;
     const mat = this._mat(v, this.atlasTex, { alphaTest: 0.1 });
-    // block meshes are centred, so translate(-0.5, -0.5, 0.5) becomes (0, 0, 1) plus the block's centre offset
-    const block = () => { const n = new Node(); n.position.set(0, 0, 1); n.addDrawable(mesh, mat); return n; };
+    // BlockModelRenderer.renderModelBrightness rotates 90 degrees about Y before drawing the [0,1] block, so after
+    // translate(-0.5, -0.5, 0.5) the block is centred on the translate point (block meshes are already centred)
+    const block = () => { const n = new Node(); n.rotation.set(0, Math.PI / 2, 0); n.addDrawable(mesh, mat); return n; };
     const chain = (ops, leaf) => {
       let root = null, cur = null;
       for (const [k, x, y, z] of ops) {
