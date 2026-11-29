@@ -58,7 +58,7 @@ export function createWorkstationScreen(game,win,SimpleScreen,ContainerScreen) {
           gui.blit(this.tex,x+67,y+29,176,132,50,66);drawMap(70,32,128*.34);
         }else{
           gui.blit(this.tex,x+67,y+13,176,0,66,66);drawMap(71,17,128*.45);
-          if(name==='glass_pane')gui.blit(this.tex,x+66,y+12,0,166,66,66);
+          if(name==='glass_pane')gui.sprite('container/cartography_table/locked',x+118,y+60,10,14); // 1.20.2+ lock icon
         }
       }else{
         const grid=this.grid(),{stone,entries,w,h,rows}=grid;

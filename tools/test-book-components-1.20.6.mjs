@@ -27,3 +27,10 @@ test('a written book is named by its raw title (WrittenBookItem.getName)', async
   items.isBlockItem = () => false; items.assets = { translate: (k) => k === 'item.minecraft.written_book' ? 'Written Book' : k };
   assert.equal(items.displayName({ id: 1 }), 'Written Book');
 });
+test('1.20.6 container parts resolve to their container sprites (cleared on the target sheets)', async () => {
+  const { legacyGuiSprite } = await import('../client/js/gui/sprites-1.20.6.js');
+  assert.equal(legacyGuiSprite('gui/container/furnace.png', 176, 5, 14, 9)?.path, 'gui/sprites/container/furnace/lit_progress.png');
+  assert.equal(legacyGuiSprite('gui/container/anvil.png', 0, 182, 110, 16)?.path, 'gui/sprites/container/anvil/text_field_disabled.png');
+  assert.equal(legacyGuiSprite('gui/container/enchanting_table.png', 32, 239, 16, 16)?.path, 'gui/sprites/container/enchanting_table/level_3_disabled.png');
+  assert.equal(legacyGuiSprite('gui/container/beacon.png', 66, 219, 22, 22)?.path, 'gui/sprites/container/beacon/button_highlighted.png');
+});

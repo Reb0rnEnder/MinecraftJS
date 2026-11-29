@@ -687,8 +687,9 @@ class AnvilScreen extends SimpleScreen {
   }
   drawBackground(gui) {
     super.drawBackground(gui);
-    gui.blit(this.tex, this.guiLeft + 59, this.guiTop + 20, 0, this.ySize + (this.container.get(0) ? 0 : 16), 110, 16);
-    if ((this.container.get(0) || this.container.get(1)) && !this.container.get(2)) gui.blit(this.tex, this.guiLeft + 99, this.guiTop + 45, this.xSize, 0, 28, 21);
+    // AnvilScreen.renderBg / ItemCombinerScreen.renderErrorIcon (1.20.2+ GUI sprites)
+    gui.sprite(this.container.get(0) ? 'container/anvil/text_field' : 'container/anvil/text_field_disabled', this.guiLeft + 59, this.guiTop + 20, 110, 16);
+    if ((this.container.get(0) || this.container.get(1)) && !this.container.get(2)) gui.sprite('container/anvil/error', this.guiLeft + 99, this.guiTop + 45, 28, 21);
   }
   drawForeground(gui) {
     this.title(gui, this.game.assets.translate('container.repair'), 60, 6);
@@ -744,7 +745,8 @@ class BeaconScreen extends ContainerScreen {
     gui.blit(BEACON_TEX, L, T, 0, 0, this.xSize, this.ySize);
     // payment items
     const ir = this.game.itemRenderer;
-    [388, 264, 266, 265].forEach((id, k) => ir.drawItem(gui, { id, count: 1, damage: 0 }, L + 42 + k * 22, T + 109, false));
+    // BeaconScreen.renderBg (1.20.6): netherite ingot, emerald, diamond, gold and iron ingots
+    for (const [name, dx] of [['netherite_ingot', 20], ['emerald', 41], ['diamond', 63], ['gold_ingot', 86], ['iron_ingot', 108]]) { const id = this.game.items.byName.get(name)?.id; if (id !== undefined) ir.drawItem(gui, { id, count: 1 }, L + dx, T + 109, false); }
     // GuiBeacon.Button.drawButton: 22x22 frame (disabled / selected / hovered), then the icon
     this.beaconButtons = this._buttons();
     for (const b of this.beaconButtons) {

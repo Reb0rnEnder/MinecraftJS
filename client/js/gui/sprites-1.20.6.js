@@ -62,6 +62,25 @@ for(const [sheet,prefix,arrows] of [
   ['gui/resource_packs.png','transferable_list',[[0,'select'],[32,'unselect'],[96,'move_up'],[64,'move_down']]],
 ])for(const [u,name] of arrows)for(const [v,suffix] of [[0,''],[32,'_highlighted']])region(sheet,u,v,32,32,prefix+'/'+name+suffix);
 
+// Native 1.20.2+ container screens draw these parts as container/* sprites; the 1.20.6 sheets have them cleared.
+// Positions stay where the callers draw them (the native screens kept the 1.20.1 geometry for these parts).
+const C=(sheet,x,y,w,h,sprite)=>region('gui/container/'+sheet+'.png',x,y,w,h,'container/'+sprite);
+for(const f of ['furnace','blast_furnace','smoker']){C(f,176,0,14,14,f+'/lit_progress');C(f,176,14,24,16,f+'/burn_progress');}
+C('brewing_stand',176,0,9,28,'brewing_stand/brew_progress');C('brewing_stand',185,0,12,29,'brewing_stand/bubbles');C('brewing_stand',176,29,18,4,'brewing_stand/fuel_length');
+C('grindstone',176,0,28,21,'grindstone/error');
+C('cartography_table',176,0,66,66,'cartography_table/map');C('cartography_table',176,66,66,66,'cartography_table/scaled_map');
+C('cartography_table',176,132,50,66,'cartography_table/duplicated_map');C('cartography_table',226,132,28,21,'cartography_table/error');
+C('stonecutter',176,0,12,15,'stonecutter/scroller');C('stonecutter',188,0,12,15,'stonecutter/scroller_disabled');
+C('stonecutter',0,166,16,18,'stonecutter/recipe');C('stonecutter',0,184,16,18,'stonecutter/recipe_selected');C('stonecutter',0,202,16,18,'stonecutter/recipe_highlighted');
+C('loom',232,0,12,15,'loom/scroller');C('loom',244,0,12,15,'loom/scroller_disabled');
+C('loom',176,0,16,16,'loom/banner_slot');C('loom',192,0,16,16,'loom/dye_slot');C('loom',208,0,16,16,'loom/pattern_slot');
+C('loom',0,166,14,14,'loom/pattern');C('loom',0,180,14,14,'loom/pattern_selected');C('loom',0,194,14,14,'loom/pattern_highlighted');
+C('enchanting_table',0,166,108,19,'enchanting_table/enchantment_slot');C('enchanting_table',0,185,108,19,'enchanting_table/enchantment_slot_disabled');C('enchanting_table',0,204,108,19,'enchanting_table/enchantment_slot_highlighted');
+for(let i=0;i<3;i++){C('enchanting_table',16*i,223,16,16,'enchanting_table/level_'+(i+1));C('enchanting_table',16*i,239,16,16,'enchanting_table/level_'+(i+1)+'_disabled');}
+for(const [u,name]of [[0,'button'],[22,'button_selected'],[44,'button_disabled'],[66,'button_highlighted']])C('beacon',u,219,22,22,'beacon/'+name);
+C('beacon',90,220,18,18,'beacon/confirm');C('beacon',112,220,18,18,'beacon/cancel');
+C('anvil',0,166,110,16,'anvil/text_field');C('anvil',0,182,110,16,'anvil/text_field_disabled');C('anvil',176,0,28,21,'anvil/error');
+
 export function legacyGuiSprite(path,u,v,w,h){
   const r=sheets.get(path)?.find(r=>u>=r.x&&v>=r.y&&u+w<=r.x+r.w&&v+h<=r.y+r.h);
   return r?{path:'gui/sprites/'+r.sprite+'.png',u:(u-r.x)/r.w,v:(v-r.y)/r.h,u1:(u-r.x+w)/r.w,v1:(v-r.y+h)/r.h}:null;
