@@ -17,7 +17,7 @@ test('End exit value zero requests respawn without credits; value one opens the 
  const before=opened.length;Game.prototype.on_game_state_change.call(g,{reason:4,value:1});g.conn={};await new Promise(r=>setTimeout(r,5));assert.equal(opened.length,before);
 });
 test('particles land on a slab surface and cannot tunnel through a wall',()=>{
- const slab=[0,0,0,1,.5,1],w={getCollisions:()=>[slab]},p={x:.5,y:2,z:.5,mx:0,my:-3,mz:0,collide:true};moveParticle(p,w);close(p.y,.5);assert.equal(p.onGround,true);assert.equal(p.my,0);
+ const slab=[0,0,0,1,.5,1],w={getCollisions:()=>[slab]},p={x:.5,y:2,z:.5,mx:0,my:-3,mz:0,collide:true};moveParticle(p,w);close(p.y,.5);assert.equal(p.onGround,true);assert.equal(p.my,-3,'Particle.move keeps vertical motion');
  const q={x:.5,y:.6,z:.5,mx:2,my:0,mz:0,collide:true};moveParticle(q,{getCollisions:()=>[[1,0,0,2,2,1]]});close(q.x,.9);assert.equal(q.mx,0);
  const free={x:0,y:0,z:0,mx:3,my:-4,mz:2,collide:false};moveParticle(free,{getCollisions:()=>{throw Error('No collision lookup for free particles');}});assert.deepEqual([free.x,free.y,free.z],[3,-4,2]);
 });
