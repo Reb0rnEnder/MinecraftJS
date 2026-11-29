@@ -14,6 +14,7 @@ import { SlotList } from '../slot-list.js';
 import { ProxiesScreen, NetworkSettingsScreen } from './proxies.js';
 import { parseAddress, formatAddress } from '../../net/address.js';
 import { ensureTested } from '../../net/proxies.js';
+import { bedrockActive, buttonFace } from '../bedrock-gui.js';
 import { PROTOCOL_VERSION } from '../../net/packets.js';
 
 export class TitleScreen extends Screen {
@@ -55,14 +56,19 @@ export class TitleScreen extends Screen {
       import('./options.js').then((m) => g.screens.open(new m.LanguageScreen(g, this)));
     });
     lang.narration=()=>tr('narrator.button.language');
-    lang.render = (gui, mx, my) => {gui.button(lang.x,lang.y,20,20,'',lang.focused||lang.hovered(mx,my));gui.sprite('icon/language',lang.x+3,lang.y+3,15,15);};
+    lang.render = (gui, mx, my) => {
+      if (!bedrockActive()) { gui.button(lang.x, lang.y, 20, 20, '', lang.focused || lang.hovered(mx, my)); gui.sprite('icon/language', lang.x + 3, lang.y + 3, 15, 15); return; }
+      buttonFace(gui, lang, mx, my);
+      gui.setColor(0.72, 0.72, 0.72, 1);
+      gui.sprite('icon/language', lang.x + 3, lang.y + 3, 15, 15);
+      gui.resetColor();
+    };
     this.buttons.push(lang);
     this.buttons.push(new Button(0, cx - 100, y + 72 + 12, 98, 20, tr('menu.options'), () => {
       import('./options.js').then((m) => g.screens.open(new m.OptionsScreen(g, this)));
     }));
     const quit = new Button(4, cx + 2, y + 72 + 12, 98, 20, tr('menu.quit'), () => { if (platform().quit) platform().quit(); });
     this.buttons.push(quit);
-    // GuiButtonLanguage: 20x20 globe left of Options
     const accessibility=new Button(6,cx+104,y+84,20,20,'',()=>import('./options.js').then(m=>g.screens.open(new m.AccessibilityScreen(g,this))));
     accessibility.narration=()=>tr('narrator.button.accessibility');
     accessibility.render=(gui,mx,my)=>{gui.button(accessibility.x,accessibility.y,20,20,'',accessibility.focused||accessibility.hovered(mx,my));gui.sprite('icon/accessibility',accessibility.x+3,accessibility.y+3,15,15);};
@@ -76,7 +82,7 @@ export class TitleScreen extends Screen {
     acct.render = (gui, mx, my) => {
       const a = g.accounts.active();
       const hov = acct.hovered(mx, my), lit = hov || acct.focused;
-      gui.button(acct.x, acct.y, acct.w, acct.h, '', lit);
+      buttonFace(gui, acct, mx, my, lit);
       drawFace(gui, g, a, acct.x + 4, acct.y + 4, 12);
       const name = gui.font.trimToWidth(a.name, acct.w - 24);
       gui.text(name, acct.x + 20, acct.y + 6, buttonText(lit), true);
@@ -88,7 +94,7 @@ export class TitleScreen extends Screen {
       const p = g.proxies.current();
       const r = p ? ensureTested(p) : { error: 'none' };
       const hov = prox.hovered(mx, my), lit = hov || prox.focused;
-      gui.button(prox.x, prox.y, prox.w, prox.h, '', lit);
+      buttonFace(gui, prox, mx, my, lit);
       gui.text(tr('minecraftjs.network.title'), prox.x + 20, prox.y + 6, buttonText(lit), true);
       let k = 0, l, hover;
       if (r.pending) {
@@ -382,7 +388,7 @@ class ServerList extends SlotList {
       else if (rx >= lw - rw - 15 - 2 && rx <= lw - 15 - 2 && ry >= 0 && ry <= 8) s.hoverText = hoverPlayers;
     }
     // Join / move arrows over the icon: GuiListExtended passes "mouse is over this entry" as isSelected
-    if (g.settings.touchscreen || this.slotAt(mx, my) === i) {
+    if (g.input.lastControl === 'touch' || this.slotAt(mx, my) === i) {
       const SEL = 'gui/server_selection.png';
       gui.rect(x, y, x + 32, y + 32, 0xa0909090);
       const over = my >= this.top && my <= this.bottom;
@@ -587,6 +593,7 @@ export class DownloadingTerrainScreen extends Screen {
     this.panoramaBackground = reason === 'other';
     this.terrainReady = false;
     this.ticks = 0;
+    this.touchClosable = false; // loading, not a menu
   }
   tick() {
     this.ticks++;

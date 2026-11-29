@@ -1,6 +1,7 @@
 import {VANILLA_UI} from './vanilla-layout.js';
 // GUI widgets: Button, TextField, Slider (vanilla look & behaviour)
 import { platform } from '../platform/platform.js';
+import { bedrockActive, bedrockButton, bedrockSlider, bedrockField } from './bedrock-gui.js';
 import { stampWidget } from './focus-navigation.js';
 
 export class Button {
@@ -16,10 +17,14 @@ export class Button {
   render(gui, mx, my) {
     if (!this.visible) return;
     gui.narrator?.widget(this,this.hovered(mx,my),typeof this.label==='function'?this.label():this.label);
+    if (bedrockActive()) return bedrockButton(gui, this, mx, my);
     gui.button(this.x, this.y, this.w, this.h, typeof this.label === 'function' ? this.label() : this.label, this.enabled && (this.focused||this.hovered(mx, my)), this.enabled);
   }
   mouseDown(mx, my, game) {
     if (this.visible && this.enabled && this.hovered(mx, my)) {
+      // Short pressed state, so the Bedrock button shows its pressed art on touch and controller taps
+      this.pressed = true;
+      setTimeout(() => { this.pressed = false; }, 110);
       game.sound.playUi('ui.button.click', 1);
       if (this.onClick) this.onClick(this);
       return true;
@@ -40,6 +45,7 @@ export class Slider extends Button {
   render(gui, mx, my) {
     if (!this.visible) return;
     gui.narrator?.widget(this,this.hovered(mx,my),this.labelFn(this.value),'slider');
+    if (bedrockActive()) return bedrockSlider(gui, this, mx, my);
     if (this.dragging) this._set(mx);
     gui.sprite('widget/slider'+(this.focused?'_highlighted':''),this.x,this.y,this.w,this.h);
     const kx = this.x + Math.floor(this.value * (this.w - 8));
@@ -76,7 +82,7 @@ export class TextField {
     this.x = Math.floor(x); this.y = Math.floor(y); this.w = w; this.h = h;
     this.text = opts.text || '';
     this.maxLength = opts.maxLength || 32;
-    this.focused = !!opts.focused;
+    this._focused = false;
     this.cursor = this.text.length;
     this.selEnd = this.cursor;
     this.scroll = 0;
@@ -90,6 +96,54 @@ export class TextField {
     this.validate = opts.validate || null;
     if (opts.canLoseFocus === false) this.canLoseFocus = false;
     stampWidget(this);
+    this.focused = !!opts.focused;
+  }
+
+  // Taking focus hands typing to the device's keyboard when Touchscreen Mode or a controller is in use
+  get focused() { return this._focused; }
+  set focused(v) {
+    v = !!v;
+    if (v === this._focused) return;
+    this._focused = v;
+    if (v) this.openSoftKeyboard(); else this.closeSoftKeyboard();
+  }
+
+  openSoftKeyboard() {
+    const p = platform();
+    if (!p.openKeyboard) return;
+    this.softOpen = p.openKeyboard(this.text, {
+      input: (v) => this.setTextFromKeyboard(v),
+      done: () => { p.closeKeyboard(); this.emitKey('Enter'); },
+      cancel: () => { p.closeKeyboard(); this.emitKey('Escape'); },
+      blur: () => { this.softOpen = false; },
+    });
+  }
+
+  closeSoftKeyboard() {
+    this.softOpen = false;
+    const p = platform();
+    if (p.closeKeyboard) p.closeKeyboard();
+  }
+
+  // Enter/Escape from the on-screen keyboard go through the normal screen key path
+  emitKey(code) {
+    const p = platform();
+    const e = { code, key: code, repeat: false, ctrl: false, shift: false, alt: false };
+    p.emit('keydown', e);
+    p.emit('keyup', { code, key: code });
+  }
+
+  // The textbox carries the whole value, so edits and deletions arrive as one string
+  setTextFromKeyboard(v) {
+    let s = '';
+    for (const ch of String(v)) if (ch >= ' ' && ch !== '\u007f' && ch !== '§') s += ch;
+    if (this.filter) s = [...s].filter(this.filter).join('');
+    s = s.slice(0, this.maxLength);
+    if (s === this.text) return;
+    this.text = s;
+    this.cursor = this.selEnd = s.length;
+    this.scroll = 0;
+    if (this.onChange) this.onChange(s);
   }
 
   setText(t) {
@@ -168,6 +222,8 @@ export class TextField {
   mouseDown(mx, my, gui) {
     const inside = this.click(mx, my, gui);
     if (inside || this.canLoseFocus !== false) this.focused = inside;
+    // Tapping a field that is already focused raises the keyboard again
+    if (inside && this.softOpen) this.openSoftKeyboard();
     return inside;
   }
 
@@ -187,7 +243,11 @@ export class TextField {
   // "_" past its end, the hint while empty and unfocused, and the selection drawn with OR_REVERSE blue
   render(gui) {
     if (this.visible === false) return;
-    if (this.drawBackground) gui.sprite(this.enabled !== false && this.focused ? 'widget/text_field_highlighted' : 'widget/text_field', this.x, this.y, this.w, this.h);
+    if (this.drawBackground) {
+      // Bedrock draws its text boxes as dark rounded plates
+      if (bedrockActive()) bedrockField(gui, this);
+      else if (this.drawBackground) gui.sprite(this.enabled !== false && this.focused ? 'widget/text_field_highlighted' : 'widget/text_field', this.x, this.y, this.w, this.h);
+    }
     const innerW = this.drawBackground ? this.w - 8 : this.w;
     if (this.cursor < this.scroll) this.scroll = this.cursor;
     while (gui.font.width(this.text.slice(this.scroll, this.cursor)) > innerW && this.scroll < this.cursor) this.scroll++;

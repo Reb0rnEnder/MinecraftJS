@@ -34,6 +34,10 @@ export class PauseScreen extends Screen {
     }));
     // PauseScreen: disconnecting first offers to keep editing an unsent report draft
     this.buttons.push(new Button(1, col(0), row(4), 204, 20, tr('menu.disconnect'), (b) => { b.enabled = false; draftReportHandled(g, this, () => g.disconnect(false), true); }));
+    // Touch and controller players have no inventory key, so Bedrock's menu route gets one extra row.
+    if (g.input.touch || g.input.pad) {
+      this.buttons.push(new Button(8, col(0), row(5), 204, 20, tr('container.inventory'), () => { this.close(); g.openInventory(); }));
+    }
   }
 
   renderContent(gui) {
