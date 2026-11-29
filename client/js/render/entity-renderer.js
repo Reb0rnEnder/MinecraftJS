@@ -125,6 +125,25 @@ function litSpriteMesh(u0, v0, u1, v1, w = 1, h = 1) {
 // Name tag scale and sneaking drop for this release (1.14: 0.025 with the sneak drop)
 const NAME_TAG = { scale: 0.025, sneakOffset: true };
 
+function illagerArmPose(e, g) {
+  const holds = (name) => [e.equipment?.[0], e.offhand].some(i => i && g.items.name(i.id) === name);
+  switch (e.type) {
+    case 'pillager': return e.crossbowCharging ? 'crossbow_charge' : holds('crossbow') ? 'crossbow_hold' : e.aggressive ? 'attacking' : 'crossed'; // 1.14.4 Pillager falls back to CROSSED
+    case 'vindicator': return e.aggressive ? 'attacking' : e.celebrating ? 'celebrating' : 'crossed';
+    case 'evoker': return e.spell ? 'spellcasting' : e.celebrating ? 'celebrating' : 'crossed';
+    case 'illusioner': return e.spell ? 'spellcasting' : e.aggressive ? 'bow' : 'crossed';
+    default: return null;
+  }
+}
+function illagerShowsItems(e) {
+  switch (e.type) {
+    case 'vindicator': return !!e.aggressive;
+    case 'evoker': return !!e.spell;
+    case 'illusioner': return !!e.spell || !!e.aggressive;
+    default: return true;
+  }
+}
+
 export class EntityRenderer {
   constructor(game) {
     this.game = game;
@@ -450,8 +469,9 @@ export class EntityRenderer {
     const mesh = bm && this.game.itemRenderer.blockMesh({ baked: bm, name: mushroom });
     if (!mesh) return;
     const mat = this._mat(v, this.atlasTex, { alphaTest: 0.1 });
-    // block meshes are centred, so translate(-0.5, -0.5, 0.5) becomes (0, 0, 1) plus the block's centre offset
-    const block = () => { const n = new Node(); n.position.set(0, 0, 1); n.addDrawable(mesh, mat); return n; };
+    // BlockModelRenderer.renderModelBrightness rotates 90 degrees about Y before drawing the [0,1] block, so after
+    // translate(-0.5, -0.5, 0.5) the block is centred on the translate point (block meshes are already centred)
+    const block = () => { const n = new Node(); n.rotation.set(0, Math.PI / 2, 0); n.addDrawable(mesh, mat); return n; };
     const chain = (ops, leaf) => {
       let root = null, cur = null;
       for (const [k, x, y, z] of ops) {
@@ -1333,7 +1353,9 @@ export class EntityRenderer {
       throwing: e.type === 'drowned' && !!e.armsRaised && !!held && g.items.name(held.id) === 'trident',
       hasEgg: !!e.hasEgg, layingEgg: !!e.layingEgg,
     };
-    if (e.type === 'illusioner' && !e.spell && e.armsRaised) args.pose = 'bow';
+    // AbstractIllager.getArmPose per type (Pillager, Vindicator, SpellcasterIllager/Evoker, Illusioner)
+    const illagerPose = illagerArmPose(e, g);
+    if (illagerPose) { args.illagerPose = illagerPose; args.mainHandEmpty = !held; }
     if (e.kind === 'armorstand') {
       args.poses = Object.fromEntries(Object.entries(e.poses||{}).map(([key,r])=>[key,[r.pitch,r.yaw,r.roll]]));
       args.showArms = !!e.showArms; args.noBasePlate = !!e.noBasePlate;
@@ -1470,6 +1492,8 @@ export class EntityRenderer {
   // LayerHeldItem (1.9+): main hand item in the primary arm, off hand item in the other
   _updateHeld(e, v, held, args) {
     if(v.foxMouth){this._foxHeld(e,v,held,args);return;}
+    // Vindicator/Evoker/IllusionerRenderer only draw ItemInHandLayer while attacking or casting; Pillager always
+    if (!illagerShowsItems(e)) { this._heldIn(v, 'r', v.itemHolder, null, false, args, e); this._heldIn(v, 'l', v.leftHolder, null, true, args, e); return; }
     const primaryRight = e.kind === 'player' ? e.mainHand !== 0 : !e.leftHanded;
     const right = primaryRight ? held : e.offhand, left = primaryRight ? e.offhand : held;
     this._heldIn(v, 'r', v.itemHolder, right, false, args, e);

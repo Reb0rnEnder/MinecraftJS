@@ -552,32 +552,46 @@ export function vex() {
 }
 
 // pose: crossed (default), attacking, spellcasting, bow. Illusioners show the constructor-hidden hat.
+// IllagerModel.setupAnim. a.illagerPose is AbstractIllager.getArmPose (crossed, attacking, spellcasting, bow,
+// crossbow_hold, crossbow_charge, celebrating, neutral); the crossbow poses are always right-handed here.
 export function illager(kind = 'evoker') {
   if (!['evoker', 'vindicator', 'illusioner','pillager'].includes(kind)) kind = 'evoker';
   return jarAdapter('illager', ['head', 'hat', 'body', 'arms', 'rightLeg', 'leftLeg', 'nose', 'rightArm', 'leftArm'], (m, a) => {
-    const p = m.parts;
-    const pose = a.pose || (a.spellcasting ? 'spellcasting' : a.attacking ? 'attacking' : a.aimedBow ? 'bow' : 'crossed');
+    const p = m.parts, pose = a.illagerPose || 'crossed', R = p.rightArm, L = p.leftArm;
     p.head.ry = a.yaw * D2R; p.head.rx = a.pitch * D2R;
     p.hat.visible = a.showHat ?? kind === 'illusioner';
     p.arms.py = 3; p.arms.pz = -1; p.arms.rx = -0.75;
-    p.arms.visible = pose === 'crossed'; p.rightArm.visible = p.leftArm.visible = pose !== 'crossed';
-    p.rightLeg.rx = cos(a.ls * 0.6662) * 0.7 * a.lsa;
-    p.leftLeg.rx = cos(a.ls * 0.6662 + PI) * 0.7 * a.lsa;
-    if (pose === 'attacking') {
-      const sw = Math.max(0, a.swing), f = sin(sw * PI), g = sin((1 - (1 - sw) ** 2) * PI);
-      const main = a.leftHanded ? p.leftArm : p.rightArm, off = a.leftHanded ? p.rightArm : p.leftArm;
-      p.rightArm.ry = PI / 20; p.leftArm.ry = -PI / 20;
-      main.rx = -1.8849558 + cos(a.age * 0.09) * 0.15 + f * 2.2 - g * 0.4;
-      off.rx = cos(a.age * 0.19) * 0.5 + f * 1.2 - g * 0.4;
-      p.rightArm.rz = cos(a.age * 0.09) * 0.05 + 0.05; p.leftArm.rz = -p.rightArm.rz;
-      p.rightArm.rx += sin(a.age * 0.067) * 0.05; p.leftArm.rx -= sin(a.age * 0.067) * 0.05;
-    } else if (pose === 'spellcasting') {
-      p.rightArm.rx = p.leftArm.rx = cos(a.age * 0.6662) * 0.25;
-      p.rightArm.rz = PI * 0.75; p.leftArm.rz = -PI * 0.75;
-    } else if (pose === 'bow') {
-      p.rightArm.ry = -0.1 + p.head.ry; p.rightArm.rx = -PI / 2 + p.head.rx;
-      p.leftArm.rx = -0.9424779 + p.head.rx; p.leftArm.ry = p.head.ry - 0.4; p.leftArm.rz = PI / 2;
+    if (a.riding) {
+      R.rx = L.rx = -0.62831855; R.ry = R.rz = L.ry = L.rz = 0;
+      p.rightLeg.rx = p.leftLeg.rx = -1.4137167; p.rightLeg.ry = 0.31415927; p.leftLeg.ry = -0.31415927;
+      p.rightLeg.rz = 0.07853982; p.leftLeg.rz = -0.07853982;
+    } else {
+      R.rx = cos(a.ls * 0.6662 + PI) * 2 * a.lsa * 0.5; L.rx = cos(a.ls * 0.6662) * 2 * a.lsa * 0.5;
+      p.rightLeg.rx = cos(a.ls * 0.6662) * 1.4 * a.lsa * 0.5; p.leftLeg.rx = cos(a.ls * 0.6662 + PI) * 1.4 * a.lsa * 0.5;
+      R.ry = R.rz = L.ry = L.rz = 0; p.rightLeg.ry = p.rightLeg.rz = p.leftLeg.ry = p.leftLeg.rz = 0;
     }
+    const sw = Math.max(0, a.swing), f = sin(sw * PI), g = sin((1 - (1 - sw) ** 2) * PI);
+    const bob = () => { R.rz += cos(a.age * 0.09) * 0.05 + 0.05; L.rz -= cos(a.age * 0.09) * 0.05 + 0.05; R.rx += sin(a.age * 0.067) * 0.05; L.rx -= sin(a.age * 0.067) * 0.05; };
+    if (pose === 'attacking') {
+      // 1.14/1.15 IllagerModel: the inline weapon swing (no empty-hand zombie arms yet)
+      R.rz = L.rz = 0; R.ry = 0.15707964; L.ry = -0.15707964;
+      const main = a.leftHanded ? L : R, off = a.leftHanded ? R : L;
+      main.rx = -1.8849558 + cos(a.age * 0.09) * 0.15 + f * 2.2 - g * 0.4;
+      off.rx = cos(a.age * 0.19) * 0.5 + f * 1.2 - g * 0.4; bob();
+    } else if (pose === 'spellcasting') {
+      R.rx = L.rx = cos(a.age * 0.6662) * 0.25; R.rz = 2.3561945; L.rz = -2.3561945; R.ry = L.ry = 0;
+    } else if (pose === 'bow') {
+      R.ry = -0.1 + p.head.ry; R.rx = -PI / 2 + p.head.rx;
+      L.rx = -0.9424779 + p.head.rx; L.ry = p.head.ry - 0.4; L.rz = PI / 2;
+    } else if (pose === 'crossbow_hold') {
+      R.ry = -0.3 + p.head.ry; L.ry = 0.6 + p.head.ry; R.rx = -PI / 2 + p.head.rx + 0.1; L.rx = -1.5 + p.head.rx;
+    } else if (pose === 'crossbow_charge') {
+      const t = Math.min(1, Math.max(0, (a.useTicks || 0) / (a.crossbowChargeDuration || 25)));
+      R.ry = -0.8; R.rx = L.rx = -0.97079635; L.ry = 0.4 + t * 0.45; L.rx = -0.97079635 + t * (-PI / 2 + 0.97079635);
+    } else if (pose === 'celebrating') {
+      R.rx = L.rx = cos(a.age * 0.6662) * 0.05; R.rz = 2.670354; L.rz = -2.3561945; R.ry = L.ry = 0;
+    }
+    p.arms.visible = pose === 'crossed'; R.visible = L.visible = pose !== 'crossed';
   }, { texture: 'entity/illager/' + kind + '.png', modelScale: 0.9375 });
 }
 
