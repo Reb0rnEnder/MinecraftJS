@@ -30,6 +30,19 @@ export class EaglerTextures {
   if(type==='cape'&&image.width===32){const data=new Uint8Array(64*32*4);for(let y=0;y<32;y++)data.set(image.data.subarray(y*128,y*128+128),y*256);image={width:64,height:32,data};}
   cached={image,slim:!!entry.slim,texture:this.game.assets.makeTexture(key,image.width,image.height,image.data)};this.presets.set(key,cached);return cached;
  }
+ // ServerSkinCache.getSkin(GameProfile) as EaglercraftX does it: a profile with a textures skin URL that is not an
+ // Eagler player (no isEaglerPlayer property: Java players, NPCs) is fetched by URL (CPacketGetSkinByURLEAG) with the
+ // textures metadata model; Eagler players and profiles without textures are asked for by UUID.
+ forProfile(uuid,properties){
+  if(!this.active||!validUuid(uuid))return null;
+  if(/^0{8}-0{4}-0{4}-0{4}-0{12}$/.test(uuid))return null;
+  const list=Array.isArray(properties)?properties:[],eagler=list.some(p=>p?.name==='isEaglerPlayer'),value=list.find(p=>p?.name==='textures')?.value;
+  if(!eagler&&value){
+   let skin=null;try{const bytes=decodeBase64(value);skin=JSON.parse(new TextDecoder().decode(bytes)).textures?.SKIN;}catch{skin=null;}
+   if(typeof skin?.url==='string'){const record=this.requestUrl(skin.url);if(record){record.urlSlim=skin.metadata?.model==='slim';if(!record.preset&&record.image)record.slim=record.urlSlim;return record;}}
+  }
+  return this.request(uuid);
+ }
  request(uuid){
   if(!this.active||!validUuid(uuid))return null;uuid=uuid.toLowerCase();let record=this.records.get(uuid);if(record)return record;
   if(this.records.size>=512){const [old,value]=this.records.entries().next().value;this._dispose(old,value);this.records.delete(old);this.game.entityRenderer._rebuild(old);}
@@ -57,7 +70,7 @@ export class EaglerTextures {
    const preset=r.i32(),asset=this._preset(skin?'skin':'cape',preset);if(skin){record.preset=preset;record.slim=asset?.slim||false;record.path=record.slim?'entity/alex.png':'entity/steve.png';record.texture=asset?.texture||null;record.image=asset?.image;}
    else record.cape=asset?.texture||null;
   }else if(skin){
-   record.model=r.u8();record.slim=record.model===1;record.image={width:64,height:64,data:skinPixelsV3(r.rest())};record.texture=this.game.assets.makeTexture('eagler-skin:'+uuid,64,64,record.image.data);
+   record.model=r.u8();record.slim=record.urlSlim??record.model===1;record.image={width:64,height:64,data:skinPixelsV3(r.rest())};record.texture=this.game.assets.makeTexture('eagler-skin:'+uuid,64,64,record.image.data);
   }else{const data=capePixelsV3(r.rest());record.cape=this.game.assets.makeTexture('eagler-cape:'+uuid,64,32,data);}
   this.game.entityRenderer._rebuild(uuid);return true;
  }
