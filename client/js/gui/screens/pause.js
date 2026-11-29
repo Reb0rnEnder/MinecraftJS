@@ -25,6 +25,14 @@ export class PauseScreen extends Screen {
     lan.enabled = false;
     this.buttons.push(lan);
     this.buttons.push(new Button(1, cx - 100, y + 120 - 16, 200, 20, tr('menu.disconnect'), () => g.disconnect(false)));
+    // Touch and controller players have no inventory key, so Bedrock's menu route gets one extra row.
+    // Keyboard and mouse players keep the vanilla pause menu exactly as it is.
+    if (g.input.touch || g.input.pad) {
+      this.buttons.push(new Button(8, cx - 100, y + 144 - 16, 200, 20, tr('container.inventory'), () => {
+        this.close();
+        g.openInventory();
+      }));
+    }
   }
 
   renderContent(gui) {

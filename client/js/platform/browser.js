@@ -158,8 +158,6 @@ class WebAudio {
 // ---------------------------------------------------------------- platform
 
 export class BrowserPlatform extends Emitter {
-  // Used for the initial Touchscreen Mode default; explicit user preferences win.
-  get hasTouchscreen() { return (navigator.maxTouchPoints || 0) > 0 || !!globalThis.matchMedia?.('(any-pointer: coarse)').matches; }
   constructor() {
     super();
     this.name = 'browser';
@@ -226,6 +224,9 @@ export class BrowserPlatform extends Emitter {
   }
 
   _bindInput() {
+    // Touch drives the game's on-screen controls instead of scrolling/zooming the page
+    this.canvas.style.touchAction = 'none';
+    this.canvas.style.webkitUserSelect = 'none';
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === this.canvas;
       this.emit('pointerlock', this.locked);
@@ -233,6 +234,13 @@ export class BrowserPlatform extends Emitter {
     window.addEventListener('mousemove', (e) => this.emit('mousemove', { x: e.clientX * (this.pxScale || this.dpr), y: e.clientY * (this.pxScale || this.dpr), dx: e.movementX || 0, dy: e.movementY || 0 }));
     window.addEventListener('mousedown', (e) => { this._userGesture(); this.emit('mousedown', { button: e.button, x: e.clientX * (this.pxScale || this.dpr), y: e.clientY * (this.pxScale || this.dpr), shift: e.shiftKey }); });
     window.addEventListener('mouseup', (e) => this.emit('mouseup', { button: e.button, x: e.clientX * (this.pxScale || this.dpr), y: e.clientY * (this.pxScale || this.dpr), shift: e.shiftKey }));
+    // Touch input: positions in canvas pixels, the same space as the mouse; each finger keeps its id
+    const touchPoint = (t) => ({ x: t.clientX * (this.pxScale || this.dpr), y: t.clientY * (this.pxScale || this.dpr) });
+    const emitTouches = (type, list) => { for (const t of list) this.emit('touch', { type, id: t.identifier, ...touchPoint(t) }); };
+    window.addEventListener('touchstart', (e) => { this._userGesture(); e.preventDefault(); emitTouches('start', e.changedTouches); }, { passive: false });
+    window.addEventListener('touchmove', (e) => { e.preventDefault(); emitTouches('move', e.changedTouches); }, { passive: false });
+    window.addEventListener('touchend', (e) => { e.preventDefault(); emitTouches('end', e.changedTouches); }, { passive: false });
+    window.addEventListener('touchcancel', (e) => { e.preventDefault(); emitTouches('end', e.changedTouches); }, { passive: false });
     window.addEventListener('wheel', (e) => {
       e.preventDefault();
       if (e.deltaY) this.emit('wheel', Math.sign(e.deltaY));
@@ -252,7 +260,10 @@ export class BrowserPlatform extends Emitter {
       e.preventDefault();
       e.returnValue = '';
     });
-    document.addEventListener('paste', (e) => { const t = e.clipboardData && e.clipboardData.getData('text'); if (t) this.emit('char', t); });
+    document.addEventListener('paste', (e) => {
+      if (this._softEl && document.activeElement === this._softEl) return; // the textbox handles it
+      const t = e.clipboardData && e.clipboardData.getData('text'); if (t) this.emit('char', t);
+    });
   }
 
   _userGesture() { if (this.audio) this.audio.resume(); }
@@ -280,6 +291,62 @@ export class BrowserPlatform extends Emitter {
   isFullscreen() { return !!document.fullscreenElement; }
 
   setClipboard(text) { return writeClipboard(text); }
+
+  // ---------------------------------------------------------------- soft keyboard
+  // Text fields hand typing to a real (invisible) HTML input, so a phone or console opens the device's
+  // on-screen keyboard and the field behaves like a textbox: value mirroring, backspace, paste, IME.
+
+  // Only touch/controller play uses it; keyboard and mouse keep the game's own text input
+  setSoftInput(on) {
+    on = !!on;
+    if (on === this.softInput) return;
+    this.softInput = on;
+    if (!on) this.closeKeyboard();
+  }
+
+  openKeyboard(value, handlers) {
+    if (!this.softInput) return false;
+    const el = this._softElement();
+    this._soft = handlers;
+    el.value = value || '';
+    el.focus({ preventScroll: true });
+    try { el.setSelectionRange(el.value.length, el.value.length); } catch (e) { /* not focusable yet */ }
+    return true;
+  }
+
+  closeKeyboard() {
+    const el = this._softEl;
+    this._soft = null;
+    if (!el) return;
+    el.blur();
+    el.value = '';
+  }
+
+  _softElement() {
+    if (this._softEl) return this._softEl;
+    const el = document.createElement('input');
+    el.id = 'soft-keyboard';
+    el.type = 'text';
+    el.autocomplete = 'off';
+    el.setAttribute('autocapitalize', 'off');
+    el.setAttribute('autocorrect', 'off');
+    el.spellcheck = false;
+    el.setAttribute('enterkeyhint', 'send');
+    // Tiny and almost transparent (not display:none: iOS will not focus a hidden input)
+    el.style.cssText = 'position:fixed;left:0;bottom:0;width:2px;height:2px;padding:0;margin:0;border:0;opacity:0.01;z-index:9999;pointer-events:none;';
+    document.body.appendChild(el);
+    el.addEventListener('input', () => { if (this._soft) this._soft.input(el.value); });
+    el.addEventListener('keydown', (e) => {
+      // The game must not also receive the keys typed into the textbox
+      e.stopPropagation();
+      if (e.key === 'Enter') { e.preventDefault(); if (this._soft) this._soft.done(el.value); }
+      else if (e.key === 'Escape') { e.preventDefault(); if (this._soft) this._soft.cancel(); }
+    });
+    el.addEventListener('keyup', (e) => e.stopPropagation());
+    el.addEventListener('blur', () => { const h = this._soft; this._soft = null; if (h && h.blur) h.blur(); });
+    this._softEl = el;
+    return el;
+  }
 
   loadSetting(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
   saveSetting(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* storage disabled */ } }
