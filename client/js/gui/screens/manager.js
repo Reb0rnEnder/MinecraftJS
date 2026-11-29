@@ -1,4 +1,8 @@
 // Screen stack (GuiScreen equivalent): routes input and rendering to the active screen.
+import { platform } from '../../platform/platform.js';
+import { bedrockPlate } from '../bedrock-gui.js';
+
+const CLOSE_SIZE = 22; // touch close button, in GUI pixels (a 44 px tap target at GUI scale 2)
 
 import { tabFocus } from '../focus-tab.js';
 
@@ -10,6 +14,7 @@ export class Screen {
     this.allowsMovement = false;
     this.pausesGame = false;
     this.background = 'world';
+    this.touchClosable = true; // an in-game touch menu gets the top-right close button
   }
   get gui() { return this.game.gui; }
   get width() { return this.game.gui.width; }
@@ -59,6 +64,7 @@ export class ScreenManager {
 
   open(screen) {
     const g = this.game;
+    platform().closeKeyboard?.();
     if (this.current) this.current.onClose();
     this.current = screen;
     if (screen) {
@@ -72,10 +78,11 @@ export class ScreenManager {
 
   close() {
     const g = this.game;
+    platform().closeKeyboard?.();
     if (this.current) this.current.onClose();
     this.current = null;
-    if (g.inWorld) g.input.lock();
-    else this.openMainMenu();
+    if (g.inWorld && !g.input.touch && !g.input.pad) g.input.lock();
+    else if (!g.inWorld) this.openMainMenu();
   }
 
   closeContainer() {
@@ -99,6 +106,36 @@ export class ScreenManager {
 
   tick() { if (this.current) this.current.tick(); }
 
+  // Touch players have no Escape key, so in-game menus get a close button in the corner
+  get closeShown() {
+    const g = this.game;
+    return !!this.current && g.inWorld && this.current.touchClosable !== false && g.input.lastControl === 'touch';
+  }
+
+  closeRect() { const w = this.game.gui.width; return { x: w - CLOSE_SIZE - 2, y: 2, w: CLOSE_SIZE, h: CLOSE_SIZE }; }
+
+  _hitClose(mx, my) {
+    const r = this.closeRect();
+    return mx >= r.x && my >= r.y && mx < r.x + r.w && my < r.y + r.h;
+  }
+
+  // Escape's own path through the screen, so every menu reacts exactly as it does to the key
+  _touchClose() {
+    this.closePressedUntil = platform().now() + 120;
+    this.current?.key({ code: 'Escape', key: 'Escape', repeat: false, ctrl: false, shift: false, alt: false });
+  }
+
+  _renderClose(gui) {
+    if (!this.closeShown) return;
+    const r = this.closeRect();
+    bedrockPlate(gui, r.x, r.y, r.w, r.h, platform().now() < (this.closePressedUntil || 0));
+    const c = 0xffffffff, x0 = r.x + 7, y0 = r.y + 7, n = 8;
+    for (let i = 0; i < n; i++) {
+      gui.rect(x0 + i, y0 + i, x0 + i + 1, y0 + i + 1, c);
+      gui.rect(x0 + (n - 1 - i), y0 + i, x0 + (n - i), y0 + i + 1, c);
+    }
+  }
+
   render(gui, partial) {
     const s = this.current;
     if (!s) return;
@@ -108,6 +145,7 @@ export class ScreenManager {
     s.render(gui, mx, my, partial);
     for(const b of s.buttons)gui.narrator?.widget(b,b.hovered?.(mx,my)??false,typeof b.label==='function'?b.label():b.label);
     for(const field of s.fields)gui.narrator?.widget(field,false,field.label||field.narrationLabel||'', 'editBox');
+    this._renderClose(gui);
   }
 
   onKey(e) { if (this.current) this.current.key(e); }
@@ -118,6 +156,7 @@ export class ScreenManager {
   onMouse(e) {
     if (!this.current) return;
     const [mx, my] = this._mouse();
+    if (e.down && this.closeShown && this._hitClose(mx, my)) { this._touchClose(); return; }
     if (e.down) this.current.mouseDown(mx, my, e.button, e);
     else this.current.mouseUp(mx, my, e.button, e);
   }
