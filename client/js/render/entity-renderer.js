@@ -83,7 +83,7 @@ const PAINTINGS = {
 };
 const STATE_OPAQUE = { blend: 'none' };
 const CULLABLE = new Set(['player', 'mob', 'armorstand', 'item', 'xp', 'arrow', 'spectral_arrow', 'trident', 'projectile',
-  'llama_spit', 'shulker_bullet', 'dragon_fireball', 'evoker_fangs', 'falling', 'tnt', 'boat', 'minecart', 'crystal']);
+  'llama_spit', 'shulker_bullet', 'dragon_fireball', 'evoker_fangs', 'wind_charge', 'breeze_wind_charge', 'ominous_item_spawner', 'falling', 'tnt', 'boat', 'minecart', 'crystal']);
 const STATE_ALPHA = { blend: 'alpha', depthWrite: false };
 const GLINT_PARAMS = new EntityParams().setTint(0.5 * 0.75, 0.25 * 0.75, 0.8 * 0.75, 1).setFullBright(true).setNoLighting(true).setAlphaTest(0);
 
@@ -340,7 +340,8 @@ export class EntityRenderer {
     const t = e.type;
     switch (t) {
       case 50: return 'entity/creeper/creeper.png';
-      case 51: return e.wither ? 'entity/skeleton/wither_skeleton.png' : e.stray ? 'entity/skeleton/stray.png' : 'entity/skeleton/skeleton.png';
+      case 51: return e.wither ? 'entity/skeleton/wither_skeleton.png' : e.stray ? 'entity/skeleton/stray.png' : e.bogged ? 'entity/skeleton/bogged.png' : 'entity/skeleton/skeleton.png';
+      case 'breeze': return 'entity/breeze/breeze.png';
       case 52: return 'entity/spider/spider.png';
       // RenderZombieVillager (1.11+): textures by profession; RenderHusk
       case 53: case 54: return e.villagerZombie ? 'entity/zombie_villager/zombie_villager.png'
@@ -420,7 +421,8 @@ export class EntityRenderer {
     if (e.kind === 'armorstand') return M.armorStand();
     switch (e.type) {
       case 50: return M.creeper();
-      case 51: return M.skeleton();
+      case 51: return e.bogged ? M.bogged() : M.skeleton();
+      case 'breeze': return M.breeze();
       case 52: case 59: return M.spider();
       case 53: case 54: return M.zombie(64, 64, !!e.villagerZombie);
       case 57: return M.zombie(64, 64);
@@ -597,6 +599,14 @@ export class EntityRenderer {
         if ((e.horseType || 0) === 0) { try { v.horseArmor = addLayer(M.horse(0, 'horseArmor'), 'entity/horse/armor/horse_armor_iron.png'); } catch { v.horseArmor = null; /* bundle built before the horse_armor layer */ } }
       }
       if (e.stray) addLayer(M.biped('strayOverlay'), 'entity/skeleton/stray_overlay.png');
+      // BoggedRenderer: SkeletonClothingLayer with the bogged outer layer
+      if (e.bogged) addLayer(M.biped('boggedOverlay'), 'entity/skeleton/bogged_overlay.png');
+      // BreezeWindLayer (breezeWind: translucent, no cull, texture scrolled by age * 0.02) and BreezeEyesLayer
+      // (breezeEyes: translucent, unlit)
+      if (e.type === 'breeze') {
+        addLayer(M.breeze(), () => this.game.assets.texture('entity/breeze/breeze_wind.png', { wrap: 'repeat' }), { transparent: true, cull: false, breezeParts: ['wind_body'], uvScroll: 0.02 });
+        addLayer(M.breeze(), 'entity/breeze/breeze_eyes.png', { transparent: true, fullBright: true, breezeParts: ['head', 'eyes'] });
+      }
       if (e.type === 'drowned') addLayer(M.drowned(true), 'entity/zombie/drowned_outer_layer.png', { cull: false });
       if (e.type === 'llama') v.llamaDecor = addLayer(M.llama(true), 'entity/llama/decor/white.png', { cull: false });
       if (e.type === 'tropical_fish') {
@@ -876,6 +886,13 @@ export class EntityRenderer {
         this._addShadow(v);
         break;
       }
+      case 'ominous_item_spawner': {
+        // OminousItemSpawnerRenderer: the item at full brightness, no shadow
+        v = { root: new Node(), kind: 'item', materials: [], ominous: true };
+        v.atlasMat = this._mat(v, this.atlasTex, { alphaTest: 0.1, transparent: true, fullBright: true });
+        v.itemKey = null;
+        break;
+      }
       case 'xp': {
         const size = e.count >= 2477 ? 10 : e.count >= 1237 ? 9 : e.count >= 617 ? 8 : e.count >= 307 ? 7 : e.count >= 149 ? 6 : e.count >= 73 ? 5 : e.count >= 37 ? 4 : e.count >= 17 ? 3 : e.count >= 7 ? 2 : e.count >= 3 ? 1 : 0;
         const u0 = (size % 4) * 16 / 64, v0 = Math.floor(size / 4) * 16 / 64;
@@ -945,10 +962,14 @@ export class EntityRenderer {
         }
         break;
       }
-      case 'trident': case 'llama_spit': case 'shulker_bullet': case 'evoker_fangs': {
-        const model = { trident: M.trident, llama_spit: M.llamaSpit, shulker_bullet: M.shulkerBullet, evoker_fangs: M.evokerFangs }[e.kind]();
+      case 'trident': case 'llama_spit': case 'shulker_bullet': case 'evoker_fangs': case 'wind_charge': case 'breeze_wind_charge': {
+        const wind = e.kind === 'wind_charge' || e.kind === 'breeze_wind_charge';
+        const model = wind ? M.windCharge() : { trident: M.trident, llama_spit: M.llamaSpit, shulker_bullet: M.shulkerBullet, evoker_fangs: M.evokerFangs }[e.kind]();
         v = { root: new Node(), kind: 'jar_projectile', materials: [], model };
-        const mat = this._mat(v, model.texture, { alphaTest: 0.1, ...model.materialOptions, fullBright: e.kind === 'shulker_bullet' });
+        // WindChargeRenderer: breezeWind render type (translucent, no cull) scrolled by age * 0.03
+        const mat = wind ? this._mat(v, () => this.game.assets.texture(model.texture, { wrap: 'repeat' }), { transparent: true, cull: false })
+          : this._mat(v, model.texture, { alphaTest: 0.1, ...model.materialOptions, fullBright: e.kind === 'shulker_bullet' });
+        v.mat = mat;
         v.inner = new Node();
         v.inner.add(this._makeModelObject(model, mat));
         v.root.add(v.inner);
@@ -1489,6 +1510,8 @@ export class EntityRenderer {
       copyPose(model, L.model);
       if(L.model.nativeAgeable)scaleAgeableGroups(L.model.childGroups,!!e.child,L.model.nativeAgeable);
       if(L.hideHat){for(const key of ['head','hat','hatRim','headwear'])if(L.model.parts[key])L.model.parts[key].visible=false;}
+      if(L.breezeParts)for(const key of ['head','eyes','rods','wind_body'])L.model.parts[key].visible=L.breezeParts.includes(key);
+      if(L.uvScroll)L.mat.params.setUvTransform(((e.ticks+partial)*L.uvScroll)%1,0,0);
       for (const r of L.model.roots) r.sync();
       if(!L.wolfLayer)L.obj.visible = !e.invisible;
     }
@@ -1822,9 +1845,18 @@ export class EntityRenderer {
     }
     if (!v.inner) return;
     const age = e.ticks + partial;
-    const bob = Math.sin(age / 10 + e.hoverStart) * 0.1 + 0.1;
-    v.inner.position.set(0, bob + 0.25 * (v.groundScaleY || 1), 0);
-    v.inner.rotation.set(0, (age / 20 + e.hoverStart), 0);
+    if (v.ominous) {
+      // OminousItemSpawnerRenderer: grows over the first 50 ticks and turns 40 degrees per game tick
+      // (rotLerp of wrapDegrees(gameTime - 1) * 40 and wrapDegrees(gameTime) * 40), with no bob or lift
+      const s = e.ticks <= 50 ? Math.min(age, 50) / 50 : 1, time = Number(this.game.world.worldAge) || 0;
+      const wrap = (d) => { d %= 360; if (d >= 180) d -= 360; if (d < -180) d += 360; return d; };
+      const a0 = wrap(time - 1) * 40, a1 = wrap(time) * 40, rot = a0 + partial * wrap(a1 - a0);
+      v.inner.scale.setScalar(s); v.inner.position.set(0, 0, 0); v.inner.rotation.set(0, rot * D2R, 0);
+    } else {
+      const bob = Math.sin(age / 10 + e.hoverStart) * 0.1 + 0.1;
+      v.inner.position.set(0, bob + 0.25 * (v.groundScaleY || 1), 0);
+      v.inner.rotation.set(0, (age / 20 + e.hoverStart), 0);
+    }
     if (v.glintNode) this.glints.push(v.glintNode);
     void p;
   }
@@ -1860,6 +1892,9 @@ export class EntityRenderer {
       v.inner.scale.set(-scale, -scale, scale);
       v.inner.position.y = 0.15;
       v.inner.rotation.set(Math.cos(age * 0.1) * Math.PI, Math.sin(age * 0.1) * Math.PI, Math.sin(age * 0.15) * Math.PI * 2);
+    } else if (e.kind === 'wind_charge' || e.kind === 'breeze_wind_charge') {
+      v.inner.rotation.set(0, 0, 0);
+      v.mat.params.setUvTransform(((e.ticks + partial) * 0.03) % 1, 0, 0);
     } else if (e.kind === 'evoker_fangs') {
       v.inner.visible = !!e.fangsActive && progress < 1;
       v.inner.scale.set(-scale, -scale, scale);

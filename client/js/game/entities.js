@@ -421,6 +421,14 @@ export class EntityManager {
     if(wire[7]!==undefined)e.frozenTicks=wire[7];
     if(native[6]!==undefined){
       if(e.pose!==native[6])e.wildAnimationStart=e.ticks;
+      // Breeze.onSyncedDataUpdated(DATA_POSE): resetAnimations stops shoot/idle/inhale/longJump, then SHOOTING starts
+      // shoot, INHALING starts longJump and SLIDING starts slide (startIfStopped). Leaving SLIDING (Breeze.tick)
+      // starts slideBack.
+      if(e.entityName==='breeze'){
+        const pose=native[6];delete e.breezeShoot;delete e.breezeJump;
+        if(pose===16)e.breezeShoot=e.ticks;else if(pose===17)e.breezeJump=e.ticks;else if(pose===15)e.breezeSlide??=e.ticks;
+        if(pose!==15&&e.breezeSlide!==undefined){e.breezeSlideBack=e.ticks;delete e.breezeSlide;}
+      }
       e.pose=native[6];
       if(e.kind==='player'){
         const pose=['standing','fall_flying','sleeping','swimming','spin_attack','sneaking','long_jumping','dying'][e.pose];
@@ -528,7 +536,7 @@ export class EntityManager {
       set(9, 'displayBlock'); set(10, 'displayOffset'); set(11, 'customDisplay'); // direct block state
     }
     switch (name) {
-      case 'item': case 'potion': set(6, 'item'); break;
+      case 'item': case 'potion': case 'ominous_item_spawner': set(6, 'item'); break;
       case 'glow_item_frame': case 'item_frame': set(6, 'item'); set(7, 'rotation'); break;
       case 'firework_rocket': set(6, 'item'); set(7, 'boostedId'); break;
       case 'fishing_bobber': if (m[6] !== undefined) e.hookedEntityId = m[6] - 1; break;
@@ -587,6 +595,7 @@ export class EntityManager {
         case 'blaze': bit(12, 1, 'blazeOnFire'); break;
         case 'creeper': set(12, 'creeperState'); set(13, 'powered'); set(14, 'ignited'); break;
         // AbstractSkeleton: the aim pose follows Mob.isAggressive; Skeleton.DATA_STRAY_CONVERSION_ID shakes the model
+        case 'bogged': assign('DATA_SHEARED', 'boggedSheared'); // falls through: AbstractSkeleton
         case 'skeleton': case 'wither_skeleton': case 'stray': e.armsRaised = !!e.aggressive; assign('DATA_STRAY_CONVERSION_ID', 'strayConverting'); e.converting = !!e.strayConverting; break;
         case 'spider': case 'cave_spider': bit(12, 1, 'climbing'); break;
         case 'slime': case 'magma_cube':

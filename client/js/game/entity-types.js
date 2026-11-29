@@ -7,7 +7,7 @@ const REGISTRY = ENTITY_REGISTRY_1206;
 // INTERNAL renderer selectors, never protocol IDs. Only families already selected
 // by the renderer use numbers. A new family keeps its canonical string as e.type.
 export const MOB_FAMILIES = {
-  creeper: [50], skeleton: [51], wither_skeleton: [51, { wither: true }], stray: [51, { stray: true }],
+  creeper: [50], skeleton: [51], wither_skeleton: [51, { wither: true }], stray: [51, { stray: true }], bogged: [51, { bogged: true }],
   spider: [52], giant: [53], zombie: [54], husk: [54, { husk: true }],
   zombie_villager: [54, { villagerZombie: true }], slime: [55], ghast: [56], zombie_pigman: [57],
   enderman: [58], cave_spider: [59], silverfish: [60], blaze: [61], magma_cube: [62],
@@ -28,7 +28,7 @@ export const FISH = new Set(('cod salmon pufferfish tropical_fish').split(' '));
 const NEW_MOBS = new Set(('bogged breeze armadillo allay frog tadpole warden camel sniffer axolotl goat glow_squid hoglin piglin piglin_brute strider zoglin zombified_piglin bee cat fox panda pillager ravager wandering_trader trader_llama cod dolphin drowned evoker illusioner llama parrot polar_bear pufferfish salmon tropical_fish turtle vex vindicator phantom').split(' '));
 const EYES = { armadillo:PAWS_DATA_766.armadilloDimensions.adult[2], armor_stand: 1.7775, bat: 0.45, cave_spider: 0.45, enderman: 2.55, endermite: 0.1,
   ghast: 2.6, giant: 10.44, guardian: 0.425, elder_guardian: 0.99875, shulker: 0.5, silverfish: 0.1,
-  skeleton: 1.74, stray: 1.74, wither_skeleton: 2.1, spider: 0.65, squid: 0.4,
+  skeleton: 1.74, stray: 1.74, bogged: 1.74, wither_skeleton: 2.1, spider: 0.65, squid: 0.4,
   zombie: 1.74, husk: 1.74, drowned: 1.74, zombie_pigman: 1.74, zombie_villager: 1.74,
   player: 1.62, parrot: 0.54, wolf: 0.68, chicken: 0.7, cow: 1.3, mooshroom: 1.3,
   cod: 0.195, salmon: 0.26, tropical_fish: 0.26, pufferfish: 0.455, dolphin: 0.3,

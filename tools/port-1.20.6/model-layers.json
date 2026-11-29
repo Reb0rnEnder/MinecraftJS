@@ -109,5 +109,51 @@
         "right_saddle_line"
       ]
     ]
+  },
+  "bogged": {
+    "layer": "minecraft:bogged#main",
+    "fields": [
+      "head",
+      "hat",
+      "body",
+      "right_arm",
+      "left_arm",
+      "right_leg",
+      "left_leg",
+      "mushrooms"
+    ]
+  },
+  "boggedOverlay": {
+    "layer": "minecraft:bogged#outer",
+    "fields": [
+      "head",
+      "hat",
+      "body",
+      "right_arm",
+      "left_arm",
+      "right_leg",
+      "left_leg"
+    ]
+  },
+  "breeze": {
+    "layer": "minecraft:breeze#main",
+    "fields": [
+      "body",
+      "head",
+      "eyes",
+      "rods",
+      "wind_body",
+      "wind_bottom",
+      "wind_mid",
+      "wind_top"
+    ]
+  },
+  "windCharge": {
+    "layer": "minecraft:wind_charge#main",
+    "fields": [
+      "bone",
+      "wind_charge",
+      "wind"
+    ]
   }
 }

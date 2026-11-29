@@ -4,6 +4,8 @@ import{brushArmPose766}from'../game/brushing-1.20.6.js';
 import{PAWS_DATA_766}from'../game/paws-data-1.20.6.js';
 import{mcCos}from'../game/physics.js';
 import{animateArmadillo766}from'./armadillo-1.20.6.js';
+import{BREEZE_ANIMATIONS_766}from'./animations-breeze-1.20.6.js';
+import{animateKeyframes762}from'./keyframes-1.19.4.js';
 import {animateWildMob} from './wild-mobs-1.19.4.js';
 import { spyglassArmPitch } from './spyglass-pose.js';
 import { animateAxolotl } from './axolotl-pose.js';
@@ -281,6 +283,39 @@ export function zombie(tw = 64, th = 64, villager = false) {
     p.rightArm.rx += sin(a.age * 0.067) * 0.05; p.leftArm.rx -= sin(a.age * 0.067) * 0.05;
   };
   return m;
+}
+
+// BoggedModel: SkeletonModel plus head.mushrooms, hidden once sheared (prepareMobModel)
+export function bogged() {
+  const p = J('bogged', [...BIPED, 'mushrooms']);
+  return { parts: p, roots: BIPED.map((k) => p[k]), animate: (m, a) => { animateBiped(m, a); m.parts.mushrooms.visible = !a.entity?.boggedSheared; } };
+}
+
+// BreezeModel.setupAnim: wind rings orbit with age, the head bobs, the rods spin, then the SHOOT / SLIDE /
+// SLIDE_BACK / JUMP keyframe clips play from their AnimationState start ticks. The head never follows the look.
+// a.breezeParts is BreezeRenderer.enable: the main pass draws head + rods, the wind layer only the wind and the
+// eyes layer head + eyes.
+export function breeze() {
+  return jarAdapter('breeze', ['body', 'head', 'eyes', 'rods', 'wind_body', 'wind_bottom', 'wind_mid', 'wind_top'], (m, a) => {
+    const p = m.parts, e = a.entity || {}, t = a.age * PI * -0.1;
+    p.wind_top.px = cos(t) * 0.6; p.wind_top.pz = sin(t) * 0.6;
+    p.wind_mid.px = sin(t) * 0.5 * 0.8; p.wind_mid.pz = cos(t) * 0.8;
+    p.wind_bottom.px = cos(t) * -0.25; p.wind_bottom.pz = sin(t) * -0.25;
+    p.head.py = 4 + cos(t) / 4;
+    p.rods.ry = a.age * PI * 0.1;
+    for (const [clip, start] of [['SHOOT', e.breezeShoot], ['SLIDE', e.breezeSlide], ['SLIDE_BACK', e.breezeSlideBack], ['JUMP', e.breezeJump]]) {
+      if (start !== undefined) animateKeyframes762(p, BREEZE_ANIMATIONS_766[clip], Math.max(0, a.age - start) * 50);
+    }
+    const show = a.breezeParts || ['head', 'rods'];
+    for (const k of ['head', 'eyes', 'rods', 'wind_body']) p[k].visible = show.includes(k);
+  }, { texture: 'entity/breeze/breeze.png' });
+}
+
+// WindChargeModel.setupAnim: the charge and its wind spin 16 degrees per tick in opposite directions
+export function windCharge() {
+  return jarAdapter('windCharge', ['bone', 'wind_charge', 'wind'], (m, a) => {
+    m.parts.wind_charge.ry = -a.age * 16 * D2R; m.parts.wind.ry = a.age * 16 * D2R;
+  }, { texture: 'entity/projectiles/wind_charge.png' });
 }
 
 export function skeleton() {
