@@ -569,12 +569,14 @@ export class Mesher {
     if (!renderTop && !renderBottom && !sides.some(v => v)) return;
     const U = (uv, t) => uv[0] + (uv[2] - uv[0]) * t / 16;
     const V = (uv, t) => uv[1] + (uv[3] - uv[1]) * t / 16;
-    const light = (lx2, ly2, lz2) => {
-      const a = w.getLight(lx2, ly2, lz2);
-      return a;
+    // LiquidBlockRenderer.getLightColor: per channel the max of LevelRenderer.getLightColor at the position (its state's
+    // emission included) and the position above. The top and every side use the fluid's own position, the bottom
+    // the block below.
+    const fluidLight = (fx, fy, fz) => {
+      const a = this._lightColor(w.getState(fx, fy, fz), fx, fy, fz), b = this._lightColor(w.getState(fx, fy + 1, fz), fx, fy + 1, fz);
+      return (Math.max(a >> 4, b >> 4) << 4) | Math.max(a & 15, b & 15);
     };
-    const lt = Math.max(light(x, y, z) >> 4, light(x, y + 1, z) >> 4);
-    const lb = Math.max(light(x, y, z) & 15, light(x, y + 1, z) & 15);
+    const own = fluidLight(x, y, z), lt = own >> 4, lb = own & 15;
     const emitL = lava ? 15 : 0;
 
     const visualState=lava?state:this.waterVisualState;
@@ -608,7 +610,7 @@ export class Mesher {
       ], 1.0, lt, lb);
     }
     if (renderBottom) {
-      const l = w.getLight(x, y - 1, z);
+      const l = fluidLight(x, y - 1, z);
       quad([
         [0, 0, 1, U(still, 0), V(still, 16)],
         [0, 0, 0, U(still, 0), V(still, 0)],
@@ -627,7 +629,7 @@ export class Mesher {
       const [f20, f21, d3, d4, d5, d6, o] = sideDefs[j];
       const u0 = U(flow, 0), u1 = U(flow, 8);
       const v0 = V(flow, (1 - f20) * 16 * 0.5), v1 = V(flow, (1 - f21) * 16 * 0.5), v2 = V(flow, 8);
-      const l = w.getLight(x + o[0], y, z + o[2]);
+      const l = own;
       const shade = j < 2 ? 0.8 : 0.6;
       quad([
         [d3, f20, d5, u0, v0],
