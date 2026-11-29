@@ -117,7 +117,7 @@ function tickOrb(e, world, players) {
   if (e.following?.removed) e.following = null;
   const p = e.following;
   if (p) {
-    const d = [p.x - e.x, p.y + (p.eyeHeight?.() ?? 1.62) / 2 - e.y, p.z - e.z], l = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
+    const d = [p.x - e.x, p.y + (typeof p.eyeHeight === "function" ? p.eyeHeight() : p.eyeHeight ?? 1.62) / 2 - e.y, p.z - e.z], l = d[0] * d[0] + d[1] * d[1] + d[2] * d[2];
     if (l < 64) { const k = 1 - Math.sqrt(l) / 8, n = Math.sqrt(l) || 1; e.motionX += d[0] / n * k * k * 0.1; e.motionY += d[1] / n * k * k * 0.1; e.motionZ += d[2] / n * k * k * 0.1; }
   }
   collideMove(e, world, 0.5, 0.5);

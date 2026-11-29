@@ -420,9 +420,15 @@ export class Particles {
     return p;
   }
 
-  potionSwirl(e, color, ambient) {
-    const r = ((color >> 16) & 255) / 255, g = ((color >> 8) & 255) / 255, b = (color & 255) / 255;
-    this.spell(e.x + (rand() - 0.5) * e.width, e.y + rand() * e.height, e.z + (rand() - 0.5) * e.width, 0, 0, 0, r, g, b);
+  // ColorParticleOption(ENTITY_EFFECT, argb) through SpellParticle.MobEffectProvider; ambient effects carry alpha 38
+  potionSwirl(e, argb, ambient, at) {
+    const [x, y, z] = at || [e.x + (rand() - 0.5) * e.width, e.y + rand() * e.height, e.z + (rand() - 0.5) * e.width];
+    const p = nativeSpell(this, x, y, z, 1, 1, 1, 'entity_effect');
+    if (!p) return p;
+    p.r = ((argb >>> 16) & 255) / 255; p.g = ((argb >>> 8) & 255) / 255; p.b = (argb & 255) / 255;
+    const alpha = argb > 0xffffff ? (argb >>> 24) / 255 : 1;
+    p.a = p.originalAlpha = alpha;
+    return p;
   }
 
   simpleRising(x, y, z, tex, opts = {}) {
@@ -753,7 +759,7 @@ export class Particles {
       case 'entity_effect': case 'ambient_entity_effect': emit((x, y, z, mx, my, mz, single) => {
         if(p.data?.colorArgb!==undefined){
           const color=p.data.colorArgb>>>0,q=this.spell(x,y,z,mx,my,mz,((color>>>16)&255)/255,((color>>>8)&255)/255,(color&255)/255);
-          if(q)q.a=(color>>>24)/255;
+          if(q){q.sprite='entity_effect';q.a=q.originalAlpha=(color>>>24)/255;}
         }else this.spell(x, y, z, 0, 0, 0, single ? mx : p.offsetX, single ? my : p.offsetY, single ? mz : p.offsetZ);
       }); break;
       case 'witch': emit((x, y, z, mx, my, mz) => this.spell(x, y, z, mx, my, mz, 1, 1, 1, false, true)); break;

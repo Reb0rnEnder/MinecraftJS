@@ -68,6 +68,7 @@ export class Hud {
   get gui() { return this.game.gui; }
 
   tick() {
+    this.tickDarkenWorld();
     packetRates(this.game.conn, performanceNow());
     this.updateCounter++;
     this.processChatDeletions();
@@ -726,6 +727,14 @@ export class Hud {
     const f = Math.max(0, Math.min(1, (performanceNow() - b.setTime) / 100));
     return b.raw + (b.percent - b.raw) * f;
   }
+
+  // GameRenderer.darkenWorldAmount: rises 0.05 a tick while a boss bar darkens the screen (flag 1), falls 0.0125
+  tickDarkenWorld() {
+    this.darkenWorldO = this.darkenWorldAmount || 0;
+    if (this.bossFlag(1)) this.darkenWorldAmount = Math.min(1, (this.darkenWorldAmount || 0) + 0.05);
+    else if (this.darkenWorldAmount > 0) this.darkenWorldAmount -= 0.0125;
+  }
+  darkenWorld(partial) { return (this.darkenWorldO || 0) + ((this.darkenWorldAmount || 0) - (this.darkenWorldO || 0)) * partial; }
 
   // GuiBossOverlay.shouldPlayEndBossMusic / shouldDarkenSky / shouldCreateFog
   bossFlag(bit) {

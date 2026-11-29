@@ -119,8 +119,15 @@ for (const [name, data] of Object.entries(tables)) {
   await writeFile(join(output, name + ".json"), JSON.stringify(data) + "\n");
 }
 
-//// Particle definitions are loaded directly from the target client asset pack at runtime.
-await writeFile(join(output, "particleSprites.json"), "{}\n");
+//// Vanilla particle definitions (assets/minecraft/particles/*.json) from the target jar. The runtime only reads
+//// particles/ from user resource packs, so an empty table leaves every sprite particle without textures.
+{
+  const { ZipFile } = await import("../../lib/zip.js");
+  const jar = new ZipFile(join(cache, "client.jar")), sprites = {};
+  for (const name of jar.list("assets/minecraft/particles/").filter((n) => n.endsWith(".json")).sort()) sprites[name.slice(27, -5)] = JSON.parse(jar.read(name));
+  if (Object.keys(sprites).length < 90) throw Error("Missing native particle definitions");
+  await writeFile(join(output, "particleSprites.json"), JSON.stringify(sprites));
+}
 
 // The native Creative population is required by the GUI and includes target
 // component patches. Regenerating startup tables must never restore empty tabs.

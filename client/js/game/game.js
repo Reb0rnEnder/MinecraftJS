@@ -1,3 +1,4 @@
+import { nightVisionScale766 } from '../render/lightmap-1.20.6.js';
 import { TickRateManager, clientTickMillis } from './tick-rate.js';
 import { setDnsServers } from '../net/dns.js';
 import { EntityOutline } from '../render/entity-outline.js';
@@ -2325,7 +2326,7 @@ export class Game {
       inPowderSnow: getBlock(this.world.getState(Math.floor(ex), Math.floor(ey), Math.floor(ez))).name === 'powder_snow', spectator: pl.spectator,
       camPos: [ex, ey, ez], lookDir: look, dimension: this.dimension, underwater, inLava, biomeId:this.world.getBiome(Math.floor(ex),Math.floor(ez),Math.floor(ey)), waterVision:pl.waterVision(), conduitPower:this.effects.has(EFFECT_766.conduit_power),
       darkness:darkness762(this.effects.get(EFFECT_766.darkness),partial,this.ticks,this.settings.darknessEffectScale),
-      blindness: this.effects.has(EFFECT_766.blindness), nightVision: this.effects.has(EFFECT_766.night_vision) ? 1 : 0, clouds: this.settings.clouds,
+      blindness: this.effects.has(EFFECT_766.blindness), nightVision: nightVisionScale766(this.effects.get(EFFECT_766.night_vision), partial), darkenWorld: this.hud.darkenWorld?.(partial) || 0, clouds: this.settings.clouds,
       // ClientLevelData.getHorizonHeight (1.17+): the world's minimum build height on superflat, else 63;
       // getClearColorScale: 1 on superflat, else 1/32
       horizon: String(this.levelType).toLowerCase() === 'flat' ? (this.world.minY ?? 0) : 63, flatWorld: String(this.levelType).toLowerCase() === 'flat',

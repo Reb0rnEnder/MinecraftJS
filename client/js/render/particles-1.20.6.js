@@ -63,7 +63,7 @@ export function nativeSpell(system, x, y, z, mx, my, mz, sprite = 'effect') {
   p.scale = baseScale() * 0.75;
   p.maxAge = Math.floor(8 / (Math.random() * 0.8 + 0.2));
   p.originalAlpha = 1;
-  const scoping = () => { const g = system.game, pl = g.player; return !!pl && g.interaction?.spyglassUsing && !g.thirdPerson && (pl.x - p.x) ** 2 + (pl.y + (pl.eyeHeight?.() ?? 1.62) - p.y) ** 2 + (pl.z - p.z) ** 2 <= 9; };
+  const scoping = () => { const g = system.game, pl = g.player; return !!pl && g.interaction?.spyglassUsing && !g.thirdPerson && (pl.x - p.x) ** 2 + (pl.y + (typeof pl.eyeHeight === "function" ? pl.eyeHeight() : pl.eyeHeight ?? 1.62) - p.y) ** 2 + (pl.z - p.z) ** 2 <= 9; };
   if (scoping()) p.a = 0;
   p.update = (q) => { particleTick(system, q, -0.1, 0.96, true); q.a = scoping() ? 0 : q.a + (q.originalAlpha - q.a) * 0.05; };
   return system.add(p);

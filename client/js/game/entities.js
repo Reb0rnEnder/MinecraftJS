@@ -39,6 +39,15 @@ const SNAP_KINDS = new Set(['item', 'xp', 'arrow', 'projectile', 'falling', 'tnt
 // (attach face: 0 down .. 5 east; the shell opens away from it). Returns [minX, minY, minZ, maxX, maxY, maxZ].
 const CARPET_DYES=['white','orange','magenta','light_blue','yellow','lime','pink','gray','light_gray','cyan','purple','blue','brown','green','red','black'];
 // An entity_effect ParticleOptions' RGB, or null for other particles
+// LivingEntity.tickEffects (1.20.5+): one of the effect particles, 1 in (invisible ? 15 : 4) * (ambient ? 5 : 1),
+// at getRandomX(0.5), getRandomY(), getRandomZ(0.5) with speed (1, 1, 1)
+function tickEffectParticles(g, e, list, ambient) {
+  if (!Array.isArray(list) || !list.length || Math.floor(Math.random() * (e.invisible ? 15 : 4) * (ambient ? 5 : 1)) !== 0) return;
+  const particle = list[Math.floor(Math.random() * list.length)], type = String(particle?.type ?? '').replace(/^minecraft:/, '');
+  const x = e.x + (2 * Math.random() - 1) * 0.5 * (e.width || 0.6), y = e.y + Math.random() * (e.height || 1.8), z = e.z + (2 * Math.random() - 1) * 0.5 * (e.width || 0.6);
+  if (type === 'entity_effect' && Number.isFinite(particle.data)) g.particles.potionSwirl?.(e, particle.data >>> 0, ambient, [x, y, z]);
+  else if (type) g.particles.nativeParticle?.(type, x, y, z, 1, 1, 1, particle.data && typeof particle.data === 'object' ? particle.data : {});
+}
 export function effectParticleColor(p){const type=String(p?.type??'').replace(/^minecraft:/,'');return type==='entity_effect'&&Number.isFinite(p.data)?p.data&0xffffff:null;}
 
 export function shulkerBox(e, peek = e.peek || 0) {
@@ -857,6 +866,9 @@ export class EntityManager {
     s.prevDistanceWalked = pl.prevDistanceWalked; s.distanceWalked = pl.distanceWalked;
     this._livingUpdate(s);
     this._updateCape(s);
+    // the local player's own LivingEntity.tickEffects, from its raw entity data
+    const own = WIRE_METADATA.player, meta = g.selfMetadata || {};
+    tickEffectParticles(g, s, meta[own.DATA_EFFECT_PARTICLES], !!meta[own.DATA_EFFECT_AMBIENCE_ID]);
   }
 
   // EntityPlayer.updateCape: a point trailing the player (snaps when more than 10 blocks behind), for LayerCape
@@ -1117,14 +1129,7 @@ export class EntityManager {
       if (e.onFire && Math.random() < 0.3) g.particles.entityFire && g.particles.entityFire(e);
       // LivingEntity.tickEffects (1.20.5+): one of the effect particles, 1 in (invisible ? 15 : 4) * (ambient ? 5 : 1)
       const living = e.kind === 'player' || e.kind === 'mob' || e.kind === 'armorstand';
-      const list = living ? e.effectParticles || [] : [];
-      if (list.length) {
-        const ambient = !!e.potionAmbient;
-        if (Math.floor(Math.random() * (e.invisible ? 15 : 4) * (ambient ? 5 : 1)) === 0) {
-          const particle = list[Math.floor(Math.random() * list.length)], color = effectParticleColor(particle);
-          if (color !== null && g.particles.potionSwirl) g.particles.potionSwirl(e, color, ambient);
-        }
-      }
+      if (living) tickEffectParticles(g, e, e.effectParticles, !!e.potionAmbient);
     }
     // Entity.updatePassenger: riders sit on their vehicle's new position (getMountedYOffset + the rider's getYOffset)
     for (const e of this.map.values()) {
