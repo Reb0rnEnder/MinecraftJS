@@ -81,6 +81,8 @@ const PAINTINGS = {
   SkullAndRoses: [32, 32, 128, 128], Wither: [32, 32, 160, 128], Fighters: [64, 32, 0, 96], Pointer: [64, 64, 0, 192], Pigscene: [64, 64, 64, 192],
   BurningSkull: [64, 64, 128, 192], Skeleton: [64, 48, 192, 64], DonkeyKong: [64, 48, 192, 112],
 };
+// EntityRenderer.getBlockLightLevel: 15 while burning; these renderers always return 15
+const FULL_BLOCK_LIGHT = new Set(['allay', 'blaze', 'magma_cube', 'vex', 'wither', 'wither_skull', 'dragon_fireball', 'shulker_bullet']);
 const STATE_OPAQUE = { blend: 'none' };
 const CULLABLE = new Set(['player', 'mob', 'armorstand', 'item', 'xp', 'arrow', 'spectral_arrow', 'trident', 'projectile',
   'llama_spit', 'shulker_bullet', 'dragon_fireball', 'evoker_fangs', 'wind_charge', 'breeze_wind_charge', 'ominous_item_spawner', 'falling', 'tnt', 'boat', 'minecart', 'crystal']);
@@ -599,6 +601,20 @@ export class EntityRenderer {
         if ((e.horseType || 0) === 0) { try { v.horseArmor = addLayer(M.horse(0, 'horseArmor'), 'entity/horse/armor/horse_armor_iron.png'); } catch { v.horseArmor = null; /* bundle built before the horse_armor layer */ } }
       }
       if (e.stray) addLayer(M.biped('strayOverlay'), 'entity/skeleton/stray_overlay.png');
+      // WardenRenderer: WardenEmissiveLayers (entityTranslucentEmissive: unlit, translucent, no cull, no depth write);
+      // each draws only its own parts' cubes with an alpha from WardenRenderer's functions
+      if (e.entityName === 'warden') {
+        const glow = { transparent: true, fullBright: true, cull: false, depthWrite: false };
+        const limbs = ['head', 'left_arm', 'right_arm', 'left_leg', 'right_leg'];
+        const pulse = (phase) => (age) => Math.max(0, Math.cos(age * 0.045 + phase) * 0.25);
+        for (const [tex, parts, alpha] of [
+          ['entity/warden/warden_bioluminescent_layer.png', limbs, () => 1],
+          ['entity/warden/warden_pulsating_spots_1.png', ['body', ...limbs], pulse(0)],
+          ['entity/warden/warden_pulsating_spots_2.png', ['body', ...limbs], pulse(Math.PI)],
+          ['entity/warden/warden.png', ['left_tendril', 'right_tendril'], (age, ee, pt) => ((ee.tendrilAnimationO || 0) + ((ee.tendrilAnimation || 0) - (ee.tendrilAnimationO || 0)) * pt) / 10],
+          ['entity/warden/warden_heart.png', ['body'], (age, ee, pt) => ((ee.heartAnimationO || 0) + ((ee.heartAnimation || 0) - (ee.heartAnimationO || 0)) * pt) / 10],
+        ]) addLayer(M.wildMob('warden'), tex, { ...glow, drawOnly: parts, alpha });
+      }
       // BoggedRenderer: SkeletonClothingLayer with the bogged outer layer
       if (e.bogged) addLayer(M.biped('boggedOverlay'), 'entity/skeleton/bogged_overlay.png');
       // BreezeWindLayer (breezeWind: translucent, no cull, texture scrolled by age * 0.02) and BreezeEyesLayer
@@ -1175,7 +1191,8 @@ export class EntityRenderer {
       if (e.onFire) burning.push({ e, p });
       const light = this._light(p.x, p.y + (e.eyeHeight || 0.5), p.z);
       const emitted=e.entityName==='glow_squid'?Math.floor(15*(1-Math.min(1,(e.darkTicks||0)/10))):e.entityName==='glow_item_frame'?15:0;
-      for (const m of v.materials) m.params.setLight(light[0], Math.max(light[1],emitted));
+      const forced = e.onFire || FULL_BLOCK_LIGHT.has(e.entityName) ? 15 : emitted;
+      for (const m of v.materials) m.params.setLight(light[0], Math.max(light[1],forced));
       try {
         switch (v.kind) {
           case 'living': this._renderLiving(e, v, p, partial); updateRiptide(e, v, partial); break;
@@ -1511,6 +1528,7 @@ export class EntityRenderer {
       if(L.model.nativeAgeable)scaleAgeableGroups(L.model.childGroups,!!e.child,L.model.nativeAgeable);
       if(L.hideHat){for(const key of ['head','hat','hatRim','headwear'])if(L.model.parts[key])L.model.parts[key].visible=false;}
       if(L.breezeParts)for(const key of ['head','eyes','rods','wind_body'])L.model.parts[key].visible=L.breezeParts.includes(key);
+      if(L.drawOnly){for(const [key,part] of Object.entries(L.model.parts))if(part&&!Array.isArray(part))part.skipDraw=!L.drawOnly.includes(key);L.mat.params.setTint(1,1,1,Math.max(0,Math.min(1,L.alpha(e.ticks+partial,e,partial))));}
       if(L.uvScroll)L.mat.params.setUvTransform(((e.ticks+partial)*L.uvScroll)%1,0,0);
       for (const r of L.model.roots) r.sync();
       if(!L.wolfLayer)L.obj.visible = !e.invisible;
