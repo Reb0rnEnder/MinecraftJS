@@ -2201,7 +2201,7 @@ export class Game {
       inPowderSnow: getBlock(this.world.getState(Math.floor(ex), Math.floor(ey), Math.floor(ez))).name === 'powder_snow', spectator: pl.spectator,
       camPos: [ex, ey, ez], lookDir: look, dimension: this.dimension, underwater, inLava, biomeId:this.world.getBiome(Math.floor(ex),Math.floor(ez),Math.floor(ey)), waterVision:pl.waterVision(), conduitPower:this.effects.has(29),
       darkness:darkness762(this.effects.get(33),partial,this.ticks,this.settings.darknessEffectScale),
-      blindness: this.effects.has(15), nightVision: this.effects.has(16) ? 1 : 0, clouds: this.settings.clouds,
+      blindness: this.effects.has(15), nightVision: ((e) => !e ? 0 : e.duration === -1 || e.duration > 200 ? 1 : 0.7 + Math.sin((e.duration - partial) * Math.PI * 0.2) * 0.3)(this.effects.get(16)), // getNightVisionScale clouds: this.settings.clouds,
       // ClientLevelData.getHorizonHeight (1.17+): the world's minimum build height on superflat, else 63;
       // getClearColorScale: 1 on superflat, else 1/32
       horizon: String(this.levelType).toLowerCase() === 'flat' ? (this.world.minY ?? 0) : 63, flatWorld: String(this.levelType).toLowerCase() === 'flat',
