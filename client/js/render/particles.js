@@ -672,11 +672,11 @@ export class Particles {
 
   // S2A packet
   campfireSmoke(x,y,z,signal=false) {
-    const p={x,y,z,sprite:signal?'campfire_signal_smoke':'campfire_cosy_smoke',mx:0,my:.07,mz:0,a:.9,scale:3+rand()*3,maxAge:Math.floor(rand()*50)+(signal?280:80),collide:false};
+    const p={x,y,z,sprite:signal?'campfire_signal_smoke':'campfire_cosy_smoke',mx:0,my:.07+rand()/500,mz:0,a:.9,scale:3+rand()*3,maxAge:Math.floor(rand()*50)+(signal?280:80),width:.25,height:.25};
     p.update=q=>{
       q.mx+=(rand()/5000)*(rand()<.5?1:-1);q.mz+=(rand()/5000)*(rand()<.5?1:-1);q.my-=.000003;
       this.move(q,this.game.world);
-      if(q.age>=q.maxAge-60)q.a-=.015;
+      if(q.age>=q.maxAge-60&&q.a>.01)q.a-=.015;
       return q.a>0;
     };
     return this.add(p);
