@@ -476,10 +476,11 @@ export class EntityManager {
         }
       }
       switch (name) {
+        // skeleton arms, shulker, witch, horse and llama fields are read by native accessor name in
+        // applyNativeSymbols; their legacy positions drifted between releases and could clobber other fields.
         case 'bat': bit(12, 1, 'hanging'); break;
         case 'blaze': bit(12, 1, 'blazeOnFire'); break;
         case 'creeper': set(12, 'creeperState'); set(13, 'powered'); set(14, 'ignited'); break;
-        case 'skeleton': case 'wither_skeleton': case 'stray': set(12, 'armsRaised'); break;
         case 'spider': case 'cave_spider': bit(12, 1, 'climbing'); break;
         case 'slime': case 'magma_cube':
           if (m[12] !== undefined) {
@@ -491,12 +492,9 @@ export class EntityManager {
         case 'ender_dragon': set(12, 'dragonPhase'); break;
         case 'ghast': set(12, 'attacking'); break;
         case 'guardian': case 'elder_guardian': set(12, 'guardianMoving'); if (m[13] !== undefined && e.guardianTarget !== m[13]) { e.guardianTarget = m[13]; e.guardianBeamTicks = 0; } break;
-        case 'shulker':
-          set(12, 'attachFace'); set(13, 'attachPosition'); set(14, 'peekTick'); set(15, 'shulkerColor'); break;
         case 'wither':
           if ([12, 13, 14].some(i => m[i] !== undefined)) e.witherTargets = [14, 15, 16].map(i => e.metadata[i] || 0);
           set(15, 'invulTime'); break;
-        case 'witch': set(12, 'witchAggressive'); break;
         case 'vex': bit(12, 1, 'charging'); break;
         case 'pig': set(13, 'saddled'); set(14, 'boostTime'); break;
         case 'sheep': if (m[13] !== undefined) { e.fleece = m[13] & 15; e.sheared = !!(m[13] & 16); } break;
@@ -505,8 +503,6 @@ export class EntityManager {
         case 'parrot': set(15, 'parrotVariant'); break;
         case 'rabbit': set(13, 'rabbitType'); break;
         case 'villager': if(!e.villagerData)set(13, 'profession'); break;
-        case 'horse': set(15, 'horseVariant'); set(16, 'horseArmor'); break;
-        case 'llama': case 'trader_llama': set(16, 'llamaStrength'); set(17, 'llamaCarpet'); set(18, 'llamaVariant'); break;
         case 'polar_bear': set(13, 'standing'); break;
         case 'snow_golem': bit(12, 16, 'hasPumpkin'); break;
         case 'iron_golem': bit(12, 1, 'playerCreated'); break;
