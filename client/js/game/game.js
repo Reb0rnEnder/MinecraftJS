@@ -2050,7 +2050,7 @@ export class Game {
       fullBright:!!this.settings.fullBright,dynamicLights:collectDynamicLights(this,[ex,ey,ez],partial),
       worldTime: this.world.timeOfDay, partial, rain, thunder: this.world.thunderStrength * rain, temperature: temp,biomeFog:sampleBiomeFog(this.world,ex,ey,ez),biomeSky:biomeInfo(this.world.getBiome(Math.floor(ex),Math.floor(ez),Math.floor(ey))).effects?.sky_color,fireResistance:this.effects.has(12),
       camPos: [ex, ey, ez], lookDir: look, dimension: this.dimension, underwater, inLava, biomeId:this.world.getBiome(Math.floor(ex),Math.floor(ez),Math.floor(ey)), waterVision:pl.waterVision(), conduitPower:this.effects.has(29),
-      blindness: this.effects.has(15), nightVision: this.effects.has(16) ? 1 : 0, clouds: this.settings.clouds,
+      blindness: this.effects.has(15), nightVision: ((e) => !e ? 0 : e.duration === -1 || e.duration > 200 ? 1 : 0.7 + Math.sin((e.duration - partial) * Math.PI * 0.2) * 0.3)(this.effects.get(16)), // getNightVisionScale clouds: this.settings.clouds,
       // ClientLevelData.getHorizonHeight: 0 on superflat, else 63; getClearColorScale: 1 on superflat, else 1/32
       horizon: String(this.levelType).toLowerCase() === 'flat' ? 0 : 63, flatWorld: String(this.levelType).toLowerCase() === 'flat',
     });

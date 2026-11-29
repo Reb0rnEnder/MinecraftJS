@@ -12,6 +12,7 @@ import {
   updateLightmap, buildStarPositions,
 } from './sky.js';
 import { platform } from '../platform/platform.js';
+import { updateLightmap766 } from './light-texture.js';
 import { SectionCuller, sectionKey } from './culling.js';
 
 const P_SOLID = terrainParams(0, 1);
@@ -227,10 +228,15 @@ export class Renderer {
     this.dimension = dimension;
     const angle = celestialAngle(worldTime, partial);
     const sun = sunBrightness(angle, rain, thunder);
-    updateLightmap(this.lightmapData, {
-      sun: dimension === 0 ? sun : 1, dimension, torchFlicker: this.torchFlickerX, gamma: this.gamma,
-      nightVision: state.nightVision || (state.conduitPower ? state.waterVision || 0 : 0), lightning: this.lightningTicks,
+    // LightTexture (1.16-1.18): ClientLevel.getSkyDarken(1) uses the dimension's fixed time (nether 18000, end 6000)
+    const fixedTime = dimension === -1 ? 18000 : dimension === 1 ? 6000 : null;
+    const skyDarken = fixedTime === null ? sunBrightness(celestialAngle(worldTime, 1), rain, thunder) : sunBrightness(celestialAngle(fixedTime, 0), 0, 0);
+    const lightning = this.lightningTicks;
+    updateLightmap766(this.lightmapData, {
+      skyDarken, flash: lightning > 0, ambient: dimension === -1 ? 0.1 : 0, forceBright: dimension === 1, flicker: this.torchFlickerX * 0.1, gamma: this.gamma,
+      nightVision: state.nightVision || (state.conduitPower ? state.waterVision || 0 : 0), clampBeforeNightVision: true,
     });
+    void updateLightmap;
     if(this.fullBright)this.lightmapData.fill(255);
     this.device.updateTexture(this.lightmap, this.lightmapData);
 
@@ -275,9 +281,10 @@ export class Renderer {
       let d1 = state.camPos[1] * voidFactor;
       if (d1 < 1) { if (d1 < 0) d1 = 0; d1 *= d1; fogR *= d1; fogG *= d1; fogB *= d1; }
     }
-    if(state.underwater) {
-      const vision=state.waterVision||0,max=Math.max(fogR,fogG,fogB);
-      if(max>0){const gain=1-vision+vision/max;fogR*=gain;fogG*=gain;fogB*=gain;}
+    // FogRenderer: water vision under water, otherwise night vision, by min(1/r, 1/g, 1/b)
+    {
+      const vision = state.underwater ? state.waterVision || 0 : state.nightVision || 0, k = Math.min(1 / fogR, 1 / fogG, 1 / fogB);
+      if (vision > 0 && Number.isFinite(k)) { fogR = fogR * (1 - vision) + fogR * k * vision; fogG = fogG * (1 - vision) + fogG * k * vision; fogB = fogB * (1 - vision) + fogB * k * vision; }
     }
     this.fog = { color: [fogR, fogG, fogB], start: fogStart, end: fogEnd, density: fogDensity, mode: fogMode };
 
