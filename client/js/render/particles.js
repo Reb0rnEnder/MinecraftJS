@@ -815,12 +815,39 @@ export class Particles {
   }
 
   // Ambient block particles (Block.randomDisplayTick), called by the weather/ambience ticker
+  // 1.8.9 randomDisplayTick overrides the shared tick did not cover (MCP-named 1.8.9 client): BlockBrewingStand,
+  // BlockEnderChest, BlockRedstoneRepeater (powered), BlockSponge (wet) and BlockEndPortal
+  _displayTick189(x, y, z, n, m) {
+    const w = this.game.world, at = (dx, dy, dz) => blocks[w.getState(x + dx, y + dy, z + dz) >> 4];
+    const FACE = [[0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0]];
+    if (n === 'end_portal') this.smoke(x + rand(), y + 0.8, z + rand(), 0, 0, 0);
+    else if (n === 'brewing_stand') this.smoke(x + 0.4 + rand() * 0.2, y + 0.7 + rand() * 0.3, z + 0.4 + rand() * 0.2, 0, 0, 0);
+    else if (n === 'ender_chest') for (let i = 0; i < 3; i++) {
+      const j = Math.floor(rand() * 2) * 2 - 1, k = Math.floor(rand() * 2) * 2 - 1;
+      this.portal(x + 0.5 + 0.25 * j, y + rand(), z + 0.5 + 0.25 * k, rand() * j, (rand() - 0.5) * 0.125, rand() * k);
+    } else if (n === 'powered_repeater') {
+      const f = [[0, 1], [-1, 0], [0, -1], [1, 0]][m & 3]; // EnumFacing.getHorizontal: south, west, north, east
+      let o = -5; if (rand() < 0.5) o = ((m >> 2) + 1) * 2 - 1; o /= 16;
+      this.reddust(x + 0.5 + (rand() - 0.5) * 0.2 + o * f[0], y + 0.4 + (rand() - 0.5) * 0.2, z + 0.5 + (rand() - 0.5) * 0.2 + o * f[1], 1, 0, 0);
+    } else if (n === 'sponge' && m === 1) {
+      const dir = Math.floor(rand() * 6);
+      if (dir === 1) return;
+      const nb = at(...FACE[dir]);
+      if (nb && nb.collisionFull) return; // World.doesBlockHaveSolidTopSurface
+      let px = x, py = y, pz = z;
+      if (dir === 0) { py -= 0.05; px += rand(); pz += rand(); }
+      else { py += rand() * 0.8; if (dir >= 4) { pz += rand(); px += dir === 5 ? 1.1 : 0.05; } else { px += rand(); pz += dir === 3 ? 1.1 : 0.05; } }
+      this.drip(px, py, pz, false);
+    }
+  }
+
   randomDisplayTick(x, y, z, state) {
     const b = blocks[state >> 4];
     if (!b) return;
     const n = b.name;
     if (n === 'barrier') this.barrier(x, y, z);
     const m = state & 15;
+    this._displayTick189(x, y, z, b.name, m);
     if (n === 'torch' || n === 'redstone_torch') {
       let px = x + 0.5, py = y + 0.7, pz = z + 0.5;
       const off = { 1: [-0.27, 0.22, 0], 2: [0.27, 0.22, 0], 3: [0, 0.22, -0.27], 4: [0, 0.22, 0.27] }[m];
