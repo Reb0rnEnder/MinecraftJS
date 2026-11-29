@@ -1542,7 +1542,7 @@ export class EntityRenderer {
           const d = io.model.display || {};
           applyTransform(t, leftHand ? d.thirdperson_lefthand || d.thirdperson_righthand : d.thirdperson_righthand, leftHand);
           t.add(io.obj); off.add(t); turn.add(off); root.add(turn);
-          this._ownLitMaterials(v, root, 'held:' + (leftHand ? 'left' : 'right') + (eye ? ':head' : ''));
+          this._ownLitMaterials(v, root, 'held:' + (leftHand ? 'left' : 'right'));
           holder.add(root);
           st.root = root;
           st.glint = io.obj.userData.glint ? io.obj : null;
