@@ -149,7 +149,7 @@ export class ResourcePacksScreen extends Screen {
     if (icon) gui.drawImage(icon, 0, 0, icon.width, icon.height, x, y, 32, 32);
     const overEntry = (!L.list || L.list.inside(my,mx)) && mx >= x && mx < x + ENTRY_W && my >= y && my < y + ENTRY_H;
     const overIcon = overEntry && mx < x + 32 && my < y + 32;
-    if (pack && (overEntry || this.game.settings.touchscreen)) {
+    if (pack && (overEntry || this.game.input.lastControl === 'touch')) {
       gui.rect(x, y, x + 32, y + 32, 0xa0909090);
       const rx = mx - x, ry = my - y;
       if (L.side === 0) gui.blit(ARROWS, x, y, 0, overIcon ? 32 : 0, 32, 32);
@@ -159,7 +159,7 @@ export class ResourcePacksScreen extends Screen {
         if (idx < this.selected.length - 1) gui.blit(ARROWS, x, y, 64, overIcon && rx > 16 && ry > 16 ? 32 : 0, 32, 32);
       }
     }
-    const warning = incompatible && (overEntry || this.game.settings.touchscreen);
+    const warning = incompatible && (overEntry || this.game.input.lastControl === 'touch');
     let title = warning ? tr('resourcePack.incompatible') : name;
     if (gui.textWidth(title) > 157) title = gui.font.trimToWidth(title, 157 - gui.textWidth('...')) + '...';
     gui.text(title, x + 32 + 2, y + 1, 0xffffff, true);
