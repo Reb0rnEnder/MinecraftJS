@@ -1,6 +1,7 @@
 import {VANILLA_UI} from './vanilla-layout.js';
 // GUI widgets: Button, TextField, Slider (vanilla look & behaviour)
 import { platform } from '../platform/platform.js';
+import { bedrockActive, bedrockButton, bedrockSlider, bedrockField } from './bedrock-gui.js';
 
 export class Button {
   constructor(id, x, y, w, h, label, onClick) {
@@ -13,10 +14,15 @@ export class Button {
   hovered(mx, my) { return mx >= this.x && my >= this.y && mx < this.x + this.w && my < this.y + this.h; }
   render(gui, mx, my) {
     if (!this.visible) return;
+    // Bedrock's rounded buttons for touch and controller players, vanilla widgets.png otherwise
+    if (bedrockActive()) return bedrockButton(gui, this, mx, my);
     gui.button(this.x, this.y, this.w, this.h, typeof this.label === 'function' ? this.label() : this.label, this.enabled && this.hovered(mx, my), this.enabled);
   }
   mouseDown(mx, my, game) {
     if (this.visible && this.enabled && this.hovered(mx, my)) {
+      // Short pressed state, so the Bedrock button shows its pressed art on touch and controller taps
+      this.pressed = true;
+      setTimeout(() => { this.pressed = false; }, 110);
       game.sound.playUi('ui.button.click', 1);
       if (this.onClick) this.onClick(this);
       return true;
@@ -32,6 +38,7 @@ export class Slider extends Button {
   }
   render(gui, mx, my) {
     if (!this.visible) return;
+    if (bedrockActive()) return bedrockSlider(gui, this, mx, my);
     if (this.dragging) this._set(mx);
     gui.blit('gui/widgets.png', this.x, this.y, 0, 46, this.w / 2, this.h);
     gui.blit('gui/widgets.png', this.x + this.w / 2, this.y, 200 - this.w / 2, 46, this.w / 2, this.h);
@@ -70,7 +77,7 @@ export class TextField {
     this.x = Math.floor(x); this.y = Math.floor(y); this.w = w; this.h = h;
     this.text = opts.text || '';
     this.maxLength = opts.maxLength || 32;
-    this.focused = !!opts.focused;
+    this._focused = false;
     this.cursor = this.text.length;
     this.selEnd = this.cursor;
     this.scroll = 0;
@@ -81,6 +88,54 @@ export class TextField {
     this.filter = opts.filter || null;
     this.onEnter = opts.onEnter || null;
     this.onChange = opts.onChange || null;
+    this.focused = !!opts.focused;
+  }
+
+  // Taking focus hands typing to the device's keyboard when Touchscreen Mode or a controller is in use
+  get focused() { return this._focused; }
+  set focused(v) {
+    v = !!v;
+    if (v === this._focused) return;
+    this._focused = v;
+    if (v) this.openSoftKeyboard(); else this.closeSoftKeyboard();
+  }
+
+  openSoftKeyboard() {
+    const p = platform();
+    if (!p.openKeyboard) return;
+    this.softOpen = p.openKeyboard(this.text, {
+      input: (v) => this.setTextFromKeyboard(v),
+      done: () => { p.closeKeyboard(); this.emitKey('Enter'); },
+      cancel: () => { p.closeKeyboard(); this.emitKey('Escape'); },
+      blur: () => { this.softOpen = false; },
+    });
+  }
+
+  closeSoftKeyboard() {
+    this.softOpen = false;
+    const p = platform();
+    if (p.closeKeyboard) p.closeKeyboard();
+  }
+
+  // Enter/Escape from the on-screen keyboard go through the normal screen key path
+  emitKey(code) {
+    const p = platform();
+    const e = { code, key: code, repeat: false, ctrl: false, shift: false, alt: false };
+    p.emit('keydown', e);
+    p.emit('keyup', { code, key: code });
+  }
+
+  // The textbox carries the whole value, so edits and deletions arrive as one string
+  setTextFromKeyboard(v) {
+    let s = '';
+    for (const ch of String(v)) if (ch >= ' ' && ch !== '\u007f' && ch !== '§') s += ch;
+    if (this.filter) s = [...s].filter(this.filter).join('');
+    s = s.slice(0, this.maxLength);
+    if (s === this.text) return;
+    this.text = s;
+    this.cursor = this.selEnd = s.length;
+    this.scroll = 0;
+    if (this.onChange) this.onChange(s);
   }
 
   setText(t) {
@@ -157,6 +212,8 @@ export class TextField {
   mouseDown(mx, my, gui) {
     const inside = mx >= this.x && mx < this.x + this.w && my >= this.y && my < this.y + this.h;
     this.focused = inside;
+    // Tapping a field that is already focused raises the keyboard again
+    if (inside && this.softOpen) this.openSoftKeyboard();
     if (inside) {
       let rel = mx - this.x - (this.drawBackground ? 4 : 0);
       const visible = this.text.slice(this.scroll);
@@ -168,8 +225,12 @@ export class TextField {
 
   render(gui) {
     if (this.drawBackground) {
-      gui.rect(this.x - 1, this.y - 1, this.x + this.w + 1, this.y + this.h + 1, 0xffa0a0a0);
-      gui.rect(this.x, this.y, this.x + this.w, this.y + this.h, 0xff000000);
+      // Bedrock draws its text boxes as dark rounded plates
+      if (bedrockActive()) bedrockField(gui, this);
+      else {
+        gui.rect(this.x - 1, this.y - 1, this.x + this.w + 1, this.y + this.h + 1, 0xffa0a0a0);
+        gui.rect(this.x, this.y, this.x + this.w, this.y + this.h, 0xff000000);
+      }
     }
     const innerW = this.drawBackground ? this.w - 8 : this.w;
     if (this.cursor < this.scroll) this.scroll = this.cursor;
