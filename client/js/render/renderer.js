@@ -14,16 +14,16 @@ import { platform } from '../platform/platform.js';
 import { SectionCuller, sectionKey } from './culling.js';
 
 const P_SOLID = terrainParams(0, 1);
-// RenderType.cutout samples the unmipped block sheet (level 0) and discards alpha < 0.1; cutoutMipped samples the
-// mipmapped sheet and discards alpha < 0.5
-const P_CUTOUT = terrainParams(0.1, 1, undefined, -16);
+// GameRenderer.render (1.14.4): the frame's alphaFunc(GREATER, 0.5) holds for both cutout layers; CUTOUT_MIPPED
+// samples the mipmapped sheet, CUTOUT turns mipmapping off and samples level 0
+const P_CUTOUT = terrainParams(0.5, 1, undefined, -16);
 const P_CUTOUT_MIPPED = terrainParams(0.5, 1);
 const P_TRIPWIRE = terrainParams(0.1, 1);
 const P_TRANSLUCENT = terrainParams(0.004, 1);
 // far (LOD) sections sample the atlas one and a half mip levels smaller
 const LOD_BIAS = 1.5;
 const P_SOLID_LOD = terrainParams(0, 1, undefined, LOD_BIAS);
-const P_CUTOUT_LOD = terrainParams(0.1, 1, undefined, LOD_BIAS);
+const P_CUTOUT_LOD = terrainParams(0.5, 1, undefined, LOD_BIAS);
 const P_CUTOUT_MIPPED_LOD = terrainParams(0.5, 1, undefined, LOD_BIAS);
 const P_TRANSLUCENT_LOD = terrainParams(0.004, 1, undefined, LOD_BIAS);
 const P_WHITE = colorParams(1, 1, 1, 1);
