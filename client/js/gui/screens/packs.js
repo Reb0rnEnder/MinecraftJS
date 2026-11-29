@@ -172,7 +172,7 @@ export class ResourcePacksScreen extends Screen {
     const icon = gui.tex(this._icon(pack));
     if (icon) gui.drawImage(icon, 0, 0, icon.width, icon.height, x, y, 32, 32);
     const overEntry = (!L.list || L.list.inside(my,mx)) && mx >= x && mx < x + ENTRY_W && my >= y && my < y + ENTRY_H;
-        if (pack && (overEntry || L.list.focused && L.list.focusedIndex===idx || this.game.settings.touchscreen)) {
+        if (pack && (overEntry || L.list.focused && L.list.focusedIndex===idx || this.game.input.lastControl === 'touch')) {
       gui.rect(x, y, x + 32, y + 32, 0xa0909090);
       const rx = mx - x, ry = my - y;
       if (L.side === 0) gui.sprite('transferable_list/select'+(rx<32?'_highlighted':''),x,y,32,32);
@@ -182,7 +182,7 @@ export class ResourcePacksScreen extends Screen {
         if (idx < this.selected.length - 1) gui.sprite('transferable_list/move_down'+(rx<32&&rx>16&&ry>16?'_highlighted':''),x,y,32,32);
       }
     }
-    const warning = incompatible && (overEntry || L.list.focused && L.list.focusedIndex===idx || this.game.settings.touchscreen);
+    const warning = incompatible && (overEntry || this.game.input.lastControl === 'touch');
     let title = warning ? tr('pack.incompatible') : name;
     if (gui.textWidth(title) > 157) title = gui.font.trimToWidth(title, 157 - gui.textWidth('...')) + '...';
     gui.text(title, x + 32 + 2, y + 1, 0xffffff, true);

@@ -1,6 +1,7 @@
 import {EndPortalFill} from '../end-portal-fill.js';
 import {titleFade} from '../title-fade.js';
 // Title, multiplayer, connecting, disconnected and loading screens.
+import { VANILLA_UI } from '../vanilla-layout.js';
 import { tr } from '../i18n.js';
 import { Screen } from './manager.js';
 import { Button, TextField } from '../widgets.js';
@@ -13,6 +14,7 @@ import { SlotList } from '../slot-list.js';
 import { ProxiesScreen } from './proxies.js';
 import { parseAddress, formatAddress } from '../../net/address.js';
 import { ensureTested } from '../../net/proxies.js';
+import { bedrockActive, buttonFace } from '../bedrock-gui.js';
 import { PROTOCOL_VERSION } from '../../net/packets.js';
 
 export class TitleScreen extends Screen {
@@ -58,31 +60,42 @@ export class TitleScreen extends Screen {
       import('./options.js').then((m) => g.screens.open(new m.LanguageScreen(g, this)));
     });
     lang.narration=()=>tr('narrator.button.language');
-    lang.render = (gui, mx, my) => {gui.button(lang.x,lang.y,20,20,'',lang.focused||lang.hovered(mx,my));gui.sprite('icon/language',lang.x+3,lang.y+3,15,15);};
+lang.render = (gui, mx, my) => {
+      if (!bedrockActive()) { gui.blit('gui/widgets.png', lang.x, lang.y, 0, lang.hovered(mx, my) ? 126 : 106, 20, 20); return; }
+      buttonFace(gui, lang, mx, my);
+      // The globe alone, greyed onto the dim plate (the vanilla sprite carries its own light frame)
+      gui.setColor(0.62, 0.62, 0.62, 1);
+      gui.blit('gui/widgets.png', lang.x + 2, lang.y + 2, 2, 108, 16, 16);
+      gui.resetColor();
+    };
     this.buttons.push(lang);
     const accessibility=new Button(6,cx+104,y+84,20,20,'',()=>import('./options.js').then(m=>g.screens.open(new m.AccessibilityScreen(g,this))));
     accessibility.narration=()=>tr('narrator.button.accessibility');
     accessibility.render=(gui,mx,my)=>{gui.button(accessibility.x,accessibility.y,20,20,'',accessibility.focused||accessibility.hovered(mx,my));gui.sprite('icon/accessibility',accessibility.x+3,accessibility.y+3,15,15);};
     this.buttons.push(accessibility);
     // Account manager (top right): current account's face and name
-    const acct = new Button(20, this.width - 104, 4, 100, 20, '', () => g.screens.open(new AccountsScreen(g, this)));
+    // Both corner buttons share one width: "Network Settings" after its 20-pixel icon column plus the vanilla 2-pixel
+    // button text margin (AbstractWidget.renderScrollingString)
+    const cornerW = Math.max(100, 20 + this.gui.textWidth(tr('minecraftjs.network.title')) + 2);
+    const buttonText = (on) => (on ? VANILLA_UI.buttonText.hover : VANILLA_UI.buttonText.normal);
+    const acct = new Button(20, this.width - cornerW - 4, 4, cornerW, 20, '', () => g.screens.open(new AccountsScreen(g, this)));
     acct.render = (gui, mx, my) => {
       const a = g.accounts.active();
-      const hov = acct.hovered(mx, my);
-      gui.button(acct.x, acct.y, acct.w, acct.h, '', hov);
+      const hov = acct.hovered(mx, my), lit = hov || acct.focused;
+      buttonFace(gui, acct, mx, my, lit);
       drawFace(gui, g, a, acct.x + 4, acct.y + 4, 12);
       const name = gui.font.trimToWidth(a.name, acct.w - 24);
-      gui.text(name, acct.x + 20, acct.y + 6, hov ? 0xffffa0 : 0xe0e0e0, true);
+      gui.text(name, acct.x + 20, acct.y + 6, buttonText(lit), true);
     };
     this.buttons.push(acct);
     // Proxy servers (below the account button), the selected proxy's ping bars on the left (no proxy: failed bars)
-    const prox = new Button(21, this.width - 104, 28, 100, 20, '', () => g.screens.open(new ProxiesScreen(g, this)));
+    const prox = new Button(21, this.width - cornerW - 4, 28, cornerW, 20, '', () => g.screens.open(new NetworkSettingsScreen(g, this)));
     prox.render = (gui, mx, my) => {
       const p = g.proxies.current();
       const r = p ? ensureTested(p) : { error: 'none' };
-      const hov = prox.hovered(mx, my);
-      gui.button(prox.x, prox.y, prox.w, prox.h, '', hov);
-      gui.textCentered(tr('minecraftjs.proxies.title'), prox.x + 14 + (prox.w - 14) / 2 - 2, prox.y + 6, hov ? 0xffffa0 : 0xe0e0e0, true);
+      const hov = prox.hovered(mx, my), lit = hov || prox.focused;
+      buttonFace(gui, prox, mx, my, lit);
+      gui.text(tr('minecraftjs.network.title'), prox.x + 20, prox.y + 6, buttonText(lit), true);
       let k = 0, l, hover;
       if (r.pending) {
         k = 1;
@@ -374,7 +387,7 @@ class ServerList extends SlotList {
       else if (rx >= lw - rw - 15 - 2 && rx <= lw - 15 - 2 && ry >= 0 && ry <= 8) s.hoverText = hoverPlayers;
     }
     // Join / move arrows over the icon: GuiListExtended passes "mouse is over this entry" as isSelected
-    if (g.settings.touchscreen || this.slotAt(mx, my) === i) {
+    if (g.input.lastControl === 'touch' || this.slotAt(mx, my) === i) {
       const SEL = 'gui/server_selection.png';
       gui.rect(x, y, x + 32, y + 32, 0xa0909090);
       const over = my >= this.top && my <= this.bottom;
@@ -587,6 +600,7 @@ export class DownloadingTerrainScreen extends Screen {
     this.panoramaBackground = reason === 'other';
     this.terrainReady = false;
     this.ticks = 0;
+    this.touchClosable = false; // loading, not a menu
   }
   tick() {
     this.ticks++;
