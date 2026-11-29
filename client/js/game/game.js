@@ -1320,6 +1320,7 @@ export class Game {
     for (const d of p.data || []) if (d.uuid) {
       if(p.action===4)this.eaglerTextures?.drop(d.uuid);
       else if(d.properties&&!this.eaglerTextures?.active)this.entityRenderer.skinFor({uuid:d.uuid});
+      else if(d.properties)this.entityRenderer._rebuild(d.uuid); // Eagler: re-resolve by the profile's skin URL
     }
   }
 
