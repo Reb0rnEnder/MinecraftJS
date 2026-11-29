@@ -18,3 +18,11 @@ test('all upstream skin/cape presets decode, share textures, and survive normal 
 test('malformed replies, unknown UUIDs and vanilla connections do not allocate textures or send requests',()=>{
  const{manager,g,sent,textures}=fixture();manager.handle('EAG|Skins-1.8',new Uint8Array([5]));assert.equal(textures.size,0);manager.handle('EAG|Skins-1.8',new Writer().u8(4).uuid(uuid).i32(1).build());assert.equal(textures.size,0);g.conn.ws.isEagler=false;assert.equal(manager.request(uuid),null);assert.equal(sent.length,0);
 });
+test('Java/NPC profiles with a skin URL are fetched by URL with the textures model; Eagler players by UUID',()=>{
+ const{manager,sent}=fixture();const url='http://textures.minecraft.net/texture/abcdef';
+ const textures=Buffer.from(JSON.stringify({textures:{SKIN:{url,metadata:{model:'slim'}}}})).toString('base64');
+ const record=manager.forProfile(uuid,[{name:'textures',value:textures}]);assert.ok(record);assert.equal(record.urlSlim,true);
+ assert.equal(sent.length,1);assert.equal(manager.urls.has(url),true);
+ const eagler='11112233-4455-6677-8899-aabbccddeeff',r2=manager.forProfile(eagler,[{name:'textures',value:textures},{name:'isEaglerPlayer',value:'true'}]);assert.equal(manager.records.get(eagler),r2);assert.equal(sent.length,3);
+ const pixels=new Uint8Array(16384);manager.handle('EAG|Skins-1.8',new Writer().u8(5).uuid(manager.urls.get(url)).u8(0).raw(pixels).build());assert.equal(record.slim,true,'metadata model wins');
+});
