@@ -10,7 +10,10 @@ export function dirtyMipRegions(width,height,source,x,y,w,h,maxLevels=4){
   const patch=new Uint8Array(pw*ph*4);
   for(let row=0;row<ph;row++)patch.set(source.subarray(((y0+row)*width+x0)*4,((y0+row)*width+x1)*4),row*pw*4);
   const out=[];
-  for(const [i,m] of buildMips(pw,ph,patch,levels).entries()){
+  // MipmapGenerator decides per sprite (the atlas lookup) or for the whole image, never from the patch alone
+  let transparentAt=source.mipTransparent;
+  if(typeof transparentAt!=='function'){let any=false;for(let i=3;i<source.length;i+=4)if(source[i]===0){any=true;break;}transparentAt=()=>any;}
+  for(const [i,m] of buildMips(pw,ph,patch,levels,(px,py)=>transparentAt(x0+px,y0+py)).entries()){
     const level=i+1,scale=2**level,mx=Math.floor(x0/scale),my=Math.floor(y0/scale),mw=Math.max(1,Math.floor(width/scale)),mh=Math.max(1,Math.floor(height/scale));
     if(mx+m.width<=mw&&my+m.height<=mh)out.push({...m,x:mx,y:my,level});
   }
