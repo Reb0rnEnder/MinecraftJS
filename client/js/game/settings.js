@@ -41,6 +41,8 @@ const DEFAULTS = {
   blockAlternatives: true,
   useVbo: true,
   touchscreen: false,
+  lastControl: 'kbm', // 'kbm' | 'touch' | 'pad': which input last drove the menus, so the UI style follows it
+  gamepad: true, // poll Gamepad API controllers (see game/gamepad.js)
   snooperEnabled: true,
   pauseOnLostFocus: true,
   chatHeightFocused: 1,
@@ -111,7 +113,6 @@ export class Settings {
     let saved = {};
     try { saved = JSON.parse((platform().loadSetting('minecraftjs.settings') || platform().loadSetting('minekampf.settings')) || '{}'); } catch (e) { saved = {}; }
     const defaults = JSON.parse(JSON.stringify(DEFAULTS));
-    defaults.touchscreen = platform().hasTouchscreen === true;
     if (Array.isArray(config.servers)) defaults.servers = configServers(config.servers);
     if (typeof config.skinProxy === 'string') defaults.skinProxy = config.skinProxy.trim();
     if (typeof config.skinProxyHttp === 'boolean') defaults.skinProxyHttp = config.skinProxyHttp;

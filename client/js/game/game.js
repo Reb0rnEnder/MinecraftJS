@@ -79,6 +79,8 @@ import { BoatController, HorseController, SteerableController } from './vehicle.
 import { Advancements } from './advancements.js';
 import { RecipeBook } from './recipebook.js';
 import { Input } from './input.js';
+import { TouchControls } from './touch.js';
+import { GamepadControls } from './gamepad.js';
 import { Renderer } from '../render/renderer.js';
 import { Gui } from '../gui/gui.js';
 import {StatsCounter} from './stats-counter.js';
@@ -167,6 +169,11 @@ export class Game {
     this.narrator = new Narrator(this);
     this.gui.narrator=this.narrator;
     this.tutorial = new Tutorial(this);
+    // Touch controls and controllers feed the same key bindings as the keyboard. Touch play only starts
+    // once a finger is actually used, never from a saved setting or a mouse.
+    this.input.touch = !!settings.touchscreen && this.input.lastControl === 'touch';
+    this.touch = new TouchControls(this);
+    this.gamepad = new GamepadControls(this);
     this.itemRenderer = new ItemRenderer(this);
     this.gui.itemRenderer=this.itemRenderer;
     this.entityRenderer = new EntityRenderer(this);
@@ -1663,7 +1670,7 @@ export class Game {
         return;
       }
     }
-    if (!this.input.locked) this.input.lock();
+    if (!this.input.locked && !this.input.touch && !this.input.pad) this.input.lock();
   }
 
   onMouse(e) {
@@ -1671,7 +1678,7 @@ export class Game {
       this.screens.onMouse(e);
       return;
     }
-    if (e.down && this.inWorld && !this.input.locked) {
+    if (e.down && this.inWorld && !this.input.locked && !this.input.touch) {
       this.input.lock();
       return;
     }
@@ -1754,6 +1761,11 @@ export class Game {
     for (const e of changed) this.device.updateTexture(A.atlasTexture, A.atlas.region(e), e.x, e.y, e.w, e.h, this.settings.animateDistantTextures===false?null:{mipmapSource:A.atlas.data});
     this.screens.tick();
     this.hud.tick();
+    this.touch.tick();
+    // Touch and controller play have no hardware keyboard: a focused text field uses the device's own
+    // keyboard (see TextField.openSoftKeyboard). Keyboard and mouse play never takes this path.
+    // Only the device in use gets the on-screen keyboard: keyboard and mouse type natively
+    platform().setSoftInput?.(this.input.lastControl === 'touch' || this.input.lastControl === 'pad');
     if (!this.inWorld || !this.doneLoadingTerrain) { this.sound.tick(); return; } // menus still run the MusicTicker
     tickPickupAnimations(this.inventory);
     const pl = this.player;
@@ -1781,7 +1793,7 @@ export class Game {
     this.input.wheel = 0;
 
     const canMove = !this.screens.current || this.screens.current.allowsMovement;
-    const inp = canMove && this.input.locked ? {
+    const inp = canMove && this.input.active ? {
       forward: this.input.isDown('forward'), back: this.input.isDown('back'),
       left: this.input.isDown('left'), right: this.input.isDown('right'),
       jump: this.input.isDown('jump'), sneak: this.input.isDown('sneak'), sprint: this.input.isDown('sprint'),
@@ -1793,7 +1805,7 @@ export class Game {
     this.tutorial.update();
     this.tutorial.handleMovement(inp);
     this.tutorial.onMouseHover(this.interaction.target);
-    if (!this.screens.current && this.input.locked && !this.dead) this.interaction.tick(presses);
+    if (!this.screens.current && this.input.active && !this.dead) this.interaction.tick(presses);
     else this.interaction.tickIdle();
 
     // EntityPlayerSP.onUpdate: nothing at all happens (no movement, no packets) while the chunk under the player is
@@ -2036,9 +2048,11 @@ export class Game {
     if (n >= 10) this.tickAccumulator = 0;
     this.partial = this.tickAccumulator / TICK_MS;
 
+    // Controllers poll at frame rate: stick look and button edges stay responsive
+    this.gamepad.tick();
     // Mouse look (applied per frame like vanilla)
     const [mdx, mdy] = this.input.takeMouseDelta();
-    if (this.inWorld && this.input.locked && !this.screens.current) {
+    if (this.inWorld && this.input.active && !this.screens.current) {
       this.tutorial.handleMouse(mdx, mdy);
       const s = this.settings.sensitivity * 0.6 + 0.2;
       const f = s * s * s * (isScoping(this) && !smoothCameraActive(this) ? 1 : 8);
@@ -2127,7 +2141,9 @@ export class Game {
       if (this.screens.current && this.screens.current.panorama) r.renderPanorama(platform().now(),this.settings.panoramaSpeed);
       else r.renderBlank();
       gui.begin();
+      this.touch.render(gui);
       this.screens.render(gui, partial);
+      this.gamepad.render(gui);
       if (!this.hideGui) this.hud.renderToast(gui); // GuiToast.drawToast: on top of every screen
       gui.end();
       this.device.endFrame();
@@ -2236,7 +2252,9 @@ export class Game {
     gui.begin();
     this._drawSuperSecret(gui);
     this.hud.render(gui,partial,{underwater,inLava,portal});
+    this.touch.render(gui);
     this.screens.render(gui, partial);
+    this.gamepad.render(gui);
     if (!this.hideGui) this.hud.renderToast(gui); // GuiToast.drawToast: on top of every screen
     gui.end();
     this.profiler.end();

@@ -10,6 +10,7 @@ export class DeathScreen extends Screen {
     this.message = message || '';
     this.background = 'none';
     this.enableTicks = 0;
+    this.touchClosable = false; // no escape from the death screen
   }
 
   init() {
