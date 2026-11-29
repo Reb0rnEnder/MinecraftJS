@@ -1,5 +1,6 @@
 import{Mesher}from'./mesher.js';
 import {moveParticle} from './particle-collision.js';
+import { NATIVE_766_PARTICLES, particle766, animateTick766, leavesDrip766, fluidTick766, worldEvent766, nativeSpell, breakingItemUv } from './particles-native.js';
 // Particle system (port of EffectRenderer + common EntityFX subclasses), batched into one buffer per texture.
 import { getBlock, getStateProperties } from '../world/blocks.js';
 import { isPointInFluid } from '../world/fluids.js';
@@ -253,13 +254,13 @@ export class Particles {
     const tex = m.kind === 'generated' ? m.layers[0] : m.baked && m.baked.particle;
     const uv = tex ? g.assets.atlas.uv(tex) : null;
     if (!uv) return;
-    const eye = g.eyePosition();
-    const look = g.lookVector();
+    // LivingEntity.spawnItemParticles: speed and offset rotated by the view (Vec3.xRot then yRot)
+    const pl = g.player, xr = -(pl.pitch || 0) * Math.PI / 180, yr = -(pl.yaw || 0) * Math.PI / 180;
+    const rot = ([vx, vy, vz]) => { let c = Math.cos(xr), s = Math.sin(xr); [vy, vz] = [vy * c + vz * s, vz * c - vy * s]; c = Math.cos(yr); s = Math.sin(yr); return [vx * c + vz * s, vy, vz * c - vx * s]; };
     for (let i = 0; i < count; i++) {
-      const du = (uv[2] - uv[0]) / 4, dv = (uv[3] - uv[1]) / 4;
-      const u0 = uv[0] + Math.floor(rand() * 3) * du, v0 = uv[1] + Math.floor(rand() * 3) * dv;
-      const px = eye[0] + look[0] * 0.6 + (rand() - 0.5) * 0.3, py = eye[1] - 0.3 + rand() * 0.2, pz = eye[2] + look[2] * 0.6 + (rand() - 0.5) * 0.3;
-      this.add({ x: px, y: py, z: pz, mx: (rand() - 0.5) * 0.1, my: rand() * 0.1 + 0.05, mz: (rand() - 0.5) * 0.1, atlas: [u0, v0, u0 + du, v0 + dv], gravity: 1, scale: 0.5, maxAge: 20 });
+      const v = rot([(rand() - 0.5) * 0.1, Math.random() * 0.1 + 0.1, 0]);
+      const o = rot([(rand() - 0.5) * 0.3, -rand() * 0.6 - 0.3, 0.6]);
+      breakingItemUv(this, uv, pl.x + o[0], pl.y + pl.eyeHeight() + o[1], pl.z + o[2], [v[0], v[1] + 0.05, v[2]]);
     }
     void player;
   }
@@ -398,29 +399,23 @@ export class Particles {
     return this.add(p);
   }
 
+  // SpellParticle providers (1.20.6)
   spell(x, y, z, mx, my, mz, r = 1, g = 1, b = 1, instant = false, witch = false) {
-    const p = { x, y, z, sprite:witch?'witch':instant?'instant_effect':'effect', mx: mx, my: my, mz: mz };
-    p.my *= 0.2;
-    if (mx === 0 && mz === 0) { p.mx *= 0.1; p.mz *= 0.1; }
-    p.scale = (rand() * 0.5 + 0.5) * 2 * 0.75;
-    p.maxAge = Math.floor(8 / (rand() * 0.8 + 0.2));
-    p.r = r; p.g = g; p.b = b;
-    const base = instant ? 144 : 128;
-    p.texFn = (q) => base + (7 - Math.floor(q.age * 8 / q.maxAge));
-    p.update = (q) => {
-      q.my += 0.004;
-      this.move(q, this.game.world);
-      if (q.y === q.prevY) { q.mx *= 1.1; q.mz *= 1.1; }
-      q.mx *= 0.96; q.my *= 0.96; q.mz *= 0.96;
-      if (q.onGround) { q.mx *= 0.7; q.mz *= 0.7; }
-    };
-    if (witch) { const f = rand() * 0.5 + 0.35; p.r = 1 * f; p.g = 0; p.b = 1 * f; }
-    return this.add(p);
+    const p = nativeSpell(this, x, y, z, mx, my, mz, witch ? 'witch' : instant ? 'instant_effect' : 'effect');
+    if (!p) return p;
+    if (witch) { const f = rand() * 0.5 + 0.35; p.r = f; p.g = 0; p.b = f; } else { p.r = r; p.g = g; p.b = b; }
+    return p;
   }
 
+  // LivingEntity.tickEffects (1.19.4): (AMBIENT_)ENTITY_EFFECT at getRandomX/Y/Z(0.5) with the colour as its speed;
+  // AmbientMobProvider starts at alpha 0.15
   potionSwirl(e, color, ambient) {
-    const r = ((color >> 16) & 255) / 255, g = ((color >> 8) & 255) / 255, b = (color & 255) / 255;
-    this.spell(e.x + (rand() - 0.5) * e.width, e.y + rand() * e.height, e.z + (rand() - 0.5) * e.width, 0, 0, 0, r, g, b);
+    const r = ((color >> 16) & 255) / 255, g = ((color >> 8) & 255) / 255, b = (color & 255) / 255, w = e.width || 0.6;
+    const p = nativeSpell(this, e.x + (2 * rand() - 1) * 0.5 * w, e.y + rand() * (e.height || 1.8), e.z + (2 * rand() - 1) * 0.5 * w, r, g, b, ambient ? 'ambient_entity_effect' : 'entity_effect');
+    if (!p) return p;
+    p.r = r; p.g = g; p.b = b;
+    if (ambient) p.a = 0.15;
+    return p;
   }
 
   simpleRising(x, y, z, tex, opts = {}) {
@@ -493,19 +488,7 @@ export class Particles {
     return this.add(p);
   }
 
-  drip(x, y, z, lava) {
-    const p = { x, y, z, sprite:lava?'dripping_lava':'dripping_water', mx: 0, my: 0, mz: 0, tex: 113, scale: 1, maxAge: Math.floor(64 / (rand() * 0.8 + 0.2)) };
-    p.r = lava ? 1 : 0; p.g = lava ? 0.2 : 0; p.b = lava ? 0 : 1;
-    p.delay = 40;
-    p.update = (q) => {
-      if (q.delay-- > 0) { q.mx *= 0.02; q.my *= 0.02; q.mz *= 0.02; q.tex = 113; }
-      else { q.sprite=lava?'falling_lava':'falling_water';q.tex = 112; q.my -= 0.06 * 0.5; }
-      this.move(q, this.game.world);
-      q.mx *= 0.98; q.my *= 0.98; q.mz *= 0.98;
-      if (q.onGround) { if (!lava) this.splash(q.x, q.y, q.z, 0, 0, 0); return false; }
-    };
-    return this.add(p);
-  }
+  drip(x, y, z, lava) { return particle766(this, lava ? 'dripping_lava' : 'dripping_water', x, y, z); }
 
   explosion(x, y, z, radius) {
     this.add({ x, y, z, explosionFrame: 0, maxAge: 6 + Math.floor(rand() * 4), scale: 2 + radius * 0.5, collide: false, important: true, update: () => {} });
@@ -676,17 +659,10 @@ export class Particles {
     return this.add(p);
   }
 
-  fallingDrop(x,y,z,lava=false,landing=false) {
-    const p={x,y,z,sprite:landing?'landing_lava':lava?'falling_lava':'falling_water',mx:0,my:0,mz:0,scale:1,maxAge:landing?Math.floor(16/(rand()*.8+.2)):Math.floor(64/(rand()*.8+.2)),r:lava?1:.2,g:lava?.285:.3,b:lava?.083:1,fullBright:lava,collide:!landing};
-    if(landing)p.update=()=>{};
-    else p.update=q=>{
-      q.my-=.06;this.move(q,this.game.world);q.mx*=.98;q.my*=.98;q.mz*=.98;
-      if(q.onGround){if(lava)this.fallingDrop(q.x,q.y,q.z,true,true);else this.splash(q.x,q.y,q.z);return false;}
-    };
-    return this.add(p);
-  }
+  fallingDrop(x,y,z,lava=false,landing=false) { return particle766(this, landing ? 'landing_lava' : lava ? 'falling_lava' : 'falling_water', x, y, z); }
 
-  nativeParticle(type,x,y,z,mx=0,my=0,mz=0) {
+  nativeParticle(type,x,y,z,mx=0,my=0,mz=0,data={}) {
+    if(NATIVE_766_PARTICLES.has(type))return particle766(this,type,x,y,z,mx,my,mz,data);
     const p={x,y,z,mx,my,mz,sprite:type,scale:1,maxAge:20,drag:.96,collide:false};
     switch(type){
       case 'flash':p.maxAge=4;p.scale=7.1;p.update=()=>{};p.sizeFn=(q,t)=>71*Math.sin((q.age+t-1)*.25*Math.PI);p.alphaFn=(q,t)=>.6-(q.age+t-1)*.125;break;
@@ -720,6 +696,7 @@ export class Particles {
       }
     };
     const type = this.game.assets.data.particles[p.particleId]?.name;
+    if(NATIVE_766_PARTICLES.has(type)){emit((x,y,z,mx,my,mz)=>particle766(this,type,x,y,z,mx,my,mz,p.data));return;}
     switch (type) {
       case 'poof': emit((x, y, z, mx, my, mz) => this.poof(x, y, z, mx, my, mz)); break;
       case 'explosion': emit((x, y, z) => this.largeExplode(x, y, z, 1)); break;
@@ -735,7 +712,11 @@ export class Particles {
       case 'large_smoke': emit((x, y, z, mx, my, mz) => this.smoke(x, y, z, mx, my, mz, 2.5)); break;
       case 'effect': emit((x, y, z, mx, my, mz) => this.spell(x, y, z, mx, my, mz)); break;
       case 'instant_effect': emit((x, y, z, mx, my, mz) => this.spell(x, y, z, mx, my, mz, 1, 1, 1, true)); break;
-      case 'entity_effect': case 'ambient_entity_effect': emit((x, y, z, mx, my, mz, single) => this.spell(x, y, z, 0, 0, 0, single ? mx : p.offsetX, single ? my : p.offsetY, single ? mz : p.offsetZ)); break;
+      // SpellParticle.MobProvider / AmbientMobProvider (1.19.4): the speed is the colour, ambient starts at alpha 0.15
+      case 'entity_effect': case 'ambient_entity_effect': emit((x, y, z, mx, my, mz, single) => {
+        const r = single ? mx : p.offsetX, g = single ? my : p.offsetY, b = single ? mz : p.offsetZ, q = nativeSpell(this, x, y, z, r, g, b, type);
+        if (q) { q.r = r; q.g = g; q.b = b; if (type === 'ambient_entity_effect') q.a = 0.15; }
+      }); break;
       case 'witch': emit((x, y, z, mx, my, mz) => this.spell(x, y, z, mx, my, mz, 1, 1, 1, false, true)); break;
       case 'dripping_water': emit((x, y, z) => this.drip(x, y, z, false)); break;
       case 'dripping_lava': emit((x, y, z) => this.drip(x, y, z, true)); break;
@@ -783,15 +764,12 @@ export class Particles {
     }
   }
 
-  _itemCrackAt(uv, x, y, z, mx, my, mz) {
-    const du = (uv[2] - uv[0]) / 4, dv = (uv[3] - uv[1]) / 4;
-    const u0 = uv[0] + Math.floor(rand() * 3) * du, v0 = uv[1] + Math.floor(rand() * 3) * dv;
-    const p = this.fx(x, y, z, mx, my, mz, { atlas: [u0, v0, u0 + du, v0 + dv], gravity: 1, scale: 0.5 });
-    return this.add(p);
-  }
+  // BreakingItemParticle (ITEM): base motion * 0.1 plus the given speed
+  _itemCrackAt(uv, x, y, z, mx, my, mz) { return breakingItemUv(this, uv, x, y, z, [mx, my, mz]); }
 
   // World events with particles
   onWorldEvent(p) {
+    if(worldEvent766(this,p))return;
     const { x, y, z } = p.location;
     switch (p.effectId) {
       case 2000: {
@@ -812,17 +790,17 @@ export class Particles {
         const color = p.data;
         const r = ((color >> 16) & 255) / 255, g = ((color >> 8) & 255) / 255, b = (color & 255) / 255;
         const uv = this._itemAtlas(this.game.items.byName.get('splash_potion')?.id); // ITEM_CRACK of splash_potion
-        for (let i = 0; i < 8; i++) if (uv) this._itemCrackAt(uv, x + 0.5, y + 0.5, z + 0.5, gauss() * 0.15, rand() * 0.2, gauss() * 0.15);
+        for (let i = 0; i < 8; i++) if (uv) this._itemCrackAt(uv, x + 0.5, y, z + 0.5, gauss() * 0.15, rand() * 0.2, gauss() * 0.15);
         for (let i = 0; i < 100; i++) {
           const d = rand() * 4, a = rand() * Math.PI * 2;
           const mx = Math.cos(a) * d, my = 0.01 + rand() * 0.5, mz = Math.sin(a) * d;
-          const s = this.spell(x + 0.5 + mx * 0.1, y + 0.5 + 0.3, z + 0.5 + mz * 0.1, mx, my, mz, r, g, b, p.effectId === 2007);
-          if (s) { const f = 0.75 + rand() * 0.25; s.r *= f; s.g *= f; s.b *= f; }
+          const s = this.spell(x + 0.5 + mx * 0.1, y + 0.3, z + 0.5 + mz * 0.1, mx, my, mz, r, g, b, p.effectId === 2007);
+          if (s) { const f = 0.75 + rand() * 0.25; s.r *= f; s.g *= f; s.b *= f; s.mx *= d; s.my = (s.my - 0.1) * d + 0.1; s.mz *= d; } // Particle.setPower
         }
         break;
       }
       case 2003: {
-        for (let i = 0; i < 8; i++) this._itemCrackAt(this._itemAtlas(this.game.items.byName.get('ender_eye')?.id) || [0, 0, 0, 0], x + 0.5, y, z + 0.5, gauss() * 0.15, rand() * 0.2, gauss() * 0.15);
+        { const uv = this._itemAtlas(this.game.items.byName.get('ender_eye')?.id); for (let i = 0; i < 8; i++) if (uv) this._itemCrackAt(uv, x + 0.5, y, z + 0.5, gauss() * 0.15, rand() * 0.2, gauss() * 0.15); }
         for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 20) {
           const dx = Math.cos(angle), dz = Math.sin(angle);
           for (const speed of [5,7]) this.portal(x + .5 + dx * 5, y - .4, z + .5 + dz * 5, -dx * speed, 0, -dz * speed);
@@ -858,6 +836,8 @@ export class Particles {
 
   // Ambient block particles (Block.randomDisplayTick), called by the weather/ambience ticker
   randomDisplayTick(x, y, z, state) {
+    const nativeFire = animateTick766(this, x, y, z, state);
+    fluidTick766(this, x, y, z, state);
     const b = getBlock(state);
     if (!b) return;
     const n = b.name;
@@ -876,9 +856,8 @@ export class Particles {
       const [dx,dz]={north:[0,-1],south:[0,1],west:[-1,0],east:[1,0]}[props.facing]||[0,-1];
       const px=x+.5+dx*.52+(dx?0:rand()*.6-.3),py=y+rand()*6/16,pz=z+.5+dz*.52+(dz?0:rand()*.6-.3);
       if(n==='smoker')this.smoke(x+.5,y+1.1,z+.5,0,0,0);else{this.smoke(px,py,pz,0,0,0);if(n==='furnace')this.flame(px,py,pz);}
-    } else if (n === 'fire') {
-      if (rand() * 24 < 1) this.game.sound.play('block.fire.ambient', x + 0.5, y + 0.5, z + 0.5, 1 + rand(), rand() * 0.7 + 0.3);
-      for (let i = 0; i < 3; i++) this.smoke(x + rand(), y + rand() * 0.5 + 0.5, z + rand(), 0, 0, 0, 2.5);
+    } else if (nativeFire) {
+      // BaseFireBlock (particles-1.20.6.js)
     } else if (n === 'nether_portal') {
       if (rand() * 100 < 1) this.game.sound.play('block.portal.ambient', x + 0.5, y + 0.5, z + 0.5, 0.5, rand() * 0.4 + 0.8);
       for (let i = 0; i < 4; i++) {
@@ -895,7 +874,7 @@ export class Particles {
     } else if ((n === 'redstone_ore' || n === 'deepslate_redstone_ore') && props.lit === 'true') {
       for (let i = 0; i < 6; i++) this.reddust(x + rand(), y + rand(), z + rand(), 1, 0, 0);
     } else if (n === 'mycelium') {
-      this.simpleRising(x + rand(), y + 1.1, z + rand(), 0, { r: 0.4, g: 0.4, b: 0.7, my: 0, scale: 0.5 });
+      if (Math.floor(rand() * 10) === 0) particle766(this, 'mycelium', x + rand(), y + 1.1, z + rand()); // MyceliumBlock.animateTick
     } else if (n === 'enchanting_table') {
       for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) {
         if (dx > -2 && dx < 2 && dz === -1) dz = 2;
@@ -903,9 +882,6 @@ export class Particles {
           if (getBlock(this.game.world.getState(x + dx, y + dy, z + dz)).name === 'bookshelf') this.enchant(x + 0.5, y + 2, z + 0.5, dx + rand() - 0.5, dy - rand() - 1, dz + rand() - 0.5);
         }
       }
-    } else if (n === 'water' || n === 'flowing_water') {
-      // BlockLiquid.randomDisplayTick (water): flowing water gurgles now and then
-      if (m > 0 && m < 8 && rand() * 64 < 1) this.game.sound.play('block.water.ambient', x + 0.5, y + 0.5, z + 0.5, rand() * 0.25 + 0.75, rand() + 0.5);
     } else if (n === 'lava' || n === 'flowing_lava') {
       // BlockLiquid.randomDisplayTick (lava): pops with a particle, and a rarer ambient sound
       if (this.game.world.getBlockId(x, y + 1, z) === 0) {
@@ -919,14 +895,7 @@ export class Particles {
     } else if (n === 'end_portal_frame' || n === 'dragon_egg') {
       // no-op
     } else if (n.endsWith('_leaves')) {
-      // World.isRaining (canLightningStrike): rain strength above 0.2, not the "begin raining" flag
-      if (this.game.world.isRainingAt(x, y + 1, z) && rand() < 1/15 && !getBlock(this.game.world.getState(x, y - 1, z)).collisionFull) this.drip(x + rand(), y - 0.05, z + rand(), false);
-    }
-    // Liquids dripping through ceilings
-      const below = getBlock(this.game.world.getState(x, y - 1, z));
-    if (b.opaque && below && below.id === 0 && rand() < 0.01) {
-      const above = getBlock(this.game.world.getState(x, y + 1, z));
-      if (above && above.isLiquid) this.drip(x + rand(), y - 0.05, z + rand(), above.isLava);
+      leavesDrip766(this, x, y, z);
     }
   }
 }
