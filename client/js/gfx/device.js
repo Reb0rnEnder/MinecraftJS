@@ -136,24 +136,37 @@ export function quadIndices(quads) {
 }
 
 // Box-filtered mip chain (RGBA). Returns [{width, height, data}, ...] excluding level 0.
-export function buildMips(width, height, data, maxLevels = 4) {
+// MipmapGenerator.generateMipLevels: gamma-space (2.2) averages of each 2x2 block. A sprite with any fully
+// transparent pixel uses alphaBlend: transparent texels add nothing (the sums still divide by four) and an alpha
+// below 96 becomes 0; other sprites average every channel. `transparentAt(x, y)` (level-0 atlas coordinates)
+// says whether the sprite there has a transparent pixel (the atlas attaches it as data.mipTransparent); without
+// it the whole image counts as one sprite.
+const POW22 = Float32Array.from({ length: 256 }, (_, i) => Math.pow(i / 255, 2.2));
+const ungamma = (v) => (Math.pow(v, 0.45454545454545453) * 255) | 0;
+export function buildMips(width, height, data, maxLevels = 4, transparentAt = data?.mipTransparent) {
+  if (typeof transparentAt !== 'function') {
+    let any = false;
+    for (let i = 3; i < data.length; i += 4) if (data[i] === 0) { any = true; break; }
+    transparentAt = () => any;
+  }
   const out = [];
   let w = width, h = height, src = data;
   for (let l = 0; l < maxLevels && (w > 1 || h > 1); l++) {
-    const nw = Math.max(1, w >> 1), nh = Math.max(1, h >> 1);
+    const nw = Math.max(1, w >> 1), nh = Math.max(1, h >> 1), shift = l + 1;
     const dst = new Uint8Array(nw * nh * 4);
     for (let y = 0; y < nh; y++) {
       for (let x = 0; x < nw; x++) {
-        let r = 0, g = 0, b = 0, a = 0, n = 0;
+        const t = transparentAt(x << shift, y << shift);
+        let r = 0, g = 0, b = 0, a = 0;
         for (let dy = 0; dy < 2; dy++) for (let dx = 0; dx < 2; dx++) {
-          const sx = Math.min(w - 1, x * 2 + dx), sy = Math.min(h - 1, y * 2 + dy);
-          const i = (sy * w + sx) * 4;
-          const al = src[i + 3];
-          r += src[i] * al; g += src[i + 1] * al; b += src[i + 2] * al; a += al; n++;
+          const sx = Math.min(w - 1, x * 2 + dx), sy = Math.min(h - 1, y * 2 + dy), i = (sy * w + sx) * 4;
+          if (t && src[i + 3] === 0) continue;
+          r += POW22[src[i]]; g += POW22[src[i + 1]]; b += POW22[src[i + 2]]; a += POW22[src[i + 3]];
         }
         const o = (y * nw + x) * 4;
-        if (a > 0) { dst[o] = r / a; dst[o + 1] = g / a; dst[o + 2] = b / a; }
-        dst[o + 3] = a / n;
+        dst[o] = ungamma(r / 4); dst[o + 1] = ungamma(g / 4); dst[o + 2] = ungamma(b / 4);
+        const alpha = ungamma(a / 4);
+        dst[o + 3] = t && alpha < 96 ? 0 : alpha;
       }
     }
     out.push({ width: nw, height: nh, data: dst });

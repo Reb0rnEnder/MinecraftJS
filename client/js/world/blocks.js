@@ -2,6 +2,7 @@
 // registry id, while chunk values are direct global block-state ids.
 // Worker-safe (no DOM). Call initBlocks(blocksJson, shapesJson) once.
 
+import { NATIVE_RENDER_LAYERS } from '../render/render-layers-1.13.2.js';
 export const DIR = { DOWN: 0, UP: 1, NORTH: 2, SOUTH: 3, WEST: 4, EAST: 5 };
 export const DIR_OFFSETS = [[0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0]];
 export const DIR_NAMES = ['down', 'up', 'north', 'south', 'west', 'east'];
@@ -81,6 +82,7 @@ export function initBlocks(blocksJson, shapesJson) {
       filterLight: b.filterLight === undefined ? 15 : b.filterLight,
       boundingBox: b.boundingBox,
       opaque: b.boundingBox === 'block' && !b.transparent && !NOT_OPAQUE.has(name) && b.id !== 0,
+      renderLayer: NATIVE_RENDER_LAYERS[name] || 'solid', // BlockRenderLayer
       translucent: TRANSLUCENT.has(name) || name.endsWith('_stained_glass') || name.endsWith('_stained_glass_pane'),
       hasModel: !NO_MODEL.has(name) && !name.endsWith('_bed') && !name.endsWith('_banner') && !name.endsWith('_wall_banner') &&
         !HEAD_BLOCKS.has(name) &&
