@@ -32,16 +32,28 @@ export class BookScreen extends Screen {
     this.hand = hand;
     this.editable = editable === undefined ? game.items.name(item.id) === 'writable_book' : editable;
     const tag = game.items.nbt(item) || {};
-    this.pages = (tag.pages && tag.pages.length ? tag.pages.slice() : ['']).map((p) => p);
-    if (!this.editable) this.pages = this.pages.map((p) => { try { return chatToLegacy(p); } catch (e) { return p; } });
+    // 1.20.5+: WrittenBookContent (component pages) / WritableBookContent (plain strings), raw unless text filtering
+    const c = game.items.components?.(item) || {}, written = c.written_book_content, writable = c.writable_book_content;
+    const pick = (page) => (game.textFilteringEnabled && page?.filteredContent) || page?.content;
+    if (written || writable) {
+      const pages = (written || writable).pages || [];
+      this.pages = pages.length ? pages.map((page) => {
+        const v = pick(page);
+        if (!written) return typeof v === 'string' ? v : '';
+        try { return typeof v === 'string' ? chatToLegacy(v) : chatToLegacy(v ?? '', { parsed: true }); } catch (e) { return String(v ?? ''); }
+      }) : [''];
+    } else {
+      this.pages = (tag.pages && tag.pages.length ? tag.pages.slice() : ['']).map((p) => p);
+      if (!this.editable) this.pages = this.pages.map((p) => { try { return chatToLegacy(p); } catch (e) { return p; } });
+    }
     this.page = 0;
     this.signing = false;
     this.title = '';
     this.modified = false;
     this.counter = 0;
-    this.author = tag.author || '';
+    this.author = written?.author ?? tag.author ?? '';
     this.editor=new TextEditor(()=>this.pages[this.page],s=>{this.pages[this.page]=s;this.modified=true;},s=>s.length<1024&&textLines(s,this.gui.font,114).length*9<=128);
-    this.titleEditor=new TextEditor(()=>this.title,s=>{this.title=s;this.updateButtons();},s=>s.length<=16&&!s.includes('\n'));
+    this.titleEditor=new TextEditor(()=>this.title,s=>{this.title=s;this.updateButtons();},s=>s.length<16&&!s.includes('\n'));
   }
 
   init() {
