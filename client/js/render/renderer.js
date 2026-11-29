@@ -273,9 +273,10 @@ export class Renderer {
       let d1 = state.camPos[1] * voidFactor;
       if (d1 < 1) { if (d1 < 0) d1 = 0; d1 *= d1; fogR *= d1; fogG *= d1; fogB *= d1; }
     }
-    if(state.underwater) {
-      const vision=state.waterVision||0,max=Math.max(fogR,fogG,fogB);
-      if(max>0){const gain=1-vision+vision/max;fogR*=gain;fogG*=gain;fogB*=gain;}
+    // FogRenderer: water vision under water, otherwise night vision, by min(1/r, 1/g, 1/b)
+    {
+      const vision = state.underwater ? state.waterVision || 0 : state.nightVision || 0, k = Math.min(1 / fogR, 1 / fogG, 1 / fogB);
+      if (vision > 0 && Number.isFinite(k)) { fogR = fogR * (1 - vision) + fogR * k * vision; fogG = fogG * (1 - vision) + fogG * k * vision; fogB = fogB * (1 - vision) + fogB * k * vision; }
     }
     this.fog = { color: [fogR, fogG, fogB], start: fogStart, end: fogEnd, density: fogDensity, mode: fogMode };
 
