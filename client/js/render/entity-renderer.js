@@ -74,6 +74,8 @@ const PAINTINGS = {
   SkullAndRoses: [32, 32, 128, 128], Wither: [32, 32, 160, 128], Fighters: [64, 32, 0, 96], Pointer: [64, 64, 0, 192], Pigscene: [64, 64, 64, 192],
   BurningSkull: [64, 64, 128, 192], Skeleton: [64, 48, 192, 64], DonkeyKong: [64, 48, 192, 112],
 };
+// EntityRenderer.getBlockLightLevel: 15 while burning; these renderers always return 15
+const FULL_BLOCK_LIGHT = new Set(['blaze', 'magma_cube', 'vex', 'wither', 'wither_skull', 'dragon_fireball', 'shulker_bullet']);
 const STATE_OPAQUE = { blend: 'none' };
 const CULLABLE = new Set(['player', 'mob', 'armorstand', 'item', 'xp', 'arrow', 'spectral_arrow', 'trident', 'projectile',
   'llama_spit', 'shulker_bullet', 'dragon_fireball', 'evoker_fangs', 'falling', 'tnt', 'boat', 'minecart', 'crystal']);
@@ -1113,7 +1115,8 @@ export class EntityRenderer {
       if (e.onFire) burning.push({ e, p });
       const light = this._light(p.x, p.y + (e.eyeHeight || 0.5), p.z);
       const emitted=e.entityName==='glow_squid'?Math.floor(15*(1-Math.min(1,(e.darkTicks||0)/10))):e.entityName==='glow_item_frame'?15:0;
-      for (const m of v.materials) m.params.setLight(light[0], Math.max(light[1],emitted));
+      const forced = e.onFire || FULL_BLOCK_LIGHT.has(e.entityName) ? 15 : emitted;
+      for (const m of v.materials) m.params.setLight(light[0], Math.max(light[1],forced));
       try {
         switch (v.kind) {
           case 'living': this._renderLiving(e, v, p, partial); updateRiptide(e, v, partial); break;
