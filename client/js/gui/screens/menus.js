@@ -62,7 +62,7 @@ export class TitleScreen extends Screen {
     this.buttons.push(accessibility);
     // Account manager (top right): current account's face and name
     // Both corner buttons share one width: 4px border, 10px ping icon, 4px gap, "Network Settings", 4px border
-    const cornerW = Math.max(100, 18 + this.gui.textWidth(tr('minecraftjs.network.title')) + 4);
+    const cornerW = Math.max(100, 17 + this.gui.textWidth(tr('minecraftjs.network.title')) + 5);
     const buttonText = (on) => (on ? VANILLA_UI.buttonText.hover : VANILLA_UI.buttonText.normal);
     const acct = new Button(20, this.width - cornerW - 4, 4, cornerW, 20, '', () => g.screens.open(new AccountsScreen(g, this)));
     acct.render = (gui, mx, my) => {
@@ -71,7 +71,7 @@ export class TitleScreen extends Screen {
       gui.button(acct.x, acct.y, acct.w, acct.h, '', lit);
       drawFace(gui, g, a, acct.x + 4, acct.y + 4, 12);
       const name = gui.font.trimToWidth(a.name, acct.w - 24);
-      gui.text(name, acct.x + 20, acct.y + 6, buttonText(lit), true);
+      gui.text(name, acct.x + 19, acct.y + 6, buttonText(lit), true);
     };
     this.buttons.push(acct);
     // Proxy servers (below the account button), the selected proxy's ping bars on the left (no proxy: failed bars)
@@ -81,7 +81,7 @@ export class TitleScreen extends Screen {
       const r = p ? ensureTested(p) : { error: 'none' };
       const hov = prox.hovered(mx, my), lit = hov || prox.focused;
       gui.button(prox.x, prox.y, prox.w, prox.h, '', lit);
-      gui.text(tr('minecraftjs.network.title'), prox.x + 18, prox.y + 6, buttonText(lit), true);
+      gui.text(tr('minecraftjs.network.title'), prox.x + 17, prox.y + 6, buttonText(lit), true);
       let k = 0, l, hover;
       if (r.pending) {
         k = 1;
