@@ -2,7 +2,7 @@ import{Mesher}from'./mesher.js';
 import {moveParticle} from './particle-collision.js';
 // Particle system (port of EffectRenderer + common EntityFX subclasses), batched into one buffer per texture.
 import { getBlock, getStateProperties } from '../world/blocks.js';
-import { isPointInFluid } from '../world/fluids.js';
+import { isPointInFluid, getFluidState } from '../world/fluids.js';
 import { resolveState } from '../world/blockstates.js';
 import { FORMAT, litParams } from '../gfx/device.js';
 
@@ -52,8 +52,9 @@ export class Particles {
     this.batchP = new Batch(dev, 'particle/particles.png');
     this.batchA = new Batch(dev, () => game.assets.atlasTexture);
     this.batchE = new Batch(dev, 'entity/explosion.png');
+    this.batchS = new Batch(dev, 'entity/sweep.png'); // ParticleSweepAttack's own texture
     const resolve = (t) => (typeof t === 'function' ? t() : game.assets.texture(t));
-    const draw = (d) => { for (const b of [this.batchP, this.batchA, this.batchE]) b.draw(d, resolve); };
+    const draw = (d) => { for (const b of [this.batchP, this.batchA, this.batchE, this.batchS]) b.draw(d, resolve); };
     draw.order = 11; draw.profileName = 'particles';
     r.extraDraws.push(draw);
   }
@@ -131,7 +132,7 @@ export class Particles {
     const right = { x: cr[0], y: cr[1], z: cr[2] };
     const up = { x: cr[4], y: cr[5], z: cr[6] };
     const w = this.game.world;
-    for (const b of [this.batchP, this.batchA, this.batchE]) b.begin();
+    for (const b of [this.batchP, this.batchA, this.batchE, this.batchS]) b.begin();
     for (const p of this.list) {
       if (p.invisible || p.barrier && !this._barrierVisible(p)) continue;
       const x = p.prevX + (p.x - p.prevX) * partial;
@@ -142,7 +143,14 @@ export class Particles {
       let sky, blk;
       if (p.fullBright) { sky = -1; blk = 15; } else { const bx = Math.floor(x), by = Math.floor(y), bz = Math.floor(z); sky = w.getSkyLight(bx, by, bz); blk = w.getBlockLight(bx, by, bz); }
       let u0, v0, u1, v1, batch;
-      if (p.atlas) {
+      let squashY = 1;
+      if (p.sweep) {
+        // ParticleSweepAttack.renderParticle: frame (life + partial) * 3 / 4 of a 4 x 2 sheet (v wraps), half height
+        const n = Math.floor((p.age + partial) * 3 / p.maxAge);
+        if (n > 7) continue;
+        batch = this.batchS; u0 = (n % 4) / 4; u1 = u0 + 0.24975; v0 = ((n >> 1) / 2) % 1; v1 = v0 + 0.4995;
+        size = p.size; squashY = 0.5;
+      } else if (p.atlas) {
         batch = this.batchA;
         [u0, v0, u1, v1] = p.atlas;
       } else if (p.explosionFrame !== undefined) {
@@ -165,8 +173,13 @@ export class Particles {
         batch.quad([x - s, y, z + s, x - s, y, z - s, x + s, y, z - s, x + s, y, z + s], u0, v0, u1, v1, p.r, p.g, p.b, p.a * (1 - p.age / p.maxAge), sky, blk);
         continue;
       }
-      const rx = right.x * size, ry = right.y * size, rz = right.z * size;
-      const ux = up.x * size, uy = up.y * size, uz = up.z * size;
+      let rx = right.x * size, ry = right.y * size, rz = right.z * size;
+      let ux = up.x * size, uy = up.y * size * squashY, uz = up.z * size;
+      if (p.roll !== undefined) {
+        // Particle.renderParticle with particleAngle: the billboard turned about the view axis
+        const a = (p.prevRoll ?? p.roll) + (p.roll - (p.prevRoll ?? p.roll)) * partial, c = Math.cos(a), sn = Math.sin(a);
+        [rx, ry, rz, ux, uy, uz] = [rx * c + ux * sn, ry * c + uy * sn, rz * c + uz * sn, ux * c - rx * sn, uy * c - ry * sn, uz * c - rz * sn];
+      }
       batch.quad([
         x - rx - ux, y - ry - uy, z - rz - uz,
         x - rx + ux, y - ry + uy, z - rz + uz,
@@ -174,7 +187,7 @@ export class Particles {
         x + rx - ux, y + ry - uy, z + rz - uz,
       ], u0, v0, u1, v1, p.r, p.g, p.b, p.alphaFn ? p.alphaFn(p, partial) : p.a, sky, blk);
     }
-    for (const b of [this.batchP, this.batchA, this.batchE]) b.end();
+    for (const b of [this.batchP, this.batchA, this.batchE, this.batchS]) b.end();
     void cx; void cy; void cz;
   }
 
@@ -483,13 +496,13 @@ export class Particles {
     return this.add(p);
   }
 
-  reddust(x, y, z, r, g, b) {
+  reddust(x, y, z, r, g, b, scale = 1) {
     if (r === 0) r = 1;
     const f = rand() * 0.4 + 0.6;
     const p = { x, y, z, mx: (rand() * 2 - 1) * 0.1 * 0.1, my: (rand() * 2 - 1) * 0.1 * 0.1, mz: (rand() * 2 - 1) * 0.1 * 0.1 };
     p.r = (rand() * 0.2 + 0.8) * r * f; p.g = (rand() * 0.2 + 0.8) * g * f; p.b = (rand() * 0.2 + 0.8) * b * f;
-    p.scale = (rand() * 0.5 + 0.5) * 2 * 0.75;
-    p.maxAge = Math.floor(8 / (rand() * 0.8 + 0.2));
+    p.scale = (rand() * 0.5 + 0.5) * 2 * 0.75 * scale;
+    p.maxAge = Math.max(1, Math.floor(Math.floor(8 / (rand() * 0.8 + 0.2)) * scale)); // ParticleRedstone: lifetime * scale
     p.texFn = (q) => 7 - Math.floor(q.age * 8 / q.maxAge);
     p.update = (q) => { this.move(q, this.game.world); if (q.y === q.prevY) { q.mx *= 1.1; q.mz *= 1.1; } q.mx *= 0.96; q.my *= 0.96; q.mz *= 0.96; };
     return this.add(p);
@@ -708,8 +721,7 @@ export class Particles {
       case 'lava': emit((x, y, z) => this.lava(x, y, z)); break;
       case 'cloud': emit((x, y, z, mx, my, mz) => { const s = this.smoke(x, y, z, mx, my, mz, 2.5); if (s) { s.r = s.g = s.b = 1 - rand() * 0.3; } }); break;
       case 'dust': emit((x, y, z) => {
-        const dust = this.reddust(x, y, z, p.data.red, p.data.green, p.data.blue);
-        if (dust) dust.scale *= Math.max(0.01, Math.min(4, p.data.scale));
+        this.reddust(x, y, z, p.data.red, p.data.green, p.data.blue, Math.max(0.01, Math.min(4, p.data.scale)));
       }); break;
       case 'item_snowball': case 'item_slime': {
         const uv = this._itemAtlas(type === 'item_slime' ? this.game.items.byName.get('slime_ball')?.id : this.game.items.byName.get('snowball')?.id);
@@ -726,7 +738,15 @@ export class Particles {
         emit((x, y, z, mx, my, mz) => { if (uv) this._itemCrackAt(uv, x, y, z, mx, my, mz); });
         break;
       }
-      case 'block': case 'falling_dust': {
+      case 'falling_dust': { const st = p.data.blockState; emit((x, y, z) => this.fallingDust(x, y, z, st)); break; }
+      case 'dragon_breath': emit((x, y, z, mx, my, mz) => this.dragonBreath(x, y, z, mx, my, mz)); break;
+      case 'end_rod': case 'totem_of_undying': emit((x, y, z, mx, my, mz) => this.simpleAnimated(type === 'end_rod' ? 'end_rod' : 'totem', x, y, z, mx, my, mz)); break;
+      case 'damage_indicator': emit((x, y, z, mx, my, mz) => { const q = this.crit1(x, y, z, mx, my + 1, mz, false); if (q) { q.maxAge = 20; q.tex = 67; } }); break;
+      case 'sweep_attack': emit((x, y, z, mx) => { const c = rand() * 0.6 + 0.4; this.add({ x, y, z, sweep: true, size: 1 - mx * 0.5, r: c, g: c, b: c, maxAge: 4, fullBright: true, collide: false, update: () => {} }); }); break;
+      case 'spit': emit((x, y, z, mx, my, mz) => { const q = this.poof(x, y, z, mx, my, mz); if (q) { const u = q.update; q.update = (r) => { const out = u(r); r.my -= 0.004 + 0.04 * 0.5; return out; }; } }); break;
+      case 'squid_ink': case 'bubble_pop': case 'current_down': case 'bubble_column_up': case 'nautilus': case 'dolphin':
+        emit((x, y, z, mx, my, mz) => this.oceanParticle(type, x, y, z, mx, my, mz)); break;
+      case 'block': {
         const state = p.data.blockState;
         emit((x, y, z, mx, my, mz) => this.digging(x, y, z, mx, my, mz, state));
         break;
@@ -810,6 +830,171 @@ export class Particles {
   }
 
   // Ambient block particles (Block.randomDisplayTick), called by the weather/ambience ticker
+  // ParticleDragonBreath: purple, rises once it has touched the ground, size grows in; no collision in 1.13
+  dragonBreath(x, y, z, mx, my, mz) {
+    const p = this.fx(x, y, z, mx, my, mz, { collide: false });
+    p.mx = mx; p.my = my; p.mz = mz;
+    p.r = 0.7176471 + rand() * (0.8745098 - 0.7176471); p.g = 0; p.b = 0.8235294 + rand() * (0.9764706 - 0.8235294);
+    p.baseScale = (rand() * 0.5 + 0.5) * 2 * 0.75; p.scale = p.baseScale;
+    p.maxAge = Math.trunc(20 / (rand() * 0.8 + 0.2));
+    p.texFn = (q) => Math.trunc(3 * q.age / q.maxAge) + 5;
+    p.sizeFn = (q, t) => q.baseScale * Math.min(1, Math.max(0, (q.age + t) / q.maxAge * 32));
+    p.update = (q) => {
+      if (q.onGround) { q.my = 0; q.hit = true; }
+      if (q.hit) q.my += 0.002;
+      this.move(q, this.game.world);
+      if (q.y === q.prevY) { q.mx *= 1.1; q.mz *= 1.1; }
+      q.mx *= 0.96; q.mz *= 0.96; if (q.hit) q.my *= 0.96;
+    };
+    return this.add(p);
+  }
+
+  // ParticleSimpleAnimated: ParticleEndRod (no collision, y accel -5e-4, fades toward 15916745) and ParticleTotem
+  // (y accel -0.05, air friction 0.6, green or gold); frames 176 + 7 .. 0, full bright, fading out after half life
+  simpleAnimated(kind, x, y, z, mx, my, mz) {
+    const totem = kind === 'totem', p = { x, y, z, mx, my, mz, fullBright: true, collide: totem };
+    p.scale = (rand() * 0.5 + 0.5) * 2 * 0.75;
+    p.maxAge = 60 + Math.floor(rand() * 12);
+    if (totem) { if (Math.floor(rand() * 4) === 0) { p.r = 0.6 + rand() * 0.2; p.g = 0.6 + rand() * 0.3; p.b = rand() * 0.2; } else { p.r = 0.1 + rand() * 0.2; p.g = 0.4 + rand() * 0.3; p.b = rand() * 0.2; } }
+    else p.fade = [0xf2 / 255, 0xdd / 255, 0xc9 / 255];
+    const accel = totem ? -0.05 : -5e-4, friction = totem ? 0.6 : 0.91;
+    p.texFn = (q) => 176 + (8 - 1 - Math.trunc(q.age * 8 / q.maxAge));
+    p.update = (q) => {
+      const half = Math.trunc(q.maxAge / 2);
+      if (q.age > half) { q.a = 1 - (q.age - half) / q.maxAge; if (q.fade) { q.r += (q.fade[0] - q.r) * 0.2; q.g += (q.fade[1] - q.g) * 0.2; q.b += (q.fade[2] - q.b) * 0.2; } }
+      q.my += accel;
+      this.move(q, this.game.world);
+      q.mx *= friction; q.my *= friction; q.mz *= friction;
+      if (q.onGround) { q.mx *= 0.7; q.mz *= 0.7; }
+    };
+    return this.add(p);
+  }
+
+  // ParticleFallingDust (1.13): BlockFalling.getDustColor (sand 14406560, red sand 11098145, gravel; other falling
+  // blocks black), spinning as it falls (0.003 a tick, at most 0.14)
+  fallingDust(x, y, z, state) {
+    const b = getBlock(state);
+    if (!b || b.name === 'air') return;
+    const c = b.name === 'sand' ? 14406560 : b.name === 'red_sand' ? 11098145 : b.name === 'gravel' ? -8356741 : -16777216;
+    const p = { x, y, z, mx: 0, my: 0, mz: 0, r: ((c >> 16) & 255) / 255, g: ((c >> 8) & 255) / 255, b: (c & 255) / 255 };
+    p.baseScale = (rand() * 0.5 + 0.5) * 2 * 0.75 * 0.9; p.scale = p.baseScale;
+    p.maxAge = Math.trunc(Math.trunc(32 / (Math.random() * 0.8 + 0.2)) * 0.9);
+    p.rotSpeed = (Math.random() - 0.5) * 0.1; p.roll = p.prevRoll = Math.random() * Math.PI * 2;
+    p.texFn = (q) => Math.max(0, 7 - Math.trunc(q.age * 8 / q.maxAge));
+    p.sizeFn = (q, t) => q.baseScale * Math.min(1, Math.max(0, (q.age + t) / q.maxAge * 32));
+    p.update = (q) => {
+      q.prevRoll = q.roll; q.roll += Math.PI * q.rotSpeed * 2;
+      if (q.onGround) q.roll = q.prevRoll = 0;
+      this.move(q, this.game.world);
+      q.my = Math.max(q.my - 0.003, -0.14);
+    };
+    return this.add(p);
+  }
+
+  // 1.13 ocean particles: ParticleSquidInk, ParticleBubblePop, ParticleCurrentDown, ParticleBubbleColumnUp,
+  // ParticleEnchantmentTable.NautilusFactory (glyph 208) and ParticleSuspendedTown.DolphinSpeedFactory
+  oceanParticle(type, x, y, z, mx, my, mz) {
+    const w = this.game.world, inWater = (q) => { const f = getFluidState(w.getState(Math.floor(q.x), Math.floor(q.y), Math.floor(q.z))); return !!f && !f.isLava; };
+    if (type === 'nautilus') { const q = this.enchant(x, y, z, mx, my, mz); if (q) q.tex = 208; return q; }
+    if (type === 'squid_ink') {
+      const p = { x, y, z, mx, my, mz, r: 0, g: 0, b: 0, a: 1, scale: 5, fullBright: true, collide: false };
+      p.maxAge = Math.trunc(5 * 12 / (Math.random() * 0.8 + 0.2));
+      p.texFn = (q) => 8 - 1 - Math.trunc(q.age * 8 / q.maxAge);
+      p.update = (q) => {
+        if (q.age > Math.trunc(q.maxAge / 2)) q.a = 1 - (q.age - Math.trunc(q.maxAge / 2)) / q.maxAge;
+        this.move(q, w);
+        if (getBlock(w.getState(Math.floor(q.x), Math.floor(q.y), Math.floor(q.z)))?.name === 'air') q.my -= 0.008;
+        q.mx *= 0.92; q.my *= 0.92; q.mz *= 0.92;
+        if (q.onGround) { q.mx *= 0.7; q.mz *= 0.7; }
+      };
+      return this.add(p);
+    }
+    if (type === 'bubble_pop') {
+      const p = this.fx(x, y, z, 0, 0, 0, { r: 1, g: 1, b: 1, maxAge: 4 });
+      p.mx = mx; p.my = my; p.mz = mz; p.uv = [0, 0.5, 0.0624375, 0.5624375];
+      p.update = (q) => { q.my -= 0.008; this.move(q, w); const n = Math.trunc(q.age * 5 / q.maxAge); if (n <= 4) q.uv = [n / 16, 0.5, n / 16 + 0.0624375, 0.5624375]; };
+      return this.add(p);
+    }
+    if (type === 'current_down') {
+      const p = this.fx(x, y, z, 0, 0, 0, { tex: 32, width: 0.02, height: 0.02, collide: false });
+      p.mx = 0; p.my = -0.05; p.mz = 0; p.scale *= rand() * 0.6 + 0.2; p.maxAge = Math.trunc(Math.random() * 60) + 30; p.angle = 0;
+      p.update = (q) => {
+        q.mx += 0.6 * Math.cos(q.angle); q.mz += 0.6 * Math.sin(q.angle); q.mx *= 0.07; q.mz *= 0.07;
+        this.move(q, w);
+        if (!inWater(q) || q.onGround) return false;
+        q.angle += 0.08;
+      };
+      return this.add(p);
+    }
+    if (type === 'bubble_column_up') {
+      const p = this.fx(x, y, z, mx, my, mz, { tex: 32, width: 0.02, height: 0.02 });
+      p.scale *= rand() * 0.6 + 0.2;
+      p.mx = mx * 0.2 + (Math.random() * 2 - 1) * 0.02; p.my = my * 0.2 + (Math.random() * 2 - 1) * 0.02; p.mz = mz * 0.2 + (Math.random() * 2 - 1) * 0.02;
+      p.maxAge = Math.trunc(40 / (Math.random() * 0.8 + 0.2));
+      p.update = (q) => { q.my += 0.005; this.move(q, w); q.mx *= 0.85; q.my *= 0.85; q.mz *= 0.85; if (!inWater(q)) return false; };
+      return this.add(p);
+    }
+    // dolphin: ParticleSuspendedTown (no collision, speed * 0.02, friction 0.99), blue, faint, half lifetime
+    const p = this.fx(x, y, z, mx, my, mz, { tex: 0, collide: false, r: 0.3, g: 0.5, b: 1, a: 1 - rand() * 0.7 });
+    p.scale *= rand() * 0.6 + 0.5; p.mx *= 0.02; p.my *= 0.02; p.mz *= 0.02;
+    p.maxAge = Math.trunc(Math.trunc(20 / (Math.random() * 0.8 + 0.2)) / 2);
+    p.update = (q) => { this.move(q, w); q.mx *= 0.99; q.my *= 0.99; q.mz *= 0.99; };
+    return this.add(p);
+  }
+
+  // 1.13.2 animateTick overrides the shared tick did not cover (MCP-named 1.13.2 client)
+  _displayTick113(x, y, z, n, props, state) {
+    const w = this.game.world, at = (dx, dy, dz) => getBlock(w.getState(x + dx, y + dy, z + dz));
+    const FACE = [[0, -1, 0], [0, 1, 0], [0, 0, -1], [0, 0, 1], [-1, 0, 0], [1, 0, 0]], DIR = { down: 0, up: 1, north: 2, south: 3, west: 4, east: 5 };
+    if (n === 'end_portal') this.smoke(x + rand(), y + 0.8, z + rand(), 0, 0, 0);
+    else if (n === 'brewing_stand') this.smoke(x + 0.4 + rand() * 0.2, y + 0.7 + rand() * 0.3, z + 0.4 + rand() * 0.2, 0, 0, 0);
+    else if (n === 'ender_chest') for (let i = 0; i < 3; i++) {
+      const j = Math.floor(rand() * 2) * 2 - 1, k = Math.floor(rand() * 2) * 2 - 1;
+      this.portal(x + 0.5 + 0.25 * j, y + rand(), z + 0.5 + 0.25 * k, rand() * j, (rand() - 0.5) * 0.125, rand() * k);
+    } else if (n === 'repeater' && props.powered === 'true') {
+      const f = FACE[DIR[props.facing] ?? 2];
+      let o = -5; if (rand() < 0.5) o = Number(props.delay || 1) * 2 - 1; o /= 16;
+      this.reddust(x + 0.5 + (rand() - 0.5) * 0.2 + o * f[0], y + 0.4 + (rand() - 0.5) * 0.2, z + 0.5 + (rand() - 0.5) * 0.2 + o * f[2], 1, 0, 0);
+    } else if (n === 'lever' && props.powered === 'true' && rand() < 0.25) {
+      // BlockLever.addParticles(state, world, pos, 0.5): dust of scale 0.5 at the lever's tip
+      const f = FACE[DIR[props.facing] ?? 2], o = [-f[0], -f[1], -f[2]], c = props.face === 'ceiling' ? [0, 1, 0] : props.face === 'floor' ? [0, -1, 0] : o;
+      this.reddust(x + 0.5 + 0.1 * o[0] + 0.2 * c[0], y + 0.5 + 0.1 * o[1] + 0.2 * c[1], z + 0.5 + 0.1 * o[2] + 0.2 * c[2], 1, 0, 0, 0.5);
+    } else if (n === 'wet_sponge') {
+      const dir = Math.floor(rand() * 6);
+      if (dir === 1) return;
+      const nb = at(...FACE[dir]);
+      if (nb && nb.collisionFull) return; // IBlockState.isTopSolid
+      let px = x, py = y, pz = z;
+      if (dir === 0) { py -= 0.05; px += rand(); pz += rand(); }
+      else { py += rand() * 0.8; if (dir >= 4) { pz += rand(); px += dir === 5 ? 1.1 : 0.05; } else { px += rand(); pz += dir === 3 ? 1.1 : 0.05; } }
+      this.drip(px, py, pz, false);
+    } else if (n === 'bubble_column') {
+      if (props.drag === 'true') {
+        this.oceanParticle('current_down', x + 0.5, y + 0.8, z, 0, 0, 0);
+        if (Math.floor(rand() * 200) === 0) this.game.sound.play('block.bubble_column.whirlpool_ambient', x, y, z, 0.2 + rand() * 0.2, 0.9 + rand() * 0.15);
+      } else {
+        this.oceanParticle('bubble_column_up', x + 0.5, y, z + 0.5, 0, 0.04, 0);
+        this.oceanParticle('bubble_column_up', x + rand(), y + rand(), z + rand(), 0, 0.04, 0);
+        if (Math.floor(rand() * 200) === 0) this.game.sound.play('block.bubble_column.upwards_ambient', x, y, z, 0.2 + rand() * 0.2, 0.9 + rand() * 0.15);
+      }
+    } else if (n === 'end_gateway') {
+      let faces = 0; for (const d of FACE) { const nb = at(...d); if (!(nb && nb.opaque) && nb?.name !== 'end_gateway') faces++; }
+      for (let i = 0; i < faces; i++) {
+        let px = x + rand(), py = y + rand(), pz = z + rand(), vx = (rand() - 0.5) * 0.5, vy = (rand() - 0.5) * 0.5, vz = (rand() - 0.5) * 0.5;
+        const j = Math.floor(rand() * 2) * 2 - 1;
+        if (rand() < 0.5) { pz = z + 0.5 + 0.25 * j; vz = rand() * 2 * j; } else { px = x + 0.5 + 0.25 * j; vx = rand() * 2 * j; }
+        this.portal(px, py, pz, vx, vy, vz);
+      }
+    } else if (n === 'end_rod') {
+      const d = FACE[DIR[props.facing] ?? 1], bx = x + 0.55 - rand() * 0.1, by = y + 0.55 - rand() * 0.1, bz = z + 0.55 - rand() * 0.1, o = 0.4 - (rand() + rand()) * 0.4;
+      if (Math.floor(rand() * 5) === 0) this.simpleAnimated('end_rod', bx + d[0] * o, by + d[1] * o, bz + d[2] * o, gauss() * 0.005, gauss() * 0.005, gauss() * 0.005);
+    } else if (/^(sand|red_sand|gravel|anvil|chipped_anvil|damaged_anvil|dragon_egg|[a-z_]+_concrete_powder)$/.test(n)) {
+      // BlockFalling.canFallThrough: air, fire, liquids and replaceable materials below
+      const below = at(0, -1, 0);
+      if (Math.floor(rand() * 16) === 0 && (!below || below.name === 'air' || below.name === 'cave_air' || below.name === 'fire' || below.isLiquid || /^(grass|tall_grass|fern|large_fern|dead_bush|vine|snow|seagrass|tall_seagrass|water|lava|bubble_column|structure_void)$/.test(below.name))) this.fallingDust(x + rand(), y - 0.05, z + rand(), state);
+    }
+  }
+
   randomDisplayTick(x, y, z, state) {
     const b = getBlock(state);
     if (!b) return;
@@ -819,6 +1004,7 @@ export class Particles {
       if (held && this.game.items.name(held.id) === 'barrier') this.barrier(x, y, z);
     }
     const props = getStateProperties(state);
+    this._displayTick113(x, y, z, n, props, state);
     const m = Number(props.power ?? props.level ?? 0);
     if (['torch','wall_torch','redstone_torch','redstone_wall_torch'].includes(n) && props.lit !== 'false') {
       let px=x+.5,py=y+.7,pz=z+.5;
