@@ -76,6 +76,11 @@ class VBuf {
   reset() { this.n = 0; return this; }
 }
 
+// AmbientOcclusionFace: a side neighbour lets its diagonal through when the block in front of it blocks no light,
+// or (1.17+) is not view-blocking
+const AO_OPEN_VIEW_BLOCKING = true;
+const aoOpen = (b) => !b || !b.filterLight || (AO_OPEN_VIEW_BLOCKING && !b.viewBlocking);
+
 // Tangent axes per face direction for AO sampling: [e1, e2]
 const AO_AXES = [
   [[1, 0, 0], [0, 0, 1]], // down
@@ -261,45 +266,98 @@ export class Mesher {
     return !b || !b.opaque;
   }
 
-  // Compute per-corner light+AO for a face whose plane is at block (px,py,pz) looking in dir.
-  // Returns array of 4 corners [(-,-),(+,-),(+,+),(-,+)] each [ao, sky, block] in tangent space.
-  // lightAt with the block state already read
-  _lightOf(state, x, y, z) {
-    const b = getBlock(state);
-    if (b && b.opaque) return null;
-    if (b && b.useNeighborBrightness) return this.lightAt(x, y, z);
-    return this.world.getLight(x, y, z);
+  // LevelRenderer.getLightColor(state, pos): the stored sky/block light, block light raised to the state's own
+  // emission (glowstone, sea lanterns light their neighbours' corners). Packed as sky << 4 | block.
+  _lightColor(state, x, y, z) {
+    const l = this.world.getLight(x, y, z), e = getBlock(state)?.emitLight | 0;
+    return (l & 15) < e ? (l & 0xf0) | e : l;
   }
 
-  faceCorners(px, py, pz, dir, out) {
-    const [e1, e2] = AO_AXES[dir];
-    const w = this.world;
-    const sP = w.getState(px, py, pz), bP = getBlock(sP);
-    const center = this._lightOf(sP, px, py, pz);
-    const cAO = bP ? bP.aoLight : 1;
-    const cSky = center === null ? 0 : center >> 4, cBlk = center === null ? 0 : center & 15;
+  // ModelBlockRenderer.AmbientOcclusionFace.calculate (1.20.6). (px,py,pz) is the sampled layer: the block in front
+  // for faces flush with the block edge, else the block itself. A side neighbour lets its diagonal through when the
+  // block in front of it (side + dir) is not view-blocking or blocks no light. Returns 4 corners
+  // [(-,-),(+,-),(+,+),(-,+)] of [shade, sky, block]; zero lights take the centre's (blend).
+  // Per-build cache of each slice cell's AO inputs (shade, light colour, lets-diagonal-through), filled once per
+  // section instead of re-resolving blocks for every face corner. Worlds without slice bounds read directly.
+  _aoCells(w) {
+    if (!Number.isInteger(w.ox) || !Number.isInteger(w.oy) || !Number.isInteger(w.oz)) return null;
+    const n = w.sliceSize || 20, len = n * n * n;
+    let c = this._aoCache;
+    if (!c || c.len !== len) c = this._aoCache = { len, n, shade: new Float32Array(len), light: new Uint8Array(len), open: new Uint8Array(len) };
+    c.ox = w.ox; c.oy = w.oy; c.oz = w.oz;
+    let i = 0;
+    for (let ly = 0; ly < n; ly++) for (let lz = 0; lz < n; lz++) for (let lx = 0; lx < n; lx++, i++) {
+      const x = w.ox + lx, y = w.oy + ly, z = w.oz + lz, st = w.getState(x, y, z), b = getBlock(st);
+      c.shade[i] = b ? b.aoLight : 1;
+      const l = w.getLight(x, y, z), e = b ? b.emitLight | 0 : 0;
+      c.light[i] = (l & 15) < e ? (l & 0xf0) | e : l;
+      c.open[i] = aoOpen(b) ? 1 : 0;
+    }
+    return c;
+  }
+
+  faceCorners(px, py, pz, dir, out, ownState = 0, x = px, y = py, z = pz, flush = true) {
+    const [e1, e2] = AO_AXES[dir], d = DIR_OFFSETS[dir];
+    const w = this.world, C = this._cells;
+    if (C) return this._faceCornersCached(C, px, py, pz, dir, out, ownState, x, y, z, flush);
+    const shadeOf = (st) => { const b = getBlock(st); return b ? b.aoLight : 1; };
+    const lets = (sx, sy, sz) => aoOpen(getBlock(w.getState(sx + d[0], sy + d[1], sz + d[2])));
+    // centre light: own light, or the block in front when flush or when that block is not solid-rendered
+    const fx = x + d[0], fy = y + d[1], fz = z + d[2], sF = w.getState(fx, fy, fz), bF = getBlock(sF);
+    const center = flush || !(bF && bF.opaque) ? this._lightColor(sF, fx, fy, fz) : this._lightColor(ownState, x, y, z);
+    const cAO = shadeOf(flush ? w.getState(px, py, pz) : ownState);
+    const cSky = center >> 4, cBlk = center & 15;
     for (let k = 0; k < 4; k++) {
       const s1 = k === 0 || k === 3 ? -1 : 1; // along e1
       const s2 = k < 2 ? -1 : 1; // along e2
       const ax = px + e1[0] * s1, ay = py + e1[1] * s1, az = pz + e1[2] * s1;
       const bx = px + e2[0] * s2, by = py + e2[1] * s2, bz = pz + e2[2] * s2;
-      const cx = ax + e2[0] * s2, cy = ay + e2[1] * s2, cz = az + e2[2] * s2;
       const sA = w.getState(ax, ay, az), sB = w.getState(bx, by, bz);
-      const bA = getBlock(sA), bB = getBlock(sB);
-      const aoA = bA ? bA.aoLight : 1;
-      const aoB = bB ? bB.aoLight : 1;
-      const tA = !bA || !bA.opaque;
-      const tB = !bB || !bB.opaque;
-      const lA = this._lightOf(sA, ax, ay, az);
-      const lB = this._lightOf(sB, bx, by, bz);
+      const aoA = shadeOf(sA), aoB = shadeOf(sB);
+      const lA = this._lightColor(sA, ax, ay, az), lB = this._lightColor(sB, bx, by, bz);
       let aoC, lC;
-      if (tA || tB) { const sC = w.getState(cx, cy, cz), bC = getBlock(sC); aoC = bC ? bC.aoLight : 1; lC = this._lightOf(sC, cx, cy, cz); } else { aoC = aoA; lC = lA; }
-      const ao = (aoA + aoB + aoC + cAO) * 0.25;
-      // vanilla getAoBrightness: zero entries replaced by centre
-      const sky = ((lA === null || lA === 0 ? cSky : lA >> 4) + (lB === null || lB === 0 ? cSky : lB >> 4) + (lC === null || lC === 0 ? cSky : lC >> 4) + cSky) / 4;
-      const blk = ((lA === null || lA === 0 ? cBlk : lA & 15) + (lB === null || lB === 0 ? cBlk : lB & 15) + (lC === null || lC === 0 ? cBlk : lC & 15) + cBlk) / 4;
+      if (lets(ax, ay, az) || lets(bx, by, bz)) {
+        const cx = ax + e2[0] * s2, cy = ay + e2[1] * s2, cz = az + e2[2] * s2, sC = w.getState(cx, cy, cz);
+        aoC = shadeOf(sC); lC = this._lightColor(sC, cx, cy, cz);
+      } else { aoC = aoA; lC = lA; }
       const c = out[k];
-      c[0] = ao; c[1] = sky; c[2] = blk;
+      c[0] = (aoA + aoB + aoC + cAO) * 0.25;
+      c[1] = ((lA === 0 ? cSky : lA >> 4) + (lB === 0 ? cSky : lB >> 4) + (lC === 0 ? cSky : lC >> 4) + cSky) / 4;
+      c[2] = ((lA === 0 ? cBlk : lA & 15) + (lB === 0 ? cBlk : lB & 15) + (lC === 0 ? cBlk : lC & 15) + cBlk) / 4;
+    }
+    return out;
+  }
+
+  // faceCorners over the per-build cell cache (same rules), without per-call closures
+  _cellIndex(C, cx, cy, cz) {
+    const lx = cx - C.ox, ly = cy - C.oy, lz = cz - C.oz, n = C.n;
+    return lx < 0 || ly < 0 || lz < 0 || lx >= n || ly >= n || lz >= n ? -1 : (ly * n + lz) * n + lx;
+  }
+  _cellLight(C, i, cx, cy, cz) { return i < 0 ? this.world.getLight(cx, cy, cz) : C.light[i]; }
+  _faceCornersCached(C, px, py, pz, dir, out, ownState, x, y, z, flush) {
+    const A = AO_AXES[dir], e1 = A[0], e2 = A[1], d = DIR_OFFSETS[dir], dx = d[0], dy = d[1], dz = d[2];
+    const fx = x + dx, fy = y + dy, fz = z + dz, iF = this._cellIndex(C, fx, fy, fz), bF = getBlock(this.world.getState(fx, fy, fz));
+    const center = flush || !(bF && bF.opaque) ? this._cellLight(C, iF, fx, fy, fz) : this._lightColor(ownState, x, y, z);
+    let cAO;
+    if (flush) { const iP = this._cellIndex(C, px, py, pz); cAO = iP < 0 ? 1 : C.shade[iP]; } else cAO = getBlock(ownState)?.aoLight ?? 1;
+    const cSky = center >> 4, cBlk = center & 15, shade = C.shade, open = C.open;
+    for (let k = 0; k < 4; k++) {
+      const s1 = k === 0 || k === 3 ? -1 : 1, s2 = k < 2 ? -1 : 1;
+      const ax = px + e1[0] * s1, ay = py + e1[1] * s1, az = pz + e1[2] * s1;
+      const bx = px + e2[0] * s2, by = py + e2[1] * s2, bz = pz + e2[2] * s2;
+      const iA = this._cellIndex(C, ax, ay, az), iB = this._cellIndex(C, bx, by, bz);
+      const aoA = iA < 0 ? 1 : shade[iA], aoB = iB < 0 ? 1 : shade[iB];
+      const lA = this._cellLight(C, iA, ax, ay, az), lB = this._cellLight(C, iB, bx, by, bz);
+      const jA = this._cellIndex(C, ax + dx, ay + dy, az + dz), jB = this._cellIndex(C, bx + dx, by + dy, bz + dz);
+      let aoC, lC;
+      if ((jA < 0 || open[jA]) || (jB < 0 || open[jB])) {
+        const cx = ax + e2[0] * s2, cy = ay + e2[1] * s2, cz = az + e2[2] * s2, iC = this._cellIndex(C, cx, cy, cz);
+        aoC = iC < 0 ? 1 : shade[iC]; lC = this._cellLight(C, iC, cx, cy, cz);
+      } else { aoC = aoA; lC = lA; }
+      const c = out[k];
+      c[0] = (aoA + aoB + aoC + cAO) * 0.25;
+      c[1] = ((lA === 0 ? cSky : lA >> 4) + (lB === 0 ? cSky : lB >> 4) + (lC === 0 ? cSky : lC >> 4) + cSky) / 4;
+      c[2] = ((lA === 0 ? cBlk : lA & 15) + (lB === 0 ? cBlk : lB & 15) + (lC === 0 ? cBlk : lC & 15) + cBlk) / 4;
     }
     return out;
   }
@@ -339,6 +397,7 @@ export class Mesher {
     }
     this.world = world;
     this._flags = faceFlags();
+    this._cells = this.options.smooth ? this._aoCells(world) : null;
     // the buffers stay allocated between builds (result() copies the used part out)
     const bufs = this._bufs || (this._bufs = [new VBuf(), new VBuf(), new VBuf(), new VBuf(), new VBuf()]);
     const solid = bufs[0].reset(), cutout = bufs[1].reset(), trans = bufs[2].reset(), tripwire=bufs[3].reset(), cutoutMipped = bufs[4].reset();
@@ -372,7 +431,7 @@ export class Mesher {
         visible[d] = this.shouldRenderFace(state, w.getState(x + o[0], y + o[1], z + o[2]), d) ? 1 : 0;
       }
       this._cornerValid.fill(0);
-      const ownLight = this.lightAt(x, y, z);
+      const ownLight = this._lightColor(state, x, y, z);
       const tintCache = this._tintCache; tintCache.length = 0; // tint per tint index for this block
       for (const q of model.quads) {
         if (q.cull >= 0 && !visible[q.cull]) continue;
@@ -383,19 +442,23 @@ export class Mesher {
         const tr = ((tint >> 16) & 255) / 255, tg = ((tint >> 8) & 255) / 255, tb = (tint & 255) / 255;
         const shade = q.shade ? FACE_SHADE[q.dir] : 1;
         const p = q.pos, uv = q.uv;
-        const middleV=(Math.min(uv[1],uv[3],uv[5],uv[7])+Math.max(uv[1],uv[3],uv[5],uv[7]))*.5;
-        // Is this quad axis-aligned to its face dir?
-        const axis = q.dir >> 1; // 0:y 1:z 2:x
-        const ci = axis === 0 ? 1 : axis === 1 ? 2 : 0;
-        const planeVal = p[ci];
-        const aligned = Math.abs(p[3 + ci] - planeVal) < 1e-4 && Math.abs(p[6 + ci] - planeVal) < 1e-4 && Math.abs(p[9 + ci] - planeVal) < 1e-4;
+        // Per-quad constants (baked quads are shared and immutable): the V midpoint and whether the quad lies in its
+        // face plane, and if so whether that plane is the block edge
+        if (q._mv === undefined) {
+          q._mv = (Math.min(uv[1], uv[3], uv[5], uv[7]) + Math.max(uv[1], uv[3], uv[5], uv[7])) * .5;
+          const ci = (q.dir >> 1) === 0 ? 1 : (q.dir >> 1) === 1 ? 2 : 0, pv = p[ci];
+          q._plane = pv;
+          q._aligned = Math.abs(p[3 + ci] - pv) < 1e-4 && Math.abs(p[6 + ci] - pv) < 1e-4 && Math.abs(p[9 + ci] - pv) < 1e-4;
+          q._flush = q._aligned && ((q.dir & 1) ? pv > 0.9999 : pv < 0.0001);
+        }
+        const middleV = q._mv, planeVal = q._plane, aligned = q._aligned;
         if (useAO && aligned) {
-          const flush = (q.dir & 1) ? planeVal > 0.9999 : planeVal < 0.0001;
+          const flush = q._flush;
           const o = DIR_OFFSETS[q.dir];
           const px = flush ? x + o[0] : x, py = flush ? y + o[1] : y, pz = flush ? z + o[2] : z;
           const ck = q.dir * 2 + (flush ? 1 : 0);
           const corners = this._corners[ck];
-          if (!this._cornerValid[ck]) { this.faceCorners(px, py, pz, q.dir, corners); this._cornerValid[ck] = 1; }
+          if (!this._cornerValid[ck]) { this.faceCorners(px, py, pz, q.dir, corners, state, x, y, z, flush); this._cornerValid[ck] = 1; }
           const [e1, e2] = AO_AXES[q.dir];
           for (let v = 0; v < 4; v++) {
             const vx = p[v * 3], vy = p[v * 3 + 1], vz = p[v * 3 + 2];
@@ -410,13 +473,12 @@ export class Mesher {
             buf.push10(lx + vx + ox, ly + vy + oy, lz + vz + oz, uv[v * 2], uv[v * 2 + 1], tr * f, tg * f, tb * f, sky, blk, state | (uv[v*2+1]<middleV?32768:0));
           }
         } else {
-          let l = ownLight;
-          if (q.cull >= 0) {
-            const o = DIR_OFFSETS[q.cull];
-            const nl = this.lightAt(x + o[0], y + o[1], z + o[2]);
-            if (nl !== null) l = nl;
-          }
-          if (l === null) l = w.getLight(x, y, z);
+          // ModelBlockRenderer.renderModelFlat: culled quads take the light in front of their cull face; the others the
+          // light in front when flush with the block edge, else the block's own; block light at least the state's emission
+          let l;
+          const ld = q.cull >= 0 ? q.cull : q._flush ? q.dir : -1;
+          if (ld >= 0) { const o = DIR_OFFSETS[ld]; l = this._lightColor(state, x + o[0], y + o[1], z + o[2]); }
+          else l = ownLight;
           const sky = l >> 4, blk = l & 15;
           for (let v = 0; v < 4; v++) {
             buf.push10(lx + p[v * 3] + ox, ly + p[v * 3 + 1] + oy, lz + p[v * 3 + 2] + oz, uv[v * 2], uv[v * 2 + 1], tr * shade, tg * shade, tb * shade, sky, blk, state | (uv[v*2+1]<middleV?32768:0));
