@@ -80,6 +80,15 @@ export class Atlas {
         this.animations.push({ entry, full: it.img, frames, interpolate: !!a.interpolate, frame: 0, ticks: 0, manual: MANUAL.has(it.name), name: it.name });
       }
     }
+    // MipmapGenerator works per sprite: mark the 16-pixel cells of sprites that have a fully transparent pixel
+    const cells = size >> 4, clear = new Uint8Array(cells * cells);
+    for (const it of items) {
+      let any = false;
+      for (let yy = 0; yy < it.h && !any; yy++) for (let xx = 0; xx < it.w; xx++) if (it.img.data[(yy * it.img.width + xx) * 4 + 3] === 0) { any = true; break; }
+      if (!any) continue;
+      for (let cy = it.y >> 4; cy <= (it.y + it.h - 1) >> 4; cy++) for (let cx = it.x >> 4; cx <= (it.x + it.w - 1) >> 4; cx++) clear[cy * cells + cx] = 1;
+    }
+    data.mipTransparent = (x, y) => clear[(y >> 4) * cells + (x >> 4)] === 1;
     this.dirty = null;
   }
 

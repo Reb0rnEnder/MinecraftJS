@@ -294,8 +294,8 @@ export class Mesher {
     this.world = world;
     this._flags = faceFlags();
     // the buffers stay allocated between builds (result() copies the used part out)
-    const bufs = this._bufs || (this._bufs = [new VBuf(), new VBuf(), new VBuf()]);
-    const solid = bufs[0].reset(), cutout = bufs[1].reset(), trans = bufs[2].reset();
+    const bufs = this._bufs || (this._bufs = [new VBuf(), new VBuf(), new VBuf(), new VBuf()]);
+    const solid = bufs[0].reset(), cutout = bufs[1].reset(), trans = bufs[2].reset(), cutoutMipped = bufs[3].reset();
     const w = world;
     const bx0 = cx * 16, by0 = sy * 16, bz0 = cz * 16;
     const blocksArr = w.getSectionBlocks();
@@ -329,7 +329,7 @@ export class Mesher {
       for (const q of model.quads) {
         if (q.cull >= 0 && !visible[q.cull]) continue;
         let buf;
-        if (b.translucent) buf = trans; else if (q.alpha && !fastLeaves) buf = cutout; else buf = solid;
+        if (b.translucent) buf = trans; else if (q.alpha && !fastLeaves) buf = b.renderLayer==='cutout_mipped'||b.renderLayer==='cutoutMipped'||this.isLeaves(b) ? cutoutMipped : cutout; else buf = solid; // RenderTypeLookup
         let tint = q.tint < 0 ? 0xffffff : tintCache[q.tint];
         if (tint === undefined) tint = tintCache[q.tint] = this.tintFor(state, q.tint, x, y, z);
         const tr = ((tint >> 16) & 255) / 255, tg = ((tint >> 8) & 255) / 255, tb = (tint & 255) / 255;
@@ -376,7 +376,7 @@ export class Mesher {
         }
       }
     }
-    return { solid: solid.result(), cutout: cutout.result(), translucent: trans.result(), vis: computeVisibility(blocksArr, this.options.fancy), lod: !!this.options.lod };
+    return { solid: solid.result(), cutoutMipped: cutoutMipped.result(), cutout: cutout.result(), translucent: trans.result(), vis: computeVisibility(blocksArr, this.options.fancy), lod: !!this.options.lod };
   }
 
   // ---- Fluids (port of BlockFluidRenderer) ----
