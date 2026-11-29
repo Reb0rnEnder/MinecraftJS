@@ -54,8 +54,9 @@ export class TitleScreen extends Screen {
     lang.render = (gui, mx, my) => gui.blit('gui/widgets.png', lang.x, lang.y, 0, lang.hovered(mx, my) ? 126 : 106, 20, 20);
     this.buttons.push(lang);
     // Account manager (top right): current account's face and name
-    // Both corner buttons share one width that fits "Network Settings" beside its ping icon
-    const cornerW = Math.max(100, this.gui.textWidth(tr('minecraftjs.network.title')) + 30);
+    // Both corner buttons share one width: "Network Settings" after its 20-pixel icon column plus the vanilla 2-pixel
+    // button text margin (AbstractWidget.renderScrollingString)
+    const cornerW = Math.max(100, 20 + this.gui.textWidth(tr('minecraftjs.network.title')) + 2);
     const buttonText = (on) => (on ? VANILLA_UI.buttonText.hover : VANILLA_UI.buttonText.normal);
     const acct = new Button(20, this.width - cornerW - 4, 4, cornerW, 20, '', () => g.screens.open(new AccountsScreen(g, this)));
     acct.render = (gui, mx, my) => {
@@ -74,7 +75,7 @@ export class TitleScreen extends Screen {
       const r = p ? ensureTested(p) : { error: 'none' };
       const hov = prox.hovered(mx, my), lit = hov || prox.focused;
       gui.button(prox.x, prox.y, prox.w, prox.h, '', lit);
-      gui.textCentered(tr('minecraftjs.network.title'), prox.x + 14 + (prox.w - 14) / 2 - 2, prox.y + 6, buttonText(lit), true);
+      gui.text(tr('minecraftjs.network.title'), prox.x + 20, prox.y + 6, buttonText(lit), true);
       let k = 0, l, hover;
       if (r.pending) {
         k = 1;
