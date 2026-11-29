@@ -40,6 +40,66 @@ export function J(name, names) {
 
 const BIPED = ['head', 'headwear', 'body', 'rightArm', 'leftArm', 'rightLeg', 'leftLeg'];
 const QUADRUPED = ['head', 'body', 'leg1', 'leg2', 'leg3', 'leg4'];
+const D2R = PI / 180;
+const finite = (value, fallback = 0) => Number.isFinite(value) ? value : fallback;
+const clamp = (value, lo = 0, hi = 1) => Math.max(lo, Math.min(hi, finite(value)));
+
+function animationArgs(args = {}) {
+  const a = { ...args };
+  for (const key of ['ls', 'lsa', 'age', 'yaw', 'pitch', 'partial']) a[key] = finite(a[key]);
+  a.swing = Number.isFinite(a.swing) && a.swing >= 0 ? clamp(a.swing) : -9999;
+  a.inWater = a.inWater ?? true;
+  a.onGround = a.onGround ?? true;
+  return a;
+}
+
+// New adapters retain the jar hierarchy, including parts reachable only through children. A root is
+// never also a child (building it twice overwrites Part.obj and leaves a stale, unanimated mesh behind).
+// Reset the constructor pose each tick: switching swimming/standing/attacking must not leave stale angles.
+// animate's optional showParts is a {partName: boolean} override, or a whitelist of names; arrays of
+// parts (saddleParts/reins) can be addressed by their group name. A whitelist preserves ancestors.
+function jarAdapter(name, names, pose, options = {}) {
+  const p = J(name, names);
+  if (JAR[name].fields.length !== names.length) {
+    throw new Error(`${name}: unexpected jar field layout; rebuild the 1.13.2 assets`);
+  }
+  const all = new Set(), children = new Set();
+  const visit = (part) => {
+    if (!(part instanceof Part)) throw new Error(`${name}: unexpected jar field layout`);
+    if (all.has(part)) return;
+    all.add(part);
+    for (const child of part.children) { children.add(child); visit(child); }
+  };
+  Object.values(p).flat().forEach(visit);
+  const roots = [...all].filter((part) => !children.has(part));
+  const keys = ['px', 'py', 'pz', 'rx', 'ry', 'rz', 'visible'];
+  const rest = [...all].map((part) => [part, keys.map((key) => part[key])]);
+  const m = {
+    parts: p, roots, jarModel: name, modelScale: 1, materialOptions: { cull: false }, ...options,
+    animate(model, args) {
+      for (const [part, values] of rest) keys.forEach((key, i) => { part[key] = values[i]; });
+      const a = animationArgs(args);
+      pose(model, a);
+      const show = a.showParts;
+      if (Array.isArray(show)) {
+        const selected = new Set(show.flatMap((key) => model.parts[key] || []));
+        const reveal = (part, inherited) => {
+          const chosen = inherited || selected.has(part);
+          const descendants = part.children.map((child) => reveal(child, chosen));
+          part.visible = selected.has(part) || (inherited && part.visible) || descendants.some(Boolean);
+          return part.visible;
+        };
+        model.roots.forEach((part) => reveal(part, false));
+      } else if (show && typeof show === 'object') {
+        for (const [key, visible] of Object.entries(show)) {
+          for (const part of [].concat(model.parts[key] || [])) part.visible = !!visible;
+        }
+      }
+    },
+  };
+  m.animate(m);
+  return m;
+}
 
 // ---------------------------------------------------------------- Biped family
 
@@ -732,3 +792,134 @@ export function dragonParts() {
 
 // Block entity and small entity models, by jar model name and field names
 export function blockModel(name, names) { return J(name, names); }
+
+// 1.11 / 1.12 mobs and projectiles (ModelPolarBear, ModelLlama, ModelParrot, ModelVex, ModelIllager, ModelLlamaSpit,
+// ModelShulkerBullet, ModelEvokerFangs), shared with the 1.13.2 port
+// rearing: interpolated EntityPolarBear standing animation, 0..1.
+export function polarBear() {
+  return jarAdapter('polarBear', QUADRUPED, (m, a) => {
+    animateQuadruped(m, a);
+    const p = m.parts, stand = clamp(a.rearing) ** 2, down = 1 - stand;
+    p.body.rx = PI / 2 - stand * PI * 0.35; p.body.py = 9 * down + 11 * stand;
+    p.leg3.py = p.leg4.py = 14 * down - 6 * stand;
+    p.leg3.pz = p.leg4.pz = -8 * down - 4 * stand;
+    p.leg3.rx -= stand * PI * 0.45; p.leg4.rx -= stand * PI * 0.45;
+    p.head.py = 10 * down - 12 * stand; p.head.pz = -16 * down - 3 * stand;
+    p.head.rx += stand * PI * 0.15;
+  }, { texture: 'entity/bear/polarbear.png', modelScale: 1.2, quadruped: true, childY: 8, childZ: 6 });
+}
+
+// decor=true is the jar's inflated LayerLlamaDecor model. Bind the chosen dye texture separately.
+export function llama(decor = false) {
+  return jarAdapter(decor ? 'llamaDecor' : 'llama', [...QUADRUPED, 'rightChest', 'leftChest'], (m, a) => {
+    animateQuadruped(m, a);
+    m.parts.rightChest.visible = m.parts.leftChest.visible = !!a.chested && !a.child;
+  }, { texture: decor ? 'entity/llama/decor/decor_white.png' : 'entity/llama/llama_creamy.png', quadruped: true, childY: 8, childZ: 6 });
+}
+
+// age is ticks, flap is the renderer's interpolated wing amplitude (not ageInTicks). If omitted,
+// flying derives a bounded flap from age. sitting and dancing take precedence over onGround.
+export function parrot(variant = 0) {
+  const colors = ['red_blue', 'blue', 'green', 'yellow_blue', 'grey'];
+  return jarAdapter('parrot', ['body', 'tail', 'leftWing', 'rightWing', 'head', 'face', 'upperBeak', 'lowerBeak', 'crest', 'leftLeg', 'rightLeg'], (m, a) => {
+    const p = m.parts, flying = a.flying ?? !a.onGround;
+    const flap = finite(a.flap, flying ? (sin(a.age * 1.5) + 1) * 0.8 : 0);
+    p.crest.rx = -0.2214; p.body.rx = 0.4937;
+    p.leftWing.rx = p.rightWing.rx = -0.6981;
+    p.leftWing.ry = p.rightWing.ry = -PI;
+    p.leftLeg.rx = p.rightLeg.rx = -0.0299;
+    p.head.rx = a.pitch * D2R; p.head.ry = a.yaw * D2R;
+    if (a.dancing) {
+      const x = cos(a.age), y = sin(a.age);
+      p.head.px = p.body.px = p.tail.px = x;
+      p.head.py += y; p.body.py += y; p.tail.py += y;
+      p.head.rx = p.head.ry = 0; p.head.rz = y * 0.4;
+      p.leftWing.px += x; p.rightWing.px += x;
+      p.leftWing.py += y; p.rightWing.py += y;
+      p.leftWing.rz = -0.0873 - flap; p.rightWing.rz = 0.0873 + flap;
+      p.leftLeg.rz = -PI / 9; p.rightLeg.rz = PI / 9;
+    } else if (a.sitting) {
+      for (const part of [p.head, p.body, p.tail, p.leftWing, p.rightWing, p.leftLeg, p.rightLeg]) part.py += 1.9;
+      p.tail.rx = 1.5388988; p.leftWing.rz = -0.0873; p.rightWing.rz = 0.0873;
+      p.leftLeg.rx += PI / 2; p.rightLeg.rx += PI / 2;
+    } else {
+      const bob = flap * 0.3;
+      for (const part of [p.head, p.body, p.tail, p.leftWing, p.rightWing, p.leftLeg, p.rightLeg]) part.py += bob;
+      p.tail.rx = 1.015 + cos(a.ls * 0.6662) * 0.3 * a.lsa;
+      p.leftWing.rz = -0.0873 - flap; p.rightWing.rz = 0.0873 + flap;
+      if (flying) { p.leftLeg.rx += 0.6981317; p.rightLeg.rx += 0.6981317; }
+      else {
+        p.leftLeg.rx += cos(a.ls * 0.6662) * 1.4 * a.lsa;
+        p.rightLeg.rx += cos(a.ls * 0.6662 + PI) * 1.4 * a.lsa;
+      }
+    }
+  }, { texture: 'entity/parrot/parrot_' + (colors[variant] || colors[0]) + '.png' });
+}
+
+export function vex() {
+  return jarAdapter('vex', [...BIPED, 'leftWing', 'rightWing'], (m, a) => {
+    animateBiped(m, a);
+    const p = m.parts;
+    if (a.charging) p[a.leftHanded ? 'leftArm' : 'rightArm'].rx = PI * 1.2;
+    p.rightLeg.rx += PI / 5;
+    p.leftWing.py = p.rightWing.py = 1; p.leftWing.pz = p.rightWing.pz = 2;
+    p.rightWing.ry = 0.47123894 + cos(a.age * 0.8) * PI * 0.05;
+    p.leftWing.ry = -p.rightWing.ry;
+    p.leftWing.rx = p.rightWing.rx = 0.47123894;
+    p.leftWing.rz = -0.47123894; p.rightWing.rz = 0.47123894;
+  }, { texture: 'entity/illager/vex.png', modelScale: 0.4 });
+}
+
+// pose: crossed (default), attacking, spellcasting, bow. Illusioners show the constructor-hidden hat.
+export function illager(kind = 'evoker') {
+  if (!['evoker', 'vindicator', 'illusioner'].includes(kind)) kind = 'evoker';
+  return jarAdapter('illager', ['head', 'hat', 'body', 'arms', 'rightLeg', 'leftLeg', 'nose', 'rightArm', 'leftArm'], (m, a) => {
+    const p = m.parts;
+    const pose = a.pose || (a.spellcasting ? 'spellcasting' : a.attacking ? 'attacking' : a.aimedBow ? 'bow' : 'crossed');
+    p.head.ry = a.yaw * D2R; p.head.rx = a.pitch * D2R;
+    p.hat.visible = a.showHat ?? kind === 'illusioner';
+    p.arms.py = 3; p.arms.pz = -1; p.arms.rx = -0.75;
+    p.arms.visible = pose === 'crossed'; p.rightArm.visible = p.leftArm.visible = pose !== 'crossed';
+    p.rightLeg.rx = cos(a.ls * 0.6662) * 0.7 * a.lsa;
+    p.leftLeg.rx = cos(a.ls * 0.6662 + PI) * 0.7 * a.lsa;
+    if (pose === 'attacking') {
+      const sw = Math.max(0, a.swing), f = sin(sw * PI), g = sin((1 - (1 - sw) ** 2) * PI);
+      const main = a.leftHanded ? p.leftArm : p.rightArm, off = a.leftHanded ? p.rightArm : p.leftArm;
+      p.rightArm.ry = PI / 20; p.leftArm.ry = -PI / 20;
+      main.rx = -1.8849558 + cos(a.age * 0.09) * 0.15 + f * 2.2 - g * 0.4;
+      off.rx = cos(a.age * 0.19) * 0.5 + f * 1.2 - g * 0.4;
+      p.rightArm.rz = cos(a.age * 0.09) * 0.05 + 0.05; p.leftArm.rz = -p.rightArm.rz;
+      p.rightArm.rx += sin(a.age * 0.067) * 0.05; p.leftArm.rx -= sin(a.age * 0.067) * 0.05;
+    } else if (pose === 'spellcasting') {
+      p.rightArm.rx = p.leftArm.rx = cos(a.age * 0.6662) * 0.25;
+      p.rightArm.rz = PI * 0.75; p.leftArm.rz = -PI * 0.75;
+    } else if (pose === 'bow') {
+      p.rightArm.ry = -0.1 + p.head.ry; p.rightArm.rx = -PI / 2 + p.head.rx;
+      p.leftArm.rx = -0.9424779 + p.head.rx; p.leftArm.ry = p.head.ry - 0.4; p.leftArm.rz = PI / 2;
+    }
+  }, { texture: 'entity/illager/' + (kind === 'illusioner' ? 'illusionist' : kind) + '.png', modelScale: 0.9375 });
+}
+
+export function llamaSpit() {
+  return jarAdapter('llamaSpit', ['body'], () => {}, { texture: 'entity/llama/spit.png' });
+}
+
+export function shulkerBullet() {
+  return jarAdapter('shulkerBullet', ['body'], (m, a) => {
+    m.parts.body.ry = a.yaw * D2R; m.parts.body.rx = a.pitch * D2R;
+  }, { texture: 'entity/shulker/spark.png', modelScale: 0.5 });
+}
+
+// progress: EntityEvokerFangs animation progress 0..1. The caller controls warmup/lifetime
+// visibility. At our usual 1/16 pixel unit the jar's scale(2)*unit(1/32) is modelScale=1;
+// its -0.626 translation becomes -1.252. Read modelScale again after animate for the final shrink.
+export function evokerFangs() {
+  return jarAdapter('evokerFangs', ['base', 'upperJaw', 'lowerJaw'], (m, a) => {
+    const p = m.parts, t = clamp(a.progress), open = 1 - Math.min(1, t * 2) ** 3;
+    p.upperJaw.rz = PI - open * 0.35 * PI; p.lowerJaw.rz = PI + open * 0.35 * PI;
+    p.lowerJaw.ry = PI;
+    p.base.py = p.upperJaw.py = p.lowerJaw.py = 24 - (t + sin(t * 2.7)) * 0.6 * 12;
+    m.modelScale = t > 0.9 ? (1 - t) * 10 : 1;
+  }, { texture: 'entity/illager/fangs.png', modelTranslateY: -1.252 });
+}
+

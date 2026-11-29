@@ -66,11 +66,15 @@ const MOB_FAMILY = {
   4: [68, { elder: true }], 5: [51, { wither: true }], 6: [51, { stray: true }], 23: [54, { husk: true }],
   27: [54, { villagerZombie: true }], 28: [100, { horseType: 4 }], 29: [100, { horseType: 3 }],
   31: [100, { horseType: 1 }], 32: [100, { horseType: 2 }], 100: [100, { horseType: 0 }],
+  // 1.11 / 1.12 mobs keep their own renderers (named like the 1.13 port)
+  34: ['evoker', {}], 35: ['vex', {}], 36: ['vindicator', {}], 37: ['illusioner', {}],
+  102: ['polar_bear', {}], 103: ['llama', {}], 105: ['parrot', {}],
 };
 const OBJECT_SIZES = {
   1: [1.375, 0.5625], 2: [0.25, 0.25], // EntityBoat 1.9+ 10: [0.98, 0.7], 50: [0.98, 0.98], 51: [2, 2], 60: [0.5, 0.5], 61: [0.25, 0.25], 62: [0.25, 0.25],
   63: [1, 1], 64: [0.3125, 0.3125], 65: [0.25, 0.25], 66: [0.3125, 0.3125], 70: [0.98, 0.98], 71: [0.5, 0.5], 72: [0.25, 0.25],
   73: [0.25, 0.25], 75: [0.25, 0.25], 76: [0.25, 0.25], 77: [0.375, 0.5], 78: [0.5, 1.975], 90: [0.25, 0.25],
+  67: [0.3125, 0.3125], 68: [0.25, 0.25], 79: [0.5, 0.8], 91: [0.5, 0.5], 93: [1, 1],
 };
 
 const wrap = (a) => { a %= 360; if (a >= 180) a -= 360; if (a < -180) a += 360; return a; };
@@ -411,6 +415,10 @@ export class EntityManager {
         case 61: if (m[12] !== undefined) e.blazeOnFire = !!(m[12] & 1); break;
         case 64: if (m[15] !== undefined) e.invulTime = m[15]; break;
         case 66: if (m[12] !== undefined) e.witchAggressive = !!m[12]; break;
+        // AbstractIllager flags (1 = aggressive), SpellcasterIllager spell id; EntityVex flags (1 = charging)
+        case 34: case 37: if (m[13] !== undefined) e.spell = m[13]; // falls through
+        case 36: if (m[12] !== undefined) e.armsRaised = !!(m[12] & 1); break;
+        case 35: if (m[12] !== undefined) e.charging = !!(m[12] & 1); break;
         default:
           // EntityAgeable (animals, villagers): 12 = baby
           if (m[12] !== undefined && typeof m[12] === 'boolean') e.child = m[12];
@@ -427,6 +435,18 @@ export class EntityManager {
           break;
         case 98: if (m[13] !== undefined) { e.sitting = !!(m[13] & 1); e.tamed = !!(m[13] & 4); } if (m[15] !== undefined) e.catType = m[15]; break;
         case 101: if (m[13] !== undefined) e.rabbitType = m[13]; break;
+        case 102: if (m[13] !== undefined) e.standing = !!m[13]; break; // EntityPolarBear IS_STANDING
+        case 105: // EntityTameable flags, EntityParrot VARIANT
+          if (m[13] !== undefined) { e.sitting = !!(m[13] & 1); e.tamed = !!(m[13] & 4); }
+          if (m[15] !== undefined) e.parrotVariant = m[15];
+          break;
+        case 103: // AbstractHorse flags, AbstractChestHorse chest, EntityLlama strength / carpet / variant
+          if (m[13] !== undefined) { const f = m[13]; e.horseFlags = (f & 2) | (f & 4) | (e.horseChest ? 8 : 0) | (f & 16 ? 32 : 0) | (f & 32 ? 64 : 0) | (f & 64 ? 128 : 0); }
+          if (m[15] !== undefined) { e.horseChest = !!m[15]; e.horseFlags = ((e.horseFlags || 0) & ~8) | (e.horseChest ? 8 : 0); }
+          if (m[16] !== undefined) e.llamaStrength = m[16];
+          if (m[17] !== undefined) e.llamaCarpet = m[17];
+          if (m[18] !== undefined) e.llamaVariant = m[18];
+          break;
         case 120: if (m[13] !== undefined) e.profession = m[13]; break;
         case 100: case 28: case 29: case 31: case 32:
           // AbstractHorse flags: 2 tame, 4 saddled, 8 bred, 16 eating, 32 rearing, 64 mouth open
@@ -513,6 +533,12 @@ export class EntityManager {
     const g = this.game;
     if (!e) return;
     if (e.type === 95 && e.kind === 'mob' && wolfShakeEvent(e, p.entityStatus)) return;
+    // EntityEvokerFangs.handleStatusUpdate(4): the bite starts, with its sound unless silent
+    if (e.entityName === 'evoker_fangs' && p.entityStatus === 4) {
+      e.fangsActive = true; e.fangsLife = 22; e.fangsProgress = e.prevFangsProgress = 0;
+      if (!e.silent) g.sound?.play?.('entity.evocation_fangs.attack', e.x, e.y, e.z, 1, Math.random() * 0.2 + 0.85, { category: 'hostile' });
+      return;
+    }
     switch (p.entityStatus) {
       case 19: if(isSquid(e)){if(!e.squid)initSquid(e);e.squid.phase=0;}break;
       case 2: e.hurtTime = 10; g.sound.playEntityHurt(e); break;
@@ -864,6 +890,10 @@ export class EntityManager {
       tickEntityEffects(e, this);
       if (e.kind === 'mob' && e.type === 63) this._dragonUpdate(e);
       if (e.kind === 'tnt') e.fuse = Math.max(0, (e.fuse || 80) - 1);
+      if (e.entityName === 'evoker_fangs' && e.fangsActive) {
+        // EntityEvokerFangs.onUpdate (client): a 22-tick life, the bite animation lasts 20
+        e.prevFangsProgress = e.fangsProgress; e.fangsLife--; e.fangsProgress = Math.min(1, (22 - e.fangsLife) / 20);
+      }
       if (e.kind === 'boat') this._boatTick(e);
       if (e.kind === 'minecart') { // EntityMinecart.onUpdate: both count down on the client too
         if (e.rollingAmplitude > 0) e.rollingAmplitude--;

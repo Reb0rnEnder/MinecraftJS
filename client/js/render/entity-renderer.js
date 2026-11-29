@@ -58,7 +58,14 @@ const PAINTINGS = {
   BurningSkull: [64, 64, 128, 192], Skeleton: [64, 48, 192, 64], DonkeyKong: [64, 48, 192, 112],
 };
 const STATE_OPAQUE = { blend: 'none' };
-const CULLABLE = new Set(['player', 'mob', 'armorstand', 'item', 'xp', 'arrow', 'projectile', 'falling', 'tnt', 'boat', 'minecart', 'crystal']);
+const CULLABLE = new Set(['player', 'mob', 'armorstand', 'item', 'xp', 'arrow', 'projectile', 'falling', 'tnt', 'boat', 'minecart', 'crystal', 'jar_projectile', 'dragon_fireball']);
+// 1.9+ objects that 1.12 spawns as projectiles but draws with their own renderer (RenderSpectralArrow, RenderShulkerBullet,
+// RenderLlamaSpit, RenderEvokerFangs, RenderDragonFireball)
+const PROJECTILE_VISUALS = { spectral_arrow: 'arrow', shulker_bullet: 'jar_projectile', llama_spit: 'jar_projectile', evoker_fangs: 'jar_projectile', dragon_fireball: 'dragon_fireball' };
+const PARROT_TEX = ['red_blue', 'blue', 'green', 'yellow_blue', 'grey'];
+const LLAMA_TEX = ['creamy', 'white', 'brown', 'gray'];
+const yawAngle = (e, partial) => e.prevYaw + (e.yaw - e.prevYaw) * partial;
+const pitchAngle = (e, partial) => e.prevPitch + (e.pitch - e.prevPitch) * partial;
 const STATE_ALPHA = { blend: 'alpha', depthWrite: false };
 const GLINT_PARAMS = new EntityParams().setTint(0.5 * 0.75, 0.25 * 0.75, 0.8 * 0.75, 1).setFullBright(true).setNoLighting(true).setAlphaTest(0);
 
@@ -320,6 +327,13 @@ export class EntityRenderer {
       }
       case 101: return 'entity/rabbit/' + (e.rabbitType === 99 ? 'caerbannog' : (RABBIT_TEX[e.rabbitType || 0] || 'brown')) + '.png';
       case 120: return 'entity/villager/' + (VILLAGER_TEX[e.profession] || 'villager') + '.png';
+      // 1.11 / 1.12 mobs (RenderPolarBear, RenderLlama, RenderParrot, RenderVex, RenderEvoker/Vindicator/Illusioner)
+      case 'polar_bear': return 'entity/bear/polarbear.png';
+      case 'llama': return 'entity/llama/llama_' + (LLAMA_TEX[e.llamaVariant] || LLAMA_TEX[0]) + '.png';
+      case 'parrot': return 'entity/parrot/parrot_' + (PARROT_TEX[e.parrotVariant] || PARROT_TEX[0]) + '.png';
+      case 'vex': return 'entity/illager/vex' + (e.charging ? '_charging' : '') + '.png';
+      case 'evoker': case 'vindicator': return 'entity/illager/' + e.type + '.png';
+      case 'illusioner': return 'entity/illager/illusionist.png';
       default: return 'entity/steve.png';
     }
   }
@@ -360,6 +374,11 @@ export class EntityRenderer {
       case 100: return M.horse();
       case 101: return M.rabbit();
       case 120: return M.villager(64, 64, false);
+      case 'polar_bear': return M.polarBear();
+      case 'llama': return M.llama();
+      case 'parrot': return M.parrot(e.parrotVariant);
+      case 'vex': return M.vex();
+      case 'evoker': case 'vindicator': case 'illusioner': return M.illager(e.type);
       default: return M.biped();
     }
   }
@@ -421,7 +440,7 @@ export class EntityRenderer {
     const tex = e.kind === 'player' ? this.skinTex(this.skinFor(e)) : (texPath || 'entity/steve.png');
     v.texPath = texPath;
     const model = this._modelFor(e);
-    const mat = this._mat(v, tex, { alphaTest: 0.1, cull: !(e.kind === 'player' || e.type === 68) });
+    const mat = this._mat(v, tex, { alphaTest: 0.1, cull: !(e.kind === 'player' || e.type === 68), ...model.materialOptions });
     v.mainMat = mat;
     v.model = model;
     // Entity space: rotate Y (180 - bodyYaw), scale(-1,-1,1), translate(0,-1.5078125,0), parts in 1/16 units
@@ -451,6 +470,8 @@ export class EntityRenderer {
       if (e.type === 58) addLayer(M.enderman(), 'entity/enderman/enderman_eyes.png', { fullBright: true, transparent: true, additive: true, depthWrite: false, eyes: true });
       if (e.type === 55) v.slimeOuter = addLayer(M.slime(true), 'entity/slime/slime.png', { transparent: true, depthWrite: true });
       if (e.type === 90) v.saddle = addLayer(M.pig(), 'entity/pig/pig_saddle.png');
+      // LayerLlamaDecor: ModelLlama(0.5F) with the carpet's decor_<dye> texture
+      if (e.type === 'llama') v.llamaDecor = addLayer(M.llama(true), 'entity/llama/decor/decor_white.png', { cull: false });
       if (e.type === 50) v.charge = addLayer(M.creeper(), () => this.game.assets.texture('entity/creeper/creeper_armor.png', { wrap: 'repeat' }), { transparent: true, additive: true, fullBright: true, depthWrite: false, charge: true });
       if (e.type === 100) {
         const markings = ['', 'white', 'whitefield', 'whitedots', 'blackdots'][((e.horseVariant || 0) >> 8) & 0xff];
@@ -706,7 +727,7 @@ export class EntityRenderer {
       vv.atlasMat = this._mat(vv, this.atlasTex, { alphaTest: 0.1, transparent: true });
       return vv;
     };
-    switch (e.kind) {
+    switch (e.kind === 'projectile' && PROJECTILE_VISUALS[e.entityName] || e.kind) {
       case 'player': case 'mob': case 'armorstand': v = e.kind === 'mob' && e.type === 63 ? this._buildDragon(e) : this._buildLiving(e); break;
       case 'item': {
         v = atlasOnly('item');
@@ -731,10 +752,27 @@ export class EntityRenderer {
       }
       case 'arrow': {
         v = { root: new Node(), kind: 'arrow', materials: [] };
-        const mat = this._mat(v, 'entity/arrow.png', { alphaTest: 0.1 });
+        const mat = this._mat(v, e.entityName === 'spectral_arrow' ? 'entity/projectiles/spectral_arrow.png' : 'entity/arrow.png', { alphaTest: 0.1 });
         v.inner = new Node();
         v.inner.addDrawable(this._cachedMesh('arrow', arrowMesh), mat);
         v.root.add(v.inner);
+        break;
+      }
+      case 'jar_projectile': {
+        const model = { llama_spit: M.llamaSpit, shulker_bullet: M.shulkerBullet, evoker_fangs: M.evokerFangs }[e.entityName]();
+        v = { root: new Node(), kind: 'jar_projectile', materials: [], model };
+        const mat = this._mat(v, model.texture, { alphaTest: 0.1, ...model.materialOptions, fullBright: e.entityName === 'shulker_bullet' });
+        v.inner = new Node();
+        v.inner.add(this._makeModelObject(model, mat));
+        v.root.add(v.inner);
+        break;
+      }
+      case 'dragon_fireball': {
+        v = { root: new Node(), kind: 'dragon_fireball', materials: [] };
+        const sp = new Node(); sp.billboard = true;
+        sp.addDrawable(this._cachedMesh('dragon_fireball', () => spriteMesh(this.device, 0, 0, 1, 1, 2, 2)),
+          material('color', 'entity/enderdragon/dragon_fireball.png', colorParams(1, 1, 1, 1, 0.1, 1), { blend: 'none' }));
+        v.root.add(sp);
         break;
       }
       case 'projectile': {
@@ -959,6 +997,7 @@ export class EntityRenderer {
           case 'item': this._renderItem(e, v, p, partial); break;
           case 'xp': this._renderXp(e, v, partial); break;
           case 'arrow': this._renderArrow(e, v, partial); break;
+          case 'jar_projectile': this._renderJarProjectile(e, v, partial); break;
           case 'falling': if (v.inner) { v.inner.position.set(0, 0.5, 0);v.inner.visible=g.world.getState(Math.floor(e.x),Math.floor(e.y),Math.floor(e.z))!==e.blockState; } break;
           case 'tnt': this._renderTnt(e, v, partial); break;
           case 'boat': case 'minecart': this._renderVehicle(e, v, p, partial); break;
@@ -1098,8 +1137,8 @@ export class EntityRenderer {
     v.root.position.y += yOffset;
     v.scaleGroup.rotation.set(0, 0, -deathRot * D2R * (e.kind === 'mob' && (e.type === 52 || e.type === 59) ? 2 : 1));
     // Pre-render scaling
-    let sx = 1, sy = 1, sz = 1;
     const model = v.model;
+    let sx = model.modelScale || 1, sy = sx, sz = sx;
     v.flash = 0;
     if (e.kind === 'mob') {
       switch (e.type) {
@@ -1166,7 +1205,12 @@ export class EntityRenderer {
       witchDrinking: e.kind === 'mob' && e.type === 66 && e.usingItem,
       squish: 0, tentacleAngle:isSquid(e)?squidTentacle(e,partial):undefined,
       peek: e.type === 69 ? (e.prevPeek || 0) + ((e.peek || 0) - (e.prevPeek || 0)) * partial : 0,
+      rearing: e.type === 'polar_bear' ? (e.standing ? 1 : 0) : (e.horseFlags & 64 ? 1 : 0),
+      chested: !!e.horseChest, child: !!e.child,
+      charging: !!e.charging, attacking: !!e.armsRaised, spellcasting: !!e.spell,
+      aimedBow: e.type === 'illusioner' && !!e.armsRaised, leftHanded: !!e.leftHanded,
     };
+    if (e.type === 'illusioner' && !e.spell && e.armsRaised) args.pose = 'bow';
     if (e.kind === 'armorstand') {
       const m = e.metadata;
       const r = (i) => (m[i] ? [m[i].pitch, m[i].yaw, m[i].roll] : null);
@@ -1227,6 +1271,10 @@ export class EntityRenderer {
     if (v.wool) v.wool.obj.visible = !e.sheared && !e.invisible;
     if (v.wool) { const c = FLEECE[e.fleece || 0]; v.wool.mat.params.setTint(c[0], c[1], c[2], 1); }
     if (v.saddle) v.saddle.obj.visible = !!e.saddled;
+    if (v.llamaDecor) {
+      v.llamaDecor.obj.visible = !e.invisible && e.llamaCarpet >= 0 && e.llamaCarpet < DYE_NAMES.length;
+      v.llamaDecor.mat.tex = 'entity/llama/decor/decor_' + (DYE_NAMES[e.llamaCarpet] || 'white') + '.png';
+    }
     if (v.mushroomBack) { const vis = !e.child && !e.invisible; v.mushroomBack.visible = vis; if (v.mushroomHead) v.mushroomHead.visible = vis; }
     if (v.charge) {
       v.charge.obj.visible = !!e.powered;
@@ -1289,6 +1337,9 @@ export class EntityRenderer {
 
   // LayerHeldItem (1.9+): main hand item in the primary arm, off hand item in the other
   _updateHeld(e, v, held, args) {
+    // RenderVindicator draws its held item while aggressive, RenderEvoker while casting, RenderIllusioner for either
+    const illagerHides = e.type === 'vindicator' ? !e.armsRaised : e.type === 'evoker' ? !e.spell : e.type === 'illusioner' ? !(e.spell || e.armsRaised) : false;
+    if (illagerHides) { this._heldIn(v, 'r', v.itemHolder, null, false, args); this._heldIn(v, 'l', v.leftHolder, null, true, args); return; }
     const primaryRight = e.kind === 'player' ? e.mainHand !== 0 : !e.leftHanded;
     const right = primaryRight ? held : e.offhand, left = primaryRight ? e.offhand : held;
     this._heldIn(v, 'r', v.itemHolder, right, false, args);
@@ -1506,6 +1557,30 @@ export class EntityRenderer {
     params.setTint(Math.floor(r * 255) / 255, 1, Math.floor((Math.sin(t + 4.1887903) + 1) * 0.1 * 255) / 255, 128 / 255);
     params.setLight(params.p[8], Math.min(15, params.p[9] + 7)); // getBlockLightLevel + 7
     v.sprite.position.y = 0.1;
+  }
+
+  // RenderShulkerBullet, RenderLlamaSpit and RenderEvokerFangs
+  _renderJarProjectile(e, v, partial) {
+    const model = v.model, yaw = yawAngle(e, partial), pitch = pitchAngle(e, partial), kind = e.entityName;
+    const progress = (e.prevFangsProgress || 0) + ((e.fangsProgress || 0) - (e.prevFangsProgress || 0)) * partial;
+    model.animate(model, { age: e.ticks + partial, yaw, pitch, progress });
+    for (const part of model.roots) part.sync();
+    const scale = (model.modelScale ?? 1) / 16;
+    v.inner.scale.setScalar(scale);
+    v.inner.position.set(0, 0, 0);
+    if (kind === 'llama_spit') {
+      v.inner.rotation.set(0, (yaw - 90) * D2R, pitch * D2R, 'YZX');
+    } else if (kind === 'shulker_bullet') {
+      const age = e.ticks + partial;
+      v.inner.scale.set(-scale, -scale, scale);
+      v.inner.position.y = 0.15;
+      v.inner.rotation.set(Math.cos(age * 0.1) * Math.PI, Math.sin(age * 0.1) * Math.PI, Math.sin(age * 0.15) * Math.PI * 2);
+    } else if (kind === 'evoker_fangs') {
+      v.inner.visible = !!e.fangsActive && progress < 1;
+      v.inner.scale.set(-scale, -scale, scale);
+      v.inner.position.y = -(model.modelTranslateY || 0) * (model.modelScale ?? 1);
+      v.inner.rotation.set(0, (90 - yaw) * D2R, 0);
+    }
   }
 
   _renderArrow(e, v, partial) {
