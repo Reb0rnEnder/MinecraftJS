@@ -78,7 +78,7 @@ export class TitleScreen extends Screen {
       gui.button(acct.x, acct.y, acct.w, acct.h, '', lit);
       drawFace(gui, g, a, acct.x + 4, acct.y + 4, 12);
       const name = gui.font.trimToWidth(a.name, acct.w - 24);
-      gui.text(name, acct.x + 19, acct.y + 6, buttonText(lit), true);
+      gui.text(name, acct.x + 18, acct.y + 6, buttonText(lit), true);
     };
     this.buttons.push(acct);
     // Proxy servers (below the account button), the selected proxy's ping bars on the left (no proxy: failed bars)
@@ -88,7 +88,7 @@ export class TitleScreen extends Screen {
       const r = p ? ensureTested(p) : { error: 'none' };
       const hov = prox.hovered(mx, my), lit = hov || prox.focused;
       gui.button(prox.x, prox.y, prox.w, prox.h, '', lit);
-      gui.text(tr('minecraftjs.network.title'), prox.x + 17, prox.y + 6, buttonText(lit), true);
+      gui.text(tr('minecraftjs.network.title'), prox.x + 16, prox.y + 6, buttonText(lit), true);
       let k = 0, l, hover;
       if (r.pending) {
         k = 1;
