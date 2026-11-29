@@ -268,6 +268,8 @@ export class Renderer {
       let d1 = state.camPos[1] * voidFactor;
       if (d1 < 1) { if (d1 < 0) d1 = 0; d1 *= d1; fogR *= d1; fogG *= d1; fogB *= d1; }
     }
+    // EntityRenderer.updateFogColor: night vision lifts the fog by min(1/r, 1/g, 1/b)
+    if (state.nightVision > 0) { const k = Math.min(1 / fogR, 1 / fogG, 1 / fogB), n = state.nightVision; if (Number.isFinite(k)) { fogR = fogR * (1 - n) + fogR * k * n; fogG = fogG * (1 - n) + fogG * k * n; fogB = fogB * (1 - n) + fogB * k * n; } }
     this.fog = { color: [fogR, fogG, fogB], start: fogStart, end: fogEnd, density: fogDensity, mode: fogMode };
 
     const env = this.env;

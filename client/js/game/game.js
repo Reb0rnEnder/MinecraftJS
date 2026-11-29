@@ -1776,7 +1776,7 @@ export class Game {
       fullBright:!!this.settings.fullBright,dynamicLights:collectDynamicLights(this,[ex,ey,ez],partial),
       worldTime: this.world.timeOfDay, partial, rain, thunder: this.world.thunderStrength * rain, temperature: temp,
       camPos: [ex, ey, ez], lookDir: look, dimension: this.dimension, underwater, inLava,
-      blindness: this.effects.has(15), nightVision: this.effects.has(16) ? 1 : 0, clouds: this.settings.clouds,
+      blindness: this.effects.has(15), nightVision: ((e) => !e ? 0 : e.duration === -1 || e.duration > 200 ? 1 : 0.7 + Math.sin((e.duration - partial) * Math.PI * 0.2) * 0.3)(this.effects.get(16)), // getNightVisionScale clouds: this.settings.clouds,
       horizon: String(this.levelType).toLowerCase() === 'flat' ? 0 : 63,
     });
     // Sky light for the world (night vision etc.) is folded into the lightmap
