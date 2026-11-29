@@ -747,8 +747,8 @@ class BeaconScreen extends ContainerScreen {
   }
 
   drawForeground(gui) {
-    gui.textCentered(this.game.assets.translate('tile.beacon.primary'), 62, 10, 0xe0e0e0, true);
-    gui.textCentered(this.game.assets.translate('tile.beacon.secondary'), 169, 10, 0xe0e0e0, true);
+    gui.textCentered(this.game.assets.translate('block.minecraft.beacon.primary'), 62, 10, 0xe0e0e0, true);
+    gui.textCentered(this.game.assets.translate('block.minecraft.beacon.secondary'), 169, 10, 0xe0e0e0, true);
   }
 
   drawOverlay(gui, mx, my) {
