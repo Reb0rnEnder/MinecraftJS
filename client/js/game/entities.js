@@ -801,6 +801,13 @@ export class EntityManager {
     s.prevDistanceWalked = pl.prevDistanceWalked; s.distanceWalked = pl.distanceWalked;
     this._livingUpdate(s);
     this._updateCape(s);
+    // the local player's own LivingEntity.tickEffects from its raw entity data (colour 10, ambience 11)
+    const meta = g.selfMetadata || {}, color = meta[WIRE_METADATA.player.DATA_EFFECT_COLOR_ID] | 0;
+    if (color > 0) {
+      let spawn = s.invisible ? Math.random() < 1 / 15 : Math.random() < 0.5;
+      if (meta[WIRE_METADATA.player.DATA_EFFECT_AMBIENCE_ID]) spawn = spawn && Math.random() < 0.2;
+      if (spawn) g.particles.potionSwirl?.(s, color, !!meta[WIRE_METADATA.player.DATA_EFFECT_AMBIENCE_ID]);
+    }
   }
 
   // EntityPlayer.updateCape: a point trailing the player (snaps when more than 10 blocks behind), for LayerCape
