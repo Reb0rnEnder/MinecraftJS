@@ -380,7 +380,7 @@ export class EntityManager {
     const name = e.entityName;
     const ids=NATIVE_METADATA[name];
     if(ids){
-      const assignments={cat:{DATA_TYPE_ID:'catType',IS_LYING:'catLying',RELAX_STATE_ONE:'catRelaxing',DATA_COLLAR_COLOR:'collar'},fox:{DATA_TYPE_ID:'foxType'},panda:{MAIN_GENE_ID:'pandaGene',HIDDEN_GENE_ID:'pandaHiddenGene'},villager:{DATA_UNHAPPY_COUNTER:'unhappyCounter'}}[name]||{};
+      const assignments={pillager:{IS_CELEBRATING:'celebrating',IS_CHARGING_CROSSBOW:'crossbowCharging'},evoker:{DATA_SPELL_CASTING_ID:'spell',IS_CELEBRATING:'celebrating'},illusioner:{DATA_SPELL_CASTING_ID:'spell',IS_CELEBRATING:'celebrating'},vindicator:{IS_CELEBRATING:'celebrating'},ravager:{IS_CELEBRATING:'celebrating'},cat:{DATA_TYPE_ID:'catType',IS_LYING:'catLying',RELAX_STATE_ONE:'catRelaxing',DATA_COLLAR_COLOR:'collar'},fox:{DATA_TYPE_ID:'foxType'},panda:{MAIN_GENE_ID:'pandaGene',HIDDEN_GENE_ID:'pandaHiddenGene'},villager:{DATA_UNHAPPY_COUNTER:'unhappyCounter'}}[name]||{};
       for(const [field,key] of Object.entries(assignments))if(native[ids[field]]!==undefined)e[key]=native[ids[field]];
     }
     if(name==='fox'&&wire[WIRE_METADATA.fox.DATA_FLAGS_ID]!==undefined)applyFoxFlags(e,wire[WIRE_METADATA.fox.DATA_FLAGS_ID]);
@@ -519,8 +519,6 @@ export class EntityManager {
           if ([12, 13, 14].some(i => m[i] !== undefined)) e.witherTargets = [14, 15, 16].map(i => e.metadata[i] || 0);
           set(15, 'invulTime'); break;
         case 'witch': set(12, 'witchAggressive'); break;
-        case 'evoker': case 'illusioner': set(13, 'spell'); // fall through: AbstractIllager flags
-        case 'vindicator': bit(12, 1, 'armsRaised'); set(12, 'illagerFlags'); break;
         case 'vex': bit(12, 1, 'charging'); break;
         case 'pig': set(13, 'saddled'); set(14, 'boostTime'); break;
         case 'sheep': if (m[13] !== undefined) { e.fleece = m[13] & 15; e.sheared = !!(m[13] & 16); } break;

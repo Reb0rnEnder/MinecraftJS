@@ -51,7 +51,7 @@ public class ExtractRuntime {
     rendering.add(render);
   }catch(Exception e){selections.add(null);collisions.add(null);errors.add(id+":"+e.toString());}}
   output.put("selections",selections);output.put("collisions",collisions);Map<String,Object> metadata=new LinkedHashMap<>();
-  for(String[] pair:new String[][]{{"player","ayj"},{"cat","ate"},{"fox","atk"},{"panda","ato"},{"villager","axw"},{"zombie_villager","axq"},{"bee","atd"}}){
+  for(String[] pair:new String[][]{{"pillager","net.minecraft.world.entity.monster.Pillager"},{"evoker","net.minecraft.world.entity.monster.Evoker"},{"illusioner","net.minecraft.world.entity.monster.Illusioner"},{"vindicator","net.minecraft.world.entity.monster.Vindicator"},{"ravager","net.minecraft.world.entity.monster.Ravager"},{"mooshroom","net.minecraft.world.entity.animal.MushroomCow"},{"player","ayj"},{"cat","ate"},{"fox","atk"},{"panda","ato"},{"villager","axw"},{"zombie_villager","axq"},{"bee","atd"}}){
     Map<String,Object> fields=new LinkedHashMap<>();
     for(Class<?> cls=c(pair[1]);cls!=null;cls=cls.getSuperclass())for(Field f:cls.getDeclaredFields())if(Modifier.isStatic(f.getModifiers())&&f.getType()==c("sb")){f.setAccessible(true);fields.put(cls.getName()+"."+f.getName(),c("sb").getMethod("a").invoke(f.get(null)));}
     metadata.put(pair[0],fields);
