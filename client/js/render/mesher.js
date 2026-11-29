@@ -1,5 +1,6 @@
 // Section mesher: turns 16^3 block sections into vertex buffers. Runs inside a worker.
 // Vertex layout (10 floats): x y z u v r g b sky block
+import { NATIVE_AO } from './ao-1.13.2.js';
 import { nativeModelOffset, blocks, getBlock, getStateProperties, staticCollisionBoxes, DIR_OFFSETS, DIR_NAMES, OPPOSITE } from '../world/blocks.js';
 import { getFluidState } from '../world/fluids.js';
 import { resolveState } from '../world/blockstates.js';
@@ -261,45 +262,53 @@ export class Mesher {
     return !b || !b.opaque;
   }
 
-  // Compute per-corner light+AO for a face whose plane is at block (px,py,pz) looking in dir.
-  // Returns array of 4 corners [(-,-),(+,-),(+,+),(-,+)] each [ao, sky, block] in tangent space.
-  // lightAt with the block state already read
-  _lightOf(state, x, y, z) {
-    const b = getBlock(state);
-    if (b && b.opaque) return null;
-    if (b && b.useNeighborBrightness) return this.lightAt(x, y, z);
-    return this.world.getLight(x, y, z);
+  // Native 1.13.2 per-state AO inputs (ao-1.13.2.js): opacity, AO value, opaque cube, neighbour brightness, light value
+  _ao(state, k) { const i = state * 5 + k; return i < NATIVE_AO.length ? NATIVE_AO[i] : k === 1 ? 10 : 0; }
+
+  // Block.getPackedLightmapCoords(renderedState, world, pos) (1.13.2): World.getCombinedLight at the position (its
+  // brightest neighbour per channel when that state uses neighbour brightness), block light at least the rendered
+  // state's light value; rendering a slab, a position reading 0 takes the one below with that block's light value.
+  packedLight(rendered, x, y, z) {
+    const w = this.world, combined = (cx, cy, cz, lightValue) => {
+      const st = w.getState(cx, cy, cz);
+      let l = w.getLight(cx, cy, cz);
+      if (this._ao(st, 3)) {
+        let sky = 0, blk = 0;
+        for (const o of DIR_OFFSETS) { const nl = w.getLight(cx + o[0], cy + o[1], cz + o[2]); if ((nl >> 4) > sky) sky = nl >> 4; if ((nl & 15) > blk) blk = nl & 15; }
+        l = (sky << 4) | blk;
+      }
+      return (l & 15) < lightValue ? (l & 0xf0) | lightValue : l;
+    };
+    const l = combined(x, y, z, this._ao(rendered, 4));
+    if (l === 0 && /_slab$/.test(getBlock(rendered)?.name || '')) return combined(x, y - 1, z, this._ao(w.getState(x, y - 1, z), 4));
+    return l;
   }
 
-  faceCorners(px, py, pz, dir, out) {
-    const [e1, e2] = AO_AXES[dir];
+  // BlockModelRenderer.AmbientOcclusionFace.updateVertexBrightness (1.13.2). (px,py,pz) is the sampled layer; a side
+  // lets its diagonal through when the block in front of it has opacity 0; the centre takes the light in front when
+  // flush or when that block is not an opaque cube.
+  faceCorners(px, py, pz, dir, out, rendered = 0, x = px, y = py, z = pz, flush = true) {
+    const [e1, e2] = AO_AXES[dir], d = DIR_OFFSETS[dir];
     const w = this.world;
-    const sP = w.getState(px, py, pz), bP = getBlock(sP);
-    const center = this._lightOf(sP, px, py, pz);
-    const cAO = bP ? bP.aoLight : 1;
-    const cSky = center === null ? 0 : center >> 4, cBlk = center === null ? 0 : center & 15;
+    const shadeAt = (sx, sy, sz) => this._ao(w.getState(sx, sy, sz), 1) / 10;
+    const lets = (sx, sy, sz) => this._ao(w.getState(sx + d[0], sy + d[1], sz + d[2]), 0) === 0;
+    const fx = x + d[0], fy = y + d[1], fz = z + d[2];
+    const center = flush || !this._ao(w.getState(fx, fy, fz), 2) ? this.packedLight(rendered, fx, fy, fz) : this.packedLight(rendered, x, y, z);
+    const cAO = flush ? shadeAt(px, py, pz) : shadeAt(x, y, z);
+    const cSky = center >> 4, cBlk = center & 15;
     for (let k = 0; k < 4; k++) {
-      const s1 = k === 0 || k === 3 ? -1 : 1; // along e1
-      const s2 = k < 2 ? -1 : 1; // along e2
+      const s1 = k === 0 || k === 3 ? -1 : 1, s2 = k < 2 ? -1 : 1;
       const ax = px + e1[0] * s1, ay = py + e1[1] * s1, az = pz + e1[2] * s1;
       const bx = px + e2[0] * s2, by = py + e2[1] * s2, bz = pz + e2[2] * s2;
-      const cx = ax + e2[0] * s2, cy = ay + e2[1] * s2, cz = az + e2[2] * s2;
-      const sA = w.getState(ax, ay, az), sB = w.getState(bx, by, bz);
-      const bA = getBlock(sA), bB = getBlock(sB);
-      const aoA = bA ? bA.aoLight : 1;
-      const aoB = bB ? bB.aoLight : 1;
-      const tA = !bA || !bA.opaque;
-      const tB = !bB || !bB.opaque;
-      const lA = this._lightOf(sA, ax, ay, az);
-      const lB = this._lightOf(sB, bx, by, bz);
+      const aoA = shadeAt(ax, ay, az), aoB = shadeAt(bx, by, bz);
+      const lA = this.packedLight(rendered, ax, ay, az), lB = this.packedLight(rendered, bx, by, bz);
       let aoC, lC;
-      if (tA || tB) { const sC = w.getState(cx, cy, cz), bC = getBlock(sC); aoC = bC ? bC.aoLight : 1; lC = this._lightOf(sC, cx, cy, cz); } else { aoC = aoA; lC = lA; }
-      const ao = (aoA + aoB + aoC + cAO) * 0.25;
-      // vanilla getAoBrightness: zero entries replaced by centre
-      const sky = ((lA === null || lA === 0 ? cSky : lA >> 4) + (lB === null || lB === 0 ? cSky : lB >> 4) + (lC === null || lC === 0 ? cSky : lC >> 4) + cSky) / 4;
-      const blk = ((lA === null || lA === 0 ? cBlk : lA & 15) + (lB === null || lB === 0 ? cBlk : lB & 15) + (lC === null || lC === 0 ? cBlk : lC & 15) + cBlk) / 4;
+      if (lets(ax, ay, az) || lets(bx, by, bz)) { const cx = ax + e2[0] * s2, cy = ay + e2[1] * s2, cz = az + e2[2] * s2; aoC = shadeAt(cx, cy, cz); lC = this.packedLight(rendered, cx, cy, cz); }
+      else { aoC = aoA; lC = lA; }
       const c = out[k];
-      c[0] = ao; c[1] = sky; c[2] = blk;
+      c[0] = (aoA + aoB + aoC + cAO) * 0.25;
+      c[1] = ((lA === 0 ? cSky : lA >> 4) + (lB === 0 ? cSky : lB >> 4) + (lC === 0 ? cSky : lC >> 4) + cSky) / 4;
+      c[2] = ((lA === 0 ? cBlk : lA & 15) + (lB === 0 ? cBlk : lB & 15) + (lC === 0 ? cBlk : lC & 15) + cBlk) / 4;
     }
     return out;
   }
@@ -372,7 +381,7 @@ export class Mesher {
         visible[d] = this.shouldRenderFace(state, w.getState(x + o[0], y + o[1], z + o[2]), d) ? 1 : 0;
       }
       this._cornerValid.fill(0);
-      const ownLight = this.lightAt(x, y, z);
+      const ownLight = this.packedLight(state, x, y, z);
       const tintCache = this._tintCache; tintCache.length = 0; // tint per tint index for this block
       for (const q of model.quads) {
         if (q.cull >= 0 && !visible[q.cull]) continue;
@@ -395,7 +404,7 @@ export class Mesher {
           const px = flush ? x + o[0] : x, py = flush ? y + o[1] : y, pz = flush ? z + o[2] : z;
           const ck = q.dir * 2 + (flush ? 1 : 0);
           const corners = this._corners[ck];
-          if (!this._cornerValid[ck]) { this.faceCorners(px, py, pz, q.dir, corners); this._cornerValid[ck] = 1; }
+          if (!this._cornerValid[ck]) { this.faceCorners(px, py, pz, q.dir, corners, state, x, y, z, flush); this._cornerValid[ck] = 1; }
           const [e1, e2] = AO_AXES[q.dir];
           for (let v = 0; v < 4; v++) {
             const vx = p[v * 3], vy = p[v * 3 + 1], vz = p[v * 3 + 2];
@@ -410,13 +419,12 @@ export class Mesher {
             buf.push10(lx + vx + ox, ly + vy + oy, lz + vz + oz, uv[v * 2], uv[v * 2 + 1], tr * f, tg * f, tb * f, sky, blk, state | (uv[v*2+1]<middleV?32768:0));
           }
         } else {
-          let l = ownLight;
-          if (q.cull >= 0) {
-            const o = DIR_OFFSETS[q.cull];
-            const nl = this.lightAt(x + o[0], y + o[1], z + o[2]);
-            if (nl !== null) l = nl;
-          }
-          if (l === null) l = w.getLight(x, y, z);
+          // renderModelFlat: culled quads take state.getPackedLightmapCoords in front of their cull face, the rest in
+          // front when flush with the block edge, else at the block
+          let l;
+          const ld = q.cull >= 0 ? q.cull : aligned && ((q.dir & 1) ? planeVal > 0.9999 : planeVal < 0.0001) ? q.dir : -1;
+          if (ld >= 0) { const o = DIR_OFFSETS[ld]; l = this.packedLight(state, x + o[0], y + o[1], z + o[2]); }
+          else l = ownLight;
           const sky = l >> 4, blk = l & 15;
           for (let v = 0; v < 4; v++) {
             buf.push10(lx + p[v * 3] + ox, ly + p[v * 3 + 1] + oy, lz + p[v * 3 + 2] + oz, uv[v * 2], uv[v * 2 + 1], tr * shade, tg * shade, tb * shade, sky, blk, state | (uv[v*2+1]<middleV?32768:0));
