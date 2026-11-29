@@ -358,8 +358,10 @@ class ControlsScreen extends OptionsBase {
     this.grid([
       { label: () => trOption('options.invertMouse', onOff(s.invertMouse)), click: () => { s.invertMouse = !s.invertMouse; } },
       { slider: true, label: (v) => trOption('options.sensitivity', v === 0 ? tr('options.sensitivity.min') : v === 1 ? tr('options.sensitivity.max') : Math.round(v * 200) + '%'), value: () => s.sensitivity, set: (v) => { s.sensitivity = v; } },
-      { label: () => trOption('options.touchscreen', onOff(s.touchscreen)), click: () => { s.touchscreen = !s.touchscreen; } },
+      { label: () => trOption('options.touchscreen', onOff(s.touchscreen)), click: () => { s.touchscreen = !s.touchscreen; s.save(); } },
       { label: () => trOption('options.autoJump', onOff(s.autoJump)), click: () => { s.autoJump = !s.autoJump; } },
+      // Controller players get the extra switch; keyboard and mouse keep vanilla's two-row layout
+      ...(this.game.input.lastControl === 'pad' ? [{ label: () => 'Controller: ' + onOff(s.gamepad !== false), click: () => { s.gamepad = s.gamepad === false; s.save(); } }] : []),
     ], 18);
     const keys = Object.keys(KEY_BINDINGS).sort((a, b) => {
       const ca=KEY_BINDINGS[a][1], cb=KEY_BINDINGS[b][1];
