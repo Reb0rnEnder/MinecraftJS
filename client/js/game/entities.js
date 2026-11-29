@@ -554,8 +554,10 @@ export class EntityManager {
           if ([12, 13, 14].some(i => m[i] !== undefined)) e.witherTargets = [14, 15, 16].map(i => e.metadata[i] || 0);
           set(15, 'invulTime'); break;
         case 'witch': set(12, 'witchAggressive'); break;
-        case 'evoker': case 'illusioner': set(13, 'spell'); // fall through: AbstractIllager flags
-        case 'vindicator': bit(12, 1, 'armsRaised'); set(12, 'illagerFlags'); break;
+        // Raider.IS_CELEBRATING, SpellcasterIllager.DATA_SPELL_CASTING_ID, Pillager.IS_CHARGING_CROSSBOW (by native symbol)
+        case 'evoker': case 'illusioner': assign('DATA_SPELL_CASTING_ID', 'spell'); assign('IS_CELEBRATING', 'celebrating'); break;
+        case 'vindicator': case 'ravager': assign('IS_CELEBRATING', 'celebrating'); break;
+        case 'pillager': assign('IS_CELEBRATING', 'celebrating'); assign('IS_CHARGING_CROSSBOW', 'crossbowCharging'); break;
         case 'vex': bit(12, 1, 'charging'); break;
         case 'pig': set(13, 'saddled');if(m[14]!==undefined){e.boostDuration=m[14];e.boostTicks=0;e.boosting=m[14]>0;}break;
         case 'sheep': if (m[13] !== undefined) { e.fleece = m[13] & 15; e.sheared = !!(m[13] & 16); } break;

@@ -24,9 +24,11 @@ export function bundleAdd(bundle,item,items,equal){
 }
 export function bundleRemove(bundle,items){const list=structuredClone(entries(bundle));if(!list.length)return null;const first=decode(list.shift(),items);setEntries(bundle,list);return first;}
 export function bundleSound(game,kind){if(BUNDLE_NATIVE.sounds)game.sound?.playAtPlayer?.('item.bundle.'+kind,.8,.8+Math.random()*.4,'player');}
-export function emptyBundle(game,item){if(!Object.hasOwn(root(item).v,'Items'))return false;setEntries(item,[]);bundleSound(game,'drop_contents');return true;}
+// AbstractContainerMenu.tryItemClickBehaviourOverride and item use only apply to items enabled by the feature flags
+export const bundleEnabled=game=>!game?.enabledFeatures||game.enabledFeatures.has('minecraft:bundle');
+export function emptyBundle(game,item){if(!bundleEnabled(game))return false;if(!Object.hasOwn(root(item).v,'Items'))return false;setEntries(item,[]);bundleSound(game,'drop_contents');return true;}
 export function bundleSlotClick(container,slotId,button,equal){
- if(button!==1)return false;
+ if(button!==1||!bundleEnabled(container.game))return false;
  const slot=container.slots[slotId];if(!slot)return false;
  const items=container.items,cur=container.inv.cursor,stack=slot.item;
  if(isBundle(cur,items)){

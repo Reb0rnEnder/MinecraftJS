@@ -1,3 +1,4 @@
+import { DEFAULT_TAGS } from '../game/default-tags.js';
 import{signTextItems}from'./sign-text-layout.js';
 import{buildSignFrame}from'./sign-model.js';
 import{isShulkerBox,shulkerTexture}from'./shulker-box.js';
@@ -312,14 +313,15 @@ export class TileEntityRenderer {
     }
     t.levels = 0;
     if (t.beamComplete) {
-      const ok = new Set(['emerald_block', 'gold_block', 'diamond_block', 'iron_block']);
+      // BeaconBlockEntity.updateBase: every block of each layer must be in #minecraft:beacon_base_blocks
+      const ok = new Set(this.game.tags?.registries?.blocks?.get('minecraft:beacon_base_blocks') ?? DEFAULT_TAGS.blocks['minecraft:beacon_base_blocks'] ?? []);
       for (let l = 1; l <= 4; t.levels = l++) {
         const yy = y - l;
         if (yy < this.game.world.minY) break;
         let full = true;
         for (let xx = x - l; xx <= x + l && full; xx++) for (let zz = z - l; zz <= z + l; zz++) {
           const b = getBlock(w.getState(xx, yy, zz));
-          if (!b || !ok.has(b.name)) { full = false; break; }
+          if (!b || !ok.has(b.id)) { full = false; break; }
         }
         if (!full) break;
       }
