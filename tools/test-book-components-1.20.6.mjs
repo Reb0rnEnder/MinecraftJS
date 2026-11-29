@@ -17,3 +17,13 @@ test('text filtering shows the filtered page when present', () => {
 test('an empty book opens with one blank page', () => {
   assert.deepEqual(new BookScreen(game({ writable_book_content: { pages: [] } }, 'writable_book'), { id: 2 }).pages, ['']);
 });
+test('a written book is named by its raw title (WrittenBookItem.getName)', async () => {
+  const { Items } = await import('../client/js/game/items.js');
+  const items = Object.create(Items.prototype);
+  items.components = () => ({ written_book_content: { rawTitle: 'MyBook', author: 'A', generation: 0, pages: [] } });
+  items.def = () => ({ name: 'written_book' });
+  assert.equal(items.displayName({ id: 1 }), 'MyBook');
+  items.components = () => ({ written_book_content: { rawTitle: '  ', pages: [] } });
+  items.isBlockItem = () => false; items.assets = { translate: (k) => k === 'item.minecraft.written_book' ? 'Written Book' : k };
+  assert.equal(items.displayName({ id: 1 }), 'Written Book');
+});

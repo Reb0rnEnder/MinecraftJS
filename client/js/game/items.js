@@ -62,7 +62,8 @@ export class Items {
     if(c.custom_name!==undefined)return chatToLegacy(c.custom_name,{parsed:true});
     if(c.item_name!==undefined)return chatToLegacy(c.item_name,{parsed:true});
     const d=this.def(item.id);if(!d)return 'Unknown ('+item.id+')';
-    if(d.name==='written_book'&&c.written_book_content?.title){const title=c.written_book_content.title;return typeof title==='string'?title:title.content??title.raw??'';}
+    // WrittenBookItem.getName: the book's raw title when it is not blank
+    if(d.name==='written_book'){const w=c.written_book_content,title=w?.rawTitle??w?.title?.raw??w?.title;if(typeof title==='string'&&title.trim())return title;}
     if(d.name==='player_head'&&c.profile?.name)return this.assets.translate('block.minecraft.player_head.named',[c.profile.name]);
     if(POTIONS.has(d.name))return this.potionName(item);
     if(d.name==='compass'&&c.lodestone_tracker!==undefined)return this.assets.translate('item.minecraft.lodestone_compass');
