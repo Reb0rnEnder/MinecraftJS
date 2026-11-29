@@ -127,6 +127,25 @@ function litSpriteMesh(u0, v0, u1, v1, w = 1, h = 1) {
 // Name tag scale and sneaking drop for this release (1.15+: 0.025; crouching already lowers the hitbox)
 const NAME_TAG = { scale: 0.025, sneakOffset: false };
 
+function illagerArmPose(e, g) {
+  const holds = (name) => [e.equipment?.[0], e.offhand].some(i => i && g.items.name(i.id) === name);
+  switch (e.type) {
+    case 'pillager': return e.crossbowCharging ? 'crossbow_charge' : holds('crossbow') ? 'crossbow_hold' : e.aggressive ? 'attacking' : 'neutral';
+    case 'vindicator': return e.aggressive ? 'attacking' : e.celebrating ? 'celebrating' : 'crossed';
+    case 'evoker': return e.spell ? 'spellcasting' : e.celebrating ? 'celebrating' : 'crossed';
+    case 'illusioner': return e.spell ? 'spellcasting' : e.aggressive ? 'bow' : 'crossed';
+    default: return null;
+  }
+}
+function illagerShowsItems(e) {
+  switch (e.type) {
+    case 'vindicator': return !!e.aggressive;
+    case 'evoker': return !!e.spell;
+    case 'illusioner': return !!e.spell || !!e.aggressive;
+    default: return true;
+  }
+}
+
 export class EntityRenderer {
   constructor(game) {
     this.game = game;
@@ -485,14 +504,15 @@ export class EntityRenderer {
     return g;
   }
 
-  // LayerMooshroomMushroom: red mushroom block models, two on the back and one on the head
+  // MushroomCowMushroomLayer (1.15+ PoseStack form): the variant's mushroom block, two on the back and one on the head.
+  // Each block is translate(-0.5,-0.5,-0.5) after scale(-1,-1,1); block meshes are centred, so that last translate is
+  // already applied.
   _addMushrooms(v, model, mushroom='red_mushroom') {
     const bm = this.game.assets.modelStore.bakeVariant(mushroom, {}, 'normal', 0);
     const mesh = bm && this.game.itemRenderer.blockMesh({ baked: bm, name: mushroom });
     if (!mesh) return;
     const mat = this._mat(v, this.atlasTex, { alphaTest: 0.1 });
-    // block meshes are centred, so translate(-0.5, -0.5, 0.5) becomes (0, 0, 1) plus the block's centre offset
-    const block = () => { const n = new Node(); n.position.set(0, 0, 1); n.addDrawable(mesh, mat); return n; };
+    const block = () => { const n = new Node(); n.addDrawable(mesh, mat); return n; };
     const chain = (ops, leaf) => {
       let root = null, cur = null;
       for (const [k, x, y, z] of ops) {
@@ -505,18 +525,14 @@ export class EntityRenderer {
       return root;
     };
     const back = new Node();
-    back.position.set(0, -1.5078125, 0);
-    back.add(chain([['s', 1, -1, 1], ['t', 0.2, 0.35, 0.5], ['r', 42]], (() => {
-      const g = new Node();
-      g.add(block());
-      g.add(chain([['t', 0.1, 0, -0.6], ['r', 42]], block()));
-      return g;
-    })()));
+    back.position.set(0, -1.5078125 + (model.modelTranslateY || 0), 0);
+    back.add(chain([['t', 0.2, -0.35, 0.5], ['r', -48], ['s', -1, -1, 1]], block()));
+    back.add(chain([['t', 0.2, -0.35, 0.5], ['r', 42], ['t', 0.1, 0, -0.6], ['r', -48], ['s', -1, -1, 1]], block()));
     v.scaleGroup.add(back);
     v.mushroomBack = back;
     if (model.parts.head && model.parts.head.obj) {
-      const h = new Node(); h.scale.set(16, 16, 16); // undo the 1/16 model units: head.postRender(0.0625)
-      h.add(chain([['s', 1, -1, 1], ['t', 0, 0.7, -0.2], ['r', 12]], block()));
+      // head.translateAndRotate, then the block in block units (the head node is in 1/16 model units)
+      const h = chain([['s', 16, 16, 16], ['t', 0, -0.7, -0.2], ['r', -78], ['s', -1, -1, 1]], block());
       model.parts.head.obj.add(h);
       v.mushroomHead = h;
     }
@@ -1411,7 +1427,9 @@ export class EntityRenderer {
       throwing: e.type === 'drowned' && !!e.armsRaised && !!held && g.items.name(held.id) === 'trident',
       hasEgg: !!e.hasEgg, layingEgg: !!e.layingEgg, hasNectar: !!e.hasNectar, hasStung: !!e.hasStung,beeRoll:(e.prevBeeRoll||0)+((e.beeRoll||0)-(e.prevBeeRoll||0))*partial,
     };
-    if (e.type === 'illusioner' && !e.spell && e.armsRaised) args.pose = 'bow';
+    // AbstractIllager.getArmPose per type (Pillager, Vindicator, SpellcasterIllager/Evoker, Illusioner)
+    const illagerPose = illagerArmPose(e, g);
+    if (illagerPose) { args.illagerPose = illagerPose; args.mainHandEmpty = !held; }
     if (e.kind === 'armorstand') {
       args.poses = Object.fromEntries(Object.entries(e.poses||{}).map(([key,r])=>[key,[r.pitch,r.yaw,r.roll]]));
       args.showArms = !!e.showArms; args.noBasePlate = !!e.noBasePlate;
@@ -1557,6 +1575,8 @@ export class EntityRenderer {
   // LayerHeldItem (1.9+): main hand item in the primary arm, off hand item in the other
   _updateHeld(e, v, held, args) {
     if(v.foxMouth){this._foxHeld(e,v,held,args);return;}
+    // Vindicator/Evoker/IllusionerRenderer only draw ItemInHandLayer while attacking or casting; Pillager always
+    if (!illagerShowsItems(e)) { this._heldIn(v, 'r', v.itemHolder, null, false, args, e); this._heldIn(v, 'l', v.leftHolder, null, true, args, e); return; }
     const primaryRight = e.kind === 'player' ? e.mainHand !== 0 : !e.leftHanded;
     const right = primaryRight ? held : e.offhand, left = primaryRight ? e.offhand : held;
     this._heldIn(v, 'r', v.itemHolder, right, false, args, e);

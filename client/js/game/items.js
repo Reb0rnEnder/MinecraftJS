@@ -180,7 +180,7 @@ export class Items {
     if(!advanced&&c.custom_name===undefined&&registryName==='filled_map'&&c.map_id!=null)lines.push('§7'+t('filled_map.id',c.map_id));
     if(!Object.hasOwn(c,'hide_additional_tooltip')){
       if(POTIONS.has(registryName))this.potionTooltip(item,lines,registryName==='lingering_potion'?.25:registryName==='tipped_arrow'?.125:1);
-      if(registryName==='bundle'){const weight=bundleContentWeight(item,this);lines.push('§7'+t('item.minecraft.bundle.fullness',weight,64));lines.bundleTooltip={items:bundleContents(item,this),weight};}
+      if(registryName==='bundle'){const weight=bundleContentWeight(item,this);lines.push('§7'+t('item.minecraft.bundle.fullness',Math.trunc(weight),64));lines.bundleTooltip={items:bundleContents(item,this),weight};}
       if(registryName.startsWith('music_disc_'))lines.push('§7'+t(translationKey('item',registryName)+'.desc'));
       if(registryName==='goat_horn'){const instrument=c.instrument,meta=ITEM_DATA_766.instruments[instrument?.instrumentId];if(meta)lines.push('§7'+t('instrument.'+meta.key.replace(':','.')));}
       if(registryName==='crossbow'&&this.chargedProjectiles(item).length){const projectile=this.chargedProjectiles(item)[0];lines.push(t('item.minecraft.crossbow.projectile')+' ['+this.displayName(projectile)+']');if(advanced&&this.name(projectile.id)==='firework_rocket'){const more=[];this.rocketTooltip(this.component(projectile,'fireworks'),more);lines.push(...more.map(s=>'§7  '+s));}}
