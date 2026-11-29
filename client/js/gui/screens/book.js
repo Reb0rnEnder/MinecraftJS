@@ -41,7 +41,7 @@ export class BookScreen extends Screen {
     this.counter = 0;
     this.author = tag.author || '';
     this.editor=new TextEditor(()=>this.pages[this.page],s=>{this.pages[this.page]=s;this.modified=true;},s=>s.length<1024&&textLines(s,this.gui.font,114).length*9<=128);
-    this.titleEditor=new TextEditor(()=>this.title,s=>{this.title=s;this.updateButtons();},s=>s.length<=16&&!s.includes('\n'));
+    this.titleEditor=new TextEditor(()=>this.title,s=>{this.title=s;this.updateButtons();},s=>s.length<16&&!s.includes('\n'));
   }
 
   init() {
