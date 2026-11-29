@@ -638,7 +638,7 @@ export class EntityManager {
     const g = this.game;
     if (!e) return;
     if (e.type === 95 && e.kind === 'mob' && wolfShakeEvent(e, p.entityStatus)) return;
-    if(e.entityName==='warden'){if(p.entityStatus===4)e.wildAttackStart=e.ticks;if(p.entityStatus===62)e.sonicBoomStart=e.ticks;if(p.entityStatus===61)e.tendrilStart=e.ticks;}
+    if(e.entityName==='warden'){if(p.entityStatus===4)e.wildAttackStart=e.ticks;if(p.entityStatus===62)e.sonicBoomStart=e.ticks;if(p.entityStatus===61){e.tendrilStart=e.ticks;e.tendrilAnimation=10;}}
     switch (p.entityStatus) {
       case 2: e.hurtTime = 10; g.sound.playEntityHurt(e); break;
       case 3: e.dead = true; e.health = 0; g.sound.playEntityDeath(e); break;
@@ -975,6 +975,14 @@ export class EntityManager {
       if (e.id !== g.entityId) g.particles?.sprint?.(e);
       if(e.entityName==='goat') e.goatRammingTicks = Math.max(0, Math.min(20, (e.goatRammingTicks || 0) + (e.goatRamming ? 1 : -2)));
       if(e.entityName==='glow_squid'&&e.darkTicks>0)e.darkTicks--;
+      // Warden.tick (client): a heartbeat every 40 - floor(clamp(anger / 80) * 30) ticks restarts the heart glow and
+      // plays the local heartbeat; the heart and tendril glows decay by one per tick
+      if(e.entityName==='warden'){
+        const delay=40-Math.floor(Math.min(1,Math.max(0,(e.angerLevel||0)/80))*30);
+        if(e.ticks%delay===0){e.heartAnimation=10;if(!e.silent)g.sound?.play?.('entity.warden.heartbeat',e.x,e.y,e.z,5,(Math.random()-Math.random())*0.2+1,{category:'hostile'});}
+        e.tendrilAnimationO=e.tendrilAnimation||0;if(e.tendrilAnimation>0)e.tendrilAnimation--;
+        e.heartAnimationO=e.heartAnimation||0;if(e.heartAnimation>0)e.heartAnimation--;
+      }
       if(e.entityName==='fox')tickFox(e);
       if(e.entityName==='bee'){tickBeeSound(this,e);e.prevBeeRoll=e.beeRoll||0;e.beeRoll=Math.fround(e.beeRolling?Math.min(1,Math.fround(e.prevBeeRoll+Math.fround(.2))):Math.max(0,Math.fround(e.prevBeeRoll-Math.fround(.24))));}
       if (e.boostedId && e.boostedId === g.entityId) this._fireworkBoost(e);
