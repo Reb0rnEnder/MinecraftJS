@@ -709,7 +709,9 @@ class AnvilScreen extends SimpleScreen {
 
 // GuiBeacon: primary powers in three tiers, secondary (regeneration or level II of the primary), payment slot
 const BEACON_TEX = 'gui/container/beacon.png';
-const BEACON_EFFECTS = [[1, 3], [11, 8], [5], [10]]; // TileEntityBeacon.effectsList
+// BeaconBlockEntity.BEACON_EFFECTS in BeaconMenu's encoding (registry id + 1; 0 = none): speed, haste / resistance,
+// jump boost / strength / regeneration. The 1.20.6 registry is 0-based, so icons, names and set_beacon_effect use id - 1.
+const BEACON_EFFECTS = [[1, 3], [11, 8], [5], [10]];
 class BeaconScreen extends ContainerScreen {
   constructor(game, win) {
     super(game, win);
@@ -755,14 +757,14 @@ class BeaconScreen extends ContainerScreen {
       if (!b.enabled) u += 44; else if (b.selected) u += 22; else if (hov) u += 66;
       gui.blit(BEACON_TEX, b.x, b.y, u, 219, 22, 22);
       if (b.effect) {
-        drawEffectIcon(this.game,gui,b.effect,b.x+2,b.y+2);
+        drawEffectIcon(this.game,gui,b.effect-1,b.x+2,b.y+2);
       } else gui.blit(BEACON_TEX, b.x + 2, b.y + 2, b.u, b.v, 18, 18);
     }
   }
 
   drawForeground(gui) {
-    gui.textCentered(this.game.assets.translate('tile.beacon.primary'), 62, 10, 0xe0e0e0, true);
-    gui.textCentered(this.game.assets.translate('tile.beacon.secondary'), 169, 10, 0xe0e0e0, true);
+    gui.textCentered(this.game.assets.translate('block.minecraft.beacon.primary'), 62, 10, 0xe0e0e0, true);
+    gui.textCentered(this.game.assets.translate('block.minecraft.beacon.secondary'), 169, 10, 0xe0e0e0, true);
   }
 
   drawOverlay(gui, mx, my) {
@@ -772,7 +774,7 @@ class BeaconScreen extends ContainerScreen {
       if (b.confirm) text = this.game.assets.translate('gui.done');
       else if (b.cancel) text = this.game.assets.translate('gui.cancel');
       else {
-        text = this.game.assets.translate(effectKey(this.game, b.effect));
+        text = effectLabel766(this.game, b.effect - 1);
         if (b.tier >= 3 && b.effect !== 10) text += ' II';
       }
       gui.tooltip([text], mx, my);
@@ -788,7 +790,9 @@ class BeaconScreen extends ContainerScreen {
       this.game.sound.playUi('ui.button.click', 1);
       if (b.cancel) { this.close(); return true; }
       if (b.confirm) {
-        this.game.send(C.setBeaconEffects(this.field(1),this.field(2)));
+        // ServerboundSetBeaconPacket: Optional<Holder<MobEffect>> as the 0-based registry id
+        const decode = (v) => (v > 0 ? v - 1 : null);
+        this.game.send(C.setBeaconEffects(decode(this.field(1)), decode(this.field(2))));
         this.close();
         return true;
       }
