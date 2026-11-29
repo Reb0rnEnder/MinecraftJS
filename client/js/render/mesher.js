@@ -253,7 +253,30 @@ export class Mesher {
   // BlockModelRenderer.AmbientOcclusionFace.updateVertexBrightness (1.8.9). (px,py,pz) is the sampled layer (the block
   // in front when the face is flush with the block edge); a side lets its diagonal through when the block in front
   // of it isTranslucent; the centre takes the light in front when flush or when that block is not an opaque cube.
+  // Per-build cache of each slice cell's AO inputs (shade, mixed light, translucent, opaque), filled once per section
+  // instead of re-resolving blocks for every face corner; worlds without slice bounds read directly
+  _aoCells(w) {
+    if (!Number.isInteger(w.ox) || !Number.isInteger(w.oy) || !Number.isInteger(w.oz)) return null;
+    const n = 20, len = n * n * n;
+    let c = this._aoCache;
+    if (!c) c = this._aoCache = { n, shade: new Float32Array(len), light: new Uint8Array(len), open: new Uint8Array(len), opaque: new Uint8Array(len) };
+    c.ox = w.ox; c.oy = w.oy; c.oz = w.oz;
+    let i = 0;
+    for (let ly = 0; ly < n; ly++) for (let lz = 0; lz < n; lz++) for (let lx = 0; lx < n; lx++, i++) {
+      const x = w.ox + lx, y = w.oy + ly, z = w.oz + lz, st = w.getState(x, y, z), a = aoOf(st >> 4), b = blocks[st >> 4];
+      c.shade[i] = a[1]; c.open[i] = a[0] === 1 ? 1 : 0; c.opaque[i] = b && b.opaque ? 1 : 0;
+      c.light[i] = this.mixedLight(x, y, z);
+    }
+    return c;
+  }
+  _cellIndex(C, cx, cy, cz) {
+    const lx = cx - C.ox, ly = cy - C.oy, lz = cz - C.oz, n = C.n;
+    return lx < 0 || ly < 0 || lz < 0 || lx >= n || ly >= n || lz >= n ? -1 : (ly * n + lz) * n + lx;
+  }
+
   faceCorners(px, py, pz, dir, out, x = px, y = py, z = pz, flush = true) {
+    const C = this._cells;
+    if (C) return this._faceCornersCached(C, px, py, pz, dir, out, x, y, z, flush);
     const [e1, e2] = AO_AXES[dir], d = DIR_OFFSETS[dir];
     const w = this.world;
     const shadeAt = (sx, sy, sz) => aoOf(w.getState(sx, sy, sz) >> 4)[1];
@@ -275,6 +298,35 @@ export class Mesher {
       const c = out[k];
       c[0] = (aoA + aoB + aoC + cAO) * 0.25;
       // getAoBrightness: zero entries take the centre's
+      c[1] = ((lA === 0 ? cSky : lA >> 4) + (lB === 0 ? cSky : lB >> 4) + (lC === 0 ? cSky : lC >> 4) + cSky) / 4;
+      c[2] = ((lA === 0 ? cBlk : lA & 15) + (lB === 0 ? cBlk : lB & 15) + (lC === 0 ? cBlk : lC & 15) + cBlk) / 4;
+    }
+    return out;
+  }
+
+  // faceCorners over the per-build cell cache (same rules)
+  _faceCornersCached(C, px, py, pz, dir, out, x, y, z, flush) {
+    const A = AO_AXES[dir], e1 = A[0], e2 = A[1], d = DIR_OFFSETS[dir], dx = d[0], dy = d[1], dz = d[2];
+    const L = (i, cx, cy, cz) => (i < 0 ? this.mixedLight(cx, cy, cz) : C.light[i]);
+    const iF = this._cellIndex(C, x + dx, y + dy, z + dz), frontOpaque = iF < 0 ? !!blocks[this.world.getState(x + dx, y + dy, z + dz) >> 4]?.opaque : C.opaque[iF] === 1;
+    const center = flush || !frontOpaque ? L(iF, x + dx, y + dy, z + dz) : L(this._cellIndex(C, x, y, z), x, y, z);
+    const iS = flush ? this._cellIndex(C, px, py, pz) : this._cellIndex(C, x, y, z);
+    const cAO = iS < 0 ? 1 : C.shade[iS], cSky = center >> 4, cBlk = center & 15, shade = C.shade, open = C.open;
+    for (let k = 0; k < 4; k++) {
+      const s1 = k === 0 || k === 3 ? -1 : 1, s2 = k < 2 ? -1 : 1;
+      const ax = px + e1[0] * s1, ay = py + e1[1] * s1, az = pz + e1[2] * s1;
+      const bx = px + e2[0] * s2, by = py + e2[1] * s2, bz = pz + e2[2] * s2;
+      const iA = this._cellIndex(C, ax, ay, az), iB = this._cellIndex(C, bx, by, bz);
+      const aoA = iA < 0 ? 1 : shade[iA], aoB = iB < 0 ? 1 : shade[iB], lA = L(iA, ax, ay, az), lB = L(iB, bx, by, bz);
+      const jA = this._cellIndex(C, ax + dx, ay + dy, az + dz), jB = this._cellIndex(C, bx + dx, by + dy, bz + dz);
+      let aoC, lC;
+      const opens = (j, qx, qy, qz) => (j >= 0 ? open[j] === 1 : aoOf(this.world.getState(qx, qy, qz) >> 4)[0] === 1);
+      if (opens(jA, ax + dx, ay + dy, az + dz) || opens(jB, bx + dx, by + dy, bz + dz)) {
+        const cx = ax + e2[0] * s2, cy = ay + e2[1] * s2, cz = az + e2[2] * s2, iC = this._cellIndex(C, cx, cy, cz);
+        aoC = iC < 0 ? 1 : shade[iC]; lC = L(iC, cx, cy, cz);
+      } else { aoC = aoA; lC = lA; }
+      const c = out[k];
+      c[0] = (aoA + aoB + aoC + cAO) * 0.25;
       c[1] = ((lA === 0 ? cSky : lA >> 4) + (lB === 0 ? cSky : lB >> 4) + (lC === 0 ? cSky : lC >> 4) + cSky) / 4;
       c[2] = ((lA === 0 ? cBlk : lA & 15) + (lB === 0 ? cBlk : lB & 15) + (lC === 0 ? cBlk : lC & 15) + cBlk) / 4;
     }
@@ -305,6 +357,7 @@ export class Mesher {
       try { return this.buildSection(world, cx, sy, cz, false); } finally { this.options = saved; }
     }
     this.world = world;
+    this._cells = this.options.smooth ? this._aoCells(world) : null;
     this._flags = faceFlags();
     // the buffers stay allocated between builds (result() copies the used part out)
     const bufs = this._bufs || (this._bufs = [new VBuf(), new VBuf(), new VBuf(), new VBuf()]);
