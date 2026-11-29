@@ -378,7 +378,7 @@ export class Mesher {
       for (const q of model.quads) {
         if (q.cull >= 0 && !visible[q.cull]) continue;
         let buf;
-        if(b.renderLayer==='tripwire')buf=tripwire;else if (b.translucent) buf = trans; else if (q.alpha && !fastLeaves) buf = b.renderLayer==='cutout_mipped'||this.isLeaves(b) ? cutoutMipped : cutout; else buf = solid; // ItemBlockRenderTypes
+        if(b.renderLayer==='tripwire')buf=tripwire;else if (b.translucent) buf = trans; else if (q.alpha && !fastLeaves) buf = b.renderLayer==='cutout_mipped'||b.renderLayer==='cutoutMipped'||this.isLeaves(b) ? cutoutMipped : cutout; else buf = solid; // ItemBlockRenderTypes
         let tint = q.tint < 0 ? 0xffffff : tintCache[q.tint];
         if (tint === undefined) tint = tintCache[q.tint] = this.tintFor(state, q.tint, x, y, z);
         const tr = ((tint >> 16) & 255) / 255, tg = ((tint >> 8) & 255) / 255, tb = (tint & 255) / 255;
