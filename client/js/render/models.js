@@ -156,6 +156,13 @@ export class ModelStore {
         uv[i * 2 + 1] = uvs[j !== 0 && j !== 3 ? 3 : 1];
       }
     }
+    // FaceBakery.bakeQuad (1.14+): the face UVs are pulled towards their centre by the sprite's uvShrinkRatio, so edge
+    // pixels never sample the neighbouring atlas sprite (white specks along block edges far from the origin)
+    const shrink = this.atlas.uvShrink ? this.atlas.uvShrink(tex) : 0;
+    if (shrink) {
+      const cu = (uv[0] + uv[2] + uv[4] + uv[6]) / 4, cv = (uv[1] + uv[3] + uv[5] + uv[7]) / 4;
+      for (let i = 0; i < 4; i++) { uv[i * 2] += (cu - uv[i * 2]) * shrink; uv[i * 2 + 1] += (cv - uv[i * 2 + 1]) * shrink; }
+    }
     // Map to atlas
     const du = (auv[2] - auv[0]) / 16, dv = (auv[3] - auv[1]) / 16;
     for (let i = 0; i < 4; i++) {
