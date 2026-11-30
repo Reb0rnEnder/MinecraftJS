@@ -371,7 +371,8 @@ export class Mesher {
       const x = bx0 + lx, y = by0 + ly, z = bz0 + lz;
       const b = blocks[id];
       if (!b) continue;
-      if (b.isLiquid) { this.renderFluid(state, b, x, y, z, trans, lx, ly, lz); continue; }
+      // lava is drawn in the solid layer, water in the translucent one (BlockLiquid render layers)
+      if (b.isLiquid) { this.renderFluid(state, b, x, y, z, b.isLava ? solid : trans, lx, ly, lz); continue; }
       if (!b.hasModel) continue;
       if (this.options.lod && LOD_SKIP.has(b.name)) continue;
       const model = this.getModel(state, x, y, z);
