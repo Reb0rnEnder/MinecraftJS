@@ -148,8 +148,10 @@ test('waterlogged blocks affect immersion and boats without replacing collision 
 test('ordinary flowing water and lava remain finite and distinct from dry blocks', () => {
   for (const name of ['water', 'lava']) for (const level of [0, 3, 7, 8, 15]) {
     const s = state(name, { level }), result = mesh([at(s)]);
-    assert.ok(result.translucent.byteLength, name + ': level ' + level);
-    assert.equal(result.solid.byteLength + result.cutout.byteLength, 0);
+    // native render layers: water is translucent, lava solid
+    const own = name === 'water' ? result.translucent : result.solid, other = name === 'water' ? result.solid : result.translucent;
+    assert.ok(own.byteLength, name + ': level ' + level);
+    assert.equal(other.byteLength + result.cutout.byteLength, 0);
   }
   const p = new LocalPlayer(); p.setPosition(8.5, 8, 8.5);
   assert.equal(p.handleWaterMovement(worldOf([at(state('oak_slab', { type: 'bottom', waterlogged: false }))])), false);
