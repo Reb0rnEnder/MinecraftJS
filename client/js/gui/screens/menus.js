@@ -107,7 +107,8 @@ export class TitleScreen extends Screen {
     };
     this.buttons.push(prox);
     const label=tr('title.credits'),credits=new Button(22,this.width-this.gui.textWidth(label)-2,this.height-10,this.gui.textWidth(label),10,label,()=>import('./options.js').then(m=>g.screens.open(new m.CreditsAndAttributionScreen(g,this))));
-    credits.render=(gui,mx,my)=>{gui.text(label,credits.x,credits.y,0xffffff,true);if(credits.hovered(mx,my)||credits.focused)gui.rect(credits.x,credits.y+9,credits.x+credits.w,credits.y+10,0xffffffff);};
+    // PlainTextButton: hovered or focused it draws the message with the underlined style (glyph row 8, shadowed like the text)
+    credits.render=(gui,mx,my)=>{gui.text((credits.hovered(mx,my)||credits.focused?'§n':'')+label,credits.x,credits.y,0xffffff,true);};
     this.buttons.push(credits);
   }
 
