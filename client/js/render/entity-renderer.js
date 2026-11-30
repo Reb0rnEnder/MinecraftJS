@@ -561,6 +561,8 @@ export class EntityRenderer {
       }
       if(e.type==='trader_llama')addLayer(M.llama(true),'entity/llama/decor/trader_llama.png',{cull:false});
       if (e.type === 99) v.golemCracks = addLayer(M.ironGolem(), 'entity/iron_golem/iron_golem_crackiness_low.png', { golemCracks: true });
+      // CatCollarLayer: tamed cats wear the dyed collar on a CatModel(0.01F)
+      if (e.type === 'cat') v.catCollar = addLayer(M.cat(0.01), 'entity/cat/cat_collar.png');
       if(e.type===95)v.wolfCollar=addLayer(M.wolf(),'entity/wolf/wolf_collar.png',{wolfCollar:true});
       if (e.type === 91) v.wool = addLayer(M.sheep(true), 'entity/sheep/sheep_fur.png');
       if (e.type === 52 || e.type === 59) addLayer(M.spider(), 'entity/spider_eyes.png', { fullBright: true, transparent: true, additive: true, depthWrite: false, eyes: true });
@@ -569,6 +571,8 @@ export class EntityRenderer {
       if (e.type === 'strider') v.saddle=addLayer(M.strider(),'entity/strider/strider_saddle.png');
       if (e.type === 90) v.saddle = addLayer(M.pig(), 'entity/pig/pig_saddle.png');
       if (e.type === 50) v.charge = addLayer(M.creeper(), () => this.game.assets.texture('entity/creeper/creeper_armor.png', { wrap: 'repeat' }), { transparent: true, additive: true, fullBright: true, depthWrite: false, charge: true });
+      // Wither aura (LayerWitherAura / WitherArmorLayer): the 0.5-inflated model with the scrolling armour texture
+      if (e.type === 64) v.witherAura = addLayer(M.wither(0.5), () => this.game.assets.texture('entity/wither/wither_armor.png', { wrap: 'repeat' }), { transparent: true, additive: true, fullBright: true, depthWrite: false });
       if (e.type === 100) {
         const markings = ['', 'white', 'whitefield', 'whitedots', 'blackdots'][((e.horseVariant || 0) >> 8) & 0xff];
         if (markings && (e.horseType || 0) === 0) addLayer(M.horse(), 'entity/horse/horse_markings_' + markings + '.png');
@@ -1471,6 +1475,13 @@ export class EntityRenderer {
       v.fishPattern.mat.params.setTint(pattern[0], pattern[1], pattern[2], 1);
     }
     if (v.mushroomBack) { const vis = !e.child && !e.invisible; v.mushroomBack.visible = vis; if (v.mushroomHead) v.mushroomHead.visible = vis; }
+    if(v.catCollar){v.catCollar.obj.visible=!!e.tamed&&!e.invisible;v.catCollar.mat.params.setTint(...wolfCollarColor(e),1);}
+    if (v.witherAura) {
+      // shown while the wither is at or below half health; texture offset cos(t * 0.02) * 3, t * 0.01, tinted 0.5
+      const powered = !e.invisible && (e.health ?? 300) <= (e.maxHealth || 300) / 2, t = e.ticks + partial;
+      v.witherAura.obj.visible = powered;
+      if (powered) { v.witherAura.mat.params.setUvTransform((Math.cos(t * 0.02) * 3) % 1, (t * 0.01) % 1, 0); v.witherAura.mat.params.setTint(0.5, 0.5, 0.5, 1); }
+    }
     if (v.charge) {
       v.charge.obj.visible = !!e.powered && !e.invisible;
       if (e.powered) {
