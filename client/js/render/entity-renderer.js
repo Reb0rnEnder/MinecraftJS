@@ -1025,7 +1025,14 @@ export class EntityRenderer {
         case 53: sx = sy = sz = 6; break;
         case 59: sx = sy = sz = 0.7; break;
         case 56: sx = sy = sz = 4.5; break;
-        case 64: sx = sy = sz = 2; break;
+        case 64: {
+          // RenderWither: shrinks while charging (2 - (invul - partial) / 220 * 0.5) and shows the invulnerable
+          // texture, blinking every 5 ticks once 80 or fewer remain
+          const inv = e.invulTime || 0;
+          sx = sy = sz = inv > 0 ? 2 - (inv - partial) / 220 * 0.5 : 2;
+          v.mainMat.tex = inv > 0 && (inv > 80 || Math.floor(inv / 5) % 2 !== 1) ? 'entity/wither/wither_invulnerable.png' : 'entity/wither/wither.png';
+          break;
+        }
         case 65: sx = sy = sz = 0.35; break;
         case 55: case 62: { const s = e.size || 1; sx = sy = sz = s; break; }
         case 50: {
