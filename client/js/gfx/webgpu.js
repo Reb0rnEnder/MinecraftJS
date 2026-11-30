@@ -27,9 +27,10 @@ struct VOut { @builtin(position) pos: vec4f, @location(0) uv: vec2f, @location(1
 const SHADERS = {
   terrain: `
 @vertex fn vs(@location(0) pp: vec4f, @location(1) uv: vec2f, @location(2) col: vec4f, @location(3) light: vec2f) -> VOut {
-  let p = pp.xyz * (65535.0 / 2048.0) - 8.0;
-  var o: VOut; let mv = G.view * D.model * vec4f(p, 1.0);
-  o.pos = project(mv); o.uv = uv; o.col = vec4f(col.rgb, 1.0); o.light = vec2f(light.x*15.0,dynamicBlockLight((D.model*vec4f(p,1.0)).xyz,light.y*15.0)); o.depth = length(mv.xyz); o.shade = 1.0; return o;
+  let p = floor(pp.xyz * 65535.0 + 0.5) / 2048.0 - 8.0; // exact grid position (no cracks between sections far from the origin)
+  // world position first: G.view * D.model would round a per-section model-view translation and crack shared edges
+  var o: VOut; let world = D.model * vec4f(p, 1.0); let mv = G.view * world;
+  o.pos = project(mv); o.uv = uv; o.col = vec4f(col.rgb, 1.0); o.light = vec2f(light.x*15.0,dynamicBlockLight(world.xyz,light.y*15.0)); o.depth = length(mv.xyz); o.shade = 1.0; return o;
 }
 @fragment fn fs(i: VOut) -> @location(0) vec4f {
   let t = textureSampleBias(tex0, samp0, i.uv, D.p[0].z); // D.p[0].z: mip bias (far LOD sections)
