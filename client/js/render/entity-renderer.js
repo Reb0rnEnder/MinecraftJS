@@ -900,6 +900,9 @@ export class EntityRenderer {
             n.addDrawable(mesh, this._mat(v, this.atlasTex, { alphaTest: 0.1, fullBright }));
             v.billboard = n;
             v.root.add(n);
+            // RenderSnowball draws the stack through renderItem, so potions with effects and bottles o' enchanting keep
+            // their enchantment glint in flight
+            if (this.game.items.hasEffect?.(item)) { n.userData.glint = true; v.glintNode = n; }
             // RenderSnowball draws the whole item: the potion's liquid layer tinted with PotionUtils.getColor
             const over = name === 'potion' && m.layers.length > 1 ? this.game.assets.atlas.entries.get(m.layers[0]) : null;
             if (over) {
@@ -1126,6 +1129,7 @@ export class EntityRenderer {
           case 'living': this._renderLiving(e, v, p, partial); updateRiptide(e, v, partial); break;
           case 'dragon': this._renderDragon(e, v, partial); break;
           case 'item': this._renderItem(e, v, p, partial); break;
+          case 'projectile': if (v.glintNode) this.glints.push(v.glintNode); break;
           case 'xp': this._renderXp(e, v, partial); break;
           case 'arrow': this._renderArrow(e, v, partial); break;
           case 'jar_projectile': this._renderJarProjectile(e, v, partial); break;
