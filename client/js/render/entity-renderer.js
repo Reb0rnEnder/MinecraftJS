@@ -787,6 +787,7 @@ export class EntityRenderer {
           const ir = this.game.itemRenderer;
           // EntityPotion carries its ItemStack (splash or lingering potion) in metadata
           const item = e.type === 73 ? (e.item || { id: 438, damage: 0, count: 1 }) : { id: itemId, damage: 0, count: 1 };
+          if (e.type === 73) v.potionKey = e.item ? ir.iconKey(e.item) : null;
           const m = ir.modelFor(item);
           const layer = m.layers && m.layers[m.layers.length > 1 ? 1 : 0];
           const entry = layer ? this.game.assets.atlas.entries.get(layer) : null;
@@ -801,6 +802,9 @@ export class EntityRenderer {
             n.addDrawable(mesh, this._mat(v, this.atlasTex, { alphaTest: 0.1, fullBright }));
             v.billboard = n;
             v.root.add(n);
+            // RenderSnowball draws the stack through renderItem, so potions with effects and bottles o' enchanting keep
+            // their enchantment glint in flight
+            if (this.game.items.hasEffect?.(item)) { n.userData.glint = true; v.glintNode = n; }
             // RenderSnowball draws the whole item: the potion's liquid layer tinted with PotionUtils.getColor
             const over = e.type === 73 && m.layers.length > 1 ? this.game.assets.atlas.entries.get(m.layers[0]) : null;
             if (over) {
@@ -957,6 +961,8 @@ export class EntityRenderer {
     for (const e of list) {
       let v = this.visuals.get(e.id);
       if (v && v.kind === 'living' && e.kind === 'mob' && this._texFor(e) !== v.texPath) { this.remove(e); v = null; }
+      // a thrown potion's stack (EntityPotion.ITEM) can arrive after the first frame: rebuild for its colour/model
+      if (v && e.kind === 'projectile' && e.type === 73 && v.potionKey !== (e.item ? this.game.itemRenderer.iconKey(e.item) : null)) { this.remove(e); v = null; }
       const p = g.entities.interp(e, partial);
       const dx = p.x - camPos[0], dy = p.y - camPos[1], dz = p.z - camPos[2];
       const d2 = dx * dx + dy * dy + dz * dz;
@@ -1001,6 +1007,7 @@ export class EntityRenderer {
           case 'living': this._renderLiving(e, v, p, partial); break;
           case 'dragon': this._renderDragon(e, v, partial); break;
           case 'item': this._renderItem(e, v, p, partial); break;
+          case 'projectile': if (v.glintNode) this.glints.push(v.glintNode); break;
           case 'xp': this._renderXp(e, v, partial); break;
           case 'arrow': this._renderArrow(e, v, partial); break;
           case 'jar_projectile': this._renderJarProjectile(e, v, partial); break;
@@ -1524,7 +1531,10 @@ export class EntityRenderer {
 
   _renderItem(e, v, p, partial) {
     const it = e.item;
-    const key = it ? it.id + ':' + it.damage + ':' + Math.min(5, it.count) + ':' + (this.game.items.hasEffect(it) ? 1 : 0) : null;
+    // the icon key carries NBT-driven looks (potion and leather colours, firework stars), so a stack whose tag arrives or
+    // changes rebuilds its mesh; copies follow RenderEntityItem's model count
+    const copiesFor = count => count > 48 ? 5 : count > 32 ? 4 : count > 16 ? 3 : count > 1 ? 2 : 1;
+    const key = it ? this.game.itemRenderer.iconKey(it) + ':' + copiesFor(it.count) + ':' + (this.game.items.hasEffect(it) ? 1 : 0) : null;
     if (key !== v.itemKey) {
       v.itemKey = key;
       if (v.inner) v.root.remove(v.inner);

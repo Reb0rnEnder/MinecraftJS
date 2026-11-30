@@ -370,6 +370,8 @@ export class EntityManager {
       const small = !!(m[11] & 1), marker = !!(m[11] & 16);
       if (marker) { e.width = 0; e.height = 0; } else if (small) { e.width = 0.25; e.height = 0.9875; } else { e.width = 0.5; e.height = 1.975; }
     }
+    // EntityPotion.ITEM: the thrown splash / lingering potion stack (its colour and model)
+    if (e.kind === 'projectile' && e.type === 73 && m[6]) e.item = m[6];
     if (e.kind === 'projectile' && e.type === 76) {
       if (m[6]) e.item = m[6];
       if (m[7] !== undefined) e.boostedId = m[7]; // EntityFireworkRocket.BOOSTED_ENTITY_ID (elytra boost)
