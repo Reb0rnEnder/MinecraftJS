@@ -1327,10 +1327,12 @@
       "phase": "P15",
       "scope": "experiment",
       "title": "Bundles and trade-rebalance experiment acceptance",
-      "reason": "Creative feature masks are native; enabled feature consumers/trades are not fully accepted.",
+      "reason": "Creative feature masks are native. Bundles use the native bundle_contents component (BundleContents fractions, shulker-box refusal, stackable-only merging, feature-flag gating) and the update_1_21 mobs render natively: bogged, breeze (jar keyframe clips, wind and eye layers), wind charges and the ominous item spawner. The spawner renderer is not visually verified (vanilla 1.20.6 discards spawn_item_after_ticks from NBT). Enabled feature trades are not fully accepted.",
       "evidence": [
         "client/js/gui/creative-data-1.20.6.js",
-        "client/js/game/bundle.js"
+        "client/js/game/bundle.js",
+        "tools/test-bundles.mjs",
+        "tools/test-trial-mobs-1.20.6.mjs"
       ],
       "acceptance": "Both enabled/disabled cases match target behavior with native components and server-owned trades."
     },
