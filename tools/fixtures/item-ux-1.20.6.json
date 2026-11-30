@@ -849,7 +849,7 @@
   ],
   "clientJarSha1": "05b6f1c6b46a29d6ea82b4e0d42190e42402030f",
   "extractorSha256": "3667a1276f139279c0e30f6c5110d8c8c922953573605f1cf7adbf511415b1ea",
-  "inputsSha256": "6c10b1b7113a6c3709004a2ad01576e1758e437ec78670764c578e63010bcce8",
+  "inputsSha256": "a60f71bf596447d0bd3b3525edaf003af5c067630c1f04c5dd36dd0ef3cc7989",
   "minecraftVersion": "1.20.6",
   "samples": [
     {
@@ -4988,6 +4988,4943 @@
         }
       ],
       "wire": "AcUGAgAJAQ0CARIA"
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:stone"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            6
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "count": 1,
+        "id": "minecraft:stone"
+      },
+      "label": "component_empty_patch",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Stone",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AQEAAA=="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:stone"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:custom_data": {
+            "bar": "baz",
+            "foo": 1,
+            "list": [
+              1,
+              2,
+              3
+            ]
+          }
+        },
+        "count": 1,
+        "id": "minecraft:stone"
+      },
+      "label": "component_custom_data",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Stone",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AQEBAAAKCAADYmFyAANiYXoBAANmb28BBwAEbGlzdAAAAAMBAgMA"
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:stone"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            6
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:max_stack_size": 16
+        },
+        "count": 1,
+        "id": "minecraft:stone"
+      },
+      "label": "component_max_stack_size",
+      "maxDamage": 0,
+      "maxStack": 16,
+      "name": "Stone",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AQEBAAEQ"
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:stone"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:max_damage": 100,
+          "minecraft:max_stack_size": 1
+        },
+        "count": 1,
+        "id": "minecraft:stone"
+      },
+      "label": "component_max_damage",
+      "maxDamage": 100,
+      "maxStack": 1,
+      "name": "Stone",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AQECAAJkAQE="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.diamond_sword"
+            }
+          ],
+          "text": ""
+        },
+        "",
+        {
+          "color": "gray",
+          "translate": "item.modifiers.mainhand"
+        },
+        {
+          "color": "blue",
+          "translate": "attribute.modifier.plus.0",
+          "with": [
+            "6",
+            {
+              "translate": "attribute.name.generic.attack_damage"
+            }
+          ]
+        },
+        {
+          "color": "red",
+          "translate": "attribute.modifier.take.0",
+          "with": [
+            "2.4",
+            {
+              "translate": "attribute.name.generic.attack_speed"
+            }
+          ]
+        },
+        {
+          "translate": "item.durability",
+          "with": [
+            1524,
+            1561
+          ]
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:diamond_sword"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            9
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 37,
+      "damageable": true,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:damage": 37
+        },
+        "count": 1,
+        "id": "minecraft:diamond_sword"
+      },
+      "label": "component_damage",
+      "maxDamage": 1561,
+      "maxStack": 1,
+      "name": "Diamond Sword",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.diamond_sword"
+            }
+          ],
+          "text": ""
+        },
+        "",
+        {
+          "color": "gray",
+          "translate": "item.modifiers.mainhand"
+        },
+        {
+          "color": "blue",
+          "translate": "attribute.modifier.plus.0",
+          "with": [
+            "6",
+            {
+              "translate": "attribute.name.generic.attack_damage"
+            }
+          ]
+        },
+        {
+          "color": "red",
+          "translate": "attribute.modifier.take.0",
+          "with": [
+            "2.4",
+            {
+              "translate": "attribute.name.generic.attack_speed"
+            }
+          ]
+        }
+      ],
+      "wire": "AcUGAQADJQ=="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.diamond_sword"
+            }
+          ],
+          "text": ""
+        },
+        "",
+        {
+          "color": "gray",
+          "translate": "item.modifiers.mainhand"
+        },
+        {
+          "color": "blue",
+          "translate": "attribute.modifier.plus.0",
+          "with": [
+            "6",
+            {
+              "translate": "attribute.name.generic.attack_damage"
+            }
+          ]
+        },
+        {
+          "color": "red",
+          "translate": "attribute.modifier.take.0",
+          "with": [
+            "2.4",
+            {
+              "translate": "attribute.name.generic.attack_speed"
+            }
+          ]
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:diamond_sword"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            10
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:unbreakable": {
+            "show_in_tooltip": false
+          }
+        },
+        "count": 1,
+        "id": "minecraft:diamond_sword"
+      },
+      "label": "component_unbreakable",
+      "maxDamage": 1561,
+      "maxStack": 1,
+      "name": "Diamond Sword",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.diamond_sword"
+            }
+          ],
+          "text": ""
+        },
+        "",
+        {
+          "color": "gray",
+          "translate": "item.modifiers.mainhand"
+        },
+        {
+          "color": "blue",
+          "translate": "attribute.modifier.plus.0",
+          "with": [
+            "6",
+            {
+              "translate": "attribute.name.generic.attack_damage"
+            }
+          ]
+        },
+        {
+          "color": "red",
+          "translate": "attribute.modifier.take.0",
+          "with": [
+            "2.4",
+            {
+              "translate": "attribute.name.generic.attack_speed"
+            }
+          ]
+        }
+      ],
+      "wire": "AcUGAQAEAA=="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "bold": true,
+              "color": "red",
+              "text": "Named"
+            }
+          ],
+          "italic": true,
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:stone"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:custom_name": "{\"text\":\"Named\",\"color\":\"red\",\"bold\":true}"
+        },
+        "count": 1,
+        "id": "minecraft:stone"
+      },
+      "label": "component_custom_name",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Named",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "bold": true,
+              "color": "red",
+              "text": "Named"
+            }
+          ],
+          "italic": true,
+          "text": ""
+        }
+      ],
+      "wire": "AQEBAAUKCAAFY29sb3IAA3JlZAgABHRleHQABU5hbWVkAQAEYm9sZAEA"
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.dirt"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:stone"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:item_name": "{\"translate\":\"block.minecraft.dirt\"}"
+        },
+        "count": 1,
+        "id": "minecraft:stone"
+      },
+      "label": "component_item_name",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Dirt",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.dirt"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AQEBAAYKCAAJdHJhbnNsYXRlABRibG9jay5taW5lY3JhZnQuZGlydAA="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_purple",
+          "italic": true,
+          "text": "line one"
+        },
+        {
+          "color": "#123456",
+          "italic": false,
+          "text": "line two"
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:stone"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            6
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:lore": [
+            "\"line one\"",
+            "{\"text\":\"line two\",\"italic\":false,\"color\":\"#123456\"}"
+          ]
+        },
+        "count": 1,
+        "id": "minecraft:stone"
+      },
+      "label": "component_lore",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Stone",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_purple",
+          "italic": true,
+          "text": "line one"
+        },
+        {
+          "color": "#123456",
+          "italic": false,
+          "text": "line two"
+        }
+      ],
+      "wire": "AQEBAAcCCAAIbGluZSBvbmUKCAAFY29sb3IAByMxMjM0NTYIAAR0ZXh0AAhsaW5lIHR3bwEABml0YWxpYwAA"
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "light_purple",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:stone"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            6
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:rarity": "epic"
+        },
+        "count": 1,
+        "id": "minecraft:stone"
+      },
+      "label": "component_rarity",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Stone",
+      "rarity": "epic",
+      "tooltip": [
+        {
+          "color": "light_purple",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AQEBAAgD"
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "aqua",
+          "extra": [
+            {
+              "translate": "item.minecraft.diamond_sword"
+            }
+          ],
+          "text": ""
+        },
+        "",
+        {
+          "color": "gray",
+          "translate": "item.modifiers.mainhand"
+        },
+        {
+          "color": "blue",
+          "translate": "attribute.modifier.plus.0",
+          "with": [
+            "6",
+            {
+              "translate": "attribute.name.generic.attack_damage"
+            }
+          ]
+        },
+        {
+          "color": "red",
+          "translate": "attribute.modifier.take.0",
+          "with": [
+            "2.4",
+            {
+              "translate": "attribute.name.generic.attack_speed"
+            }
+          ]
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:diamond_sword"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            9
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": true,
+      "duration": 0,
+      "foil": true,
+      "input": {
+        "components": {
+          "minecraft:enchantments": {
+            "levels": {
+              "minecraft:looting": 2,
+              "minecraft:sharpness": 3
+            },
+            "show_in_tooltip": false
+          }
+        },
+        "count": 1,
+        "id": "minecraft:diamond_sword"
+      },
+      "label": "component_enchantments",
+      "maxDamage": 1561,
+      "maxStack": 1,
+      "name": "Diamond Sword",
+      "rarity": "rare",
+      "tooltip": [
+        {
+          "color": "aqua",
+          "extra": [
+            {
+              "translate": "item.minecraft.diamond_sword"
+            }
+          ],
+          "text": ""
+        },
+        "",
+        {
+          "color": "gray",
+          "translate": "item.modifiers.mainhand"
+        },
+        {
+          "color": "blue",
+          "translate": "attribute.modifier.plus.0",
+          "with": [
+            "6",
+            {
+              "translate": "attribute.name.generic.attack_damage"
+            }
+          ]
+        },
+        {
+          "color": "red",
+          "translate": "attribute.modifier.take.0",
+          "with": [
+            "2.4",
+            {
+              "translate": "attribute.name.generic.attack_speed"
+            }
+          ]
+        }
+      ],
+      "wire": "AcUGAQAJAhICDQMA"
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:stone"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:can_place_on": {
+            "predicates": [
+              {
+                "blocks": "minecraft:dirt"
+              },
+              {
+                "blocks": [
+                  "minecraft:oak_log",
+                  "minecraft:birch_log"
+                ],
+                "state": {
+                  "axis": "y"
+                }
+              }
+            ],
+            "show_in_tooltip": false
+          }
+        },
+        "count": 1,
+        "id": "minecraft:stone"
+      },
+      "label": "component_can_place_on",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Stone",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AQEBAAoCAQIJAAABAy4wAQEEYXhpcwEBeQAA"
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.diamond_pickaxe"
+            }
+          ],
+          "text": ""
+        },
+        "",
+        {
+          "color": "gray",
+          "translate": "item.modifiers.mainhand"
+        },
+        {
+          "color": "blue",
+          "translate": "attribute.modifier.plus.0",
+          "with": [
+            "4",
+            {
+              "translate": "attribute.name.generic.attack_damage"
+            }
+          ]
+        },
+        {
+          "color": "red",
+          "translate": "attribute.modifier.take.0",
+          "with": [
+            "2.8",
+            {
+              "translate": "attribute.name.generic.attack_speed"
+            }
+          ]
+        },
+        "",
+        {
+          "color": "gray",
+          "translate": "item.canBreak"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "block.minecraft.stone"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "block.minecraft.granite"
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:diamond_pickaxe"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            10
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": true,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:can_break": {
+            "blocks": [
+              "minecraft:stone",
+              "minecraft:granite"
+            ],
+            "nbt": "{Lock:\"x\"}"
+          }
+        },
+        "count": 1,
+        "id": "minecraft:diamond_pickaxe"
+      },
+      "label": "component_can_break",
+      "maxDamage": 1561,
+      "maxStack": 1,
+      "name": "Diamond Pickaxe",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.diamond_pickaxe"
+            }
+          ],
+          "text": ""
+        },
+        "",
+        {
+          "color": "gray",
+          "translate": "item.modifiers.mainhand"
+        },
+        {
+          "color": "blue",
+          "translate": "attribute.modifier.plus.0",
+          "with": [
+            "4",
+            {
+              "translate": "attribute.name.generic.attack_damage"
+            }
+          ]
+        },
+        {
+          "color": "red",
+          "translate": "attribute.modifier.take.0",
+          "with": [
+            "2.8",
+            {
+              "translate": "attribute.name.generic.attack_speed"
+            }
+          ]
+        },
+        "",
+        {
+          "color": "gray",
+          "translate": "item.canBreak"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "block.minecraft.stone"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "block.minecraft.granite"
+        }
+      ],
+      "wire": "AccGAQALAQEDAQIAAQoIAARMb2NrAAF4AAE="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:stone"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            6
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:attribute_modifiers": {
+            "modifiers": [
+              {
+                "amount": 3.5,
+                "name": "bonus",
+                "operation": "add_multiplied_base",
+                "slot": "mainhand",
+                "type": "minecraft:generic.attack_damage",
+                "uuid": [
+                  1,
+                  2,
+                  3,
+                  4
+                ]
+              }
+            ],
+            "show_in_tooltip": false
+          }
+        },
+        "count": 1,
+        "id": "minecraft:stone"
+      },
+      "label": "component_attribute_modifiers",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Stone",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AQEBAAwBAgAAAAEAAAACAAAAAwAAAAQFYm9udXNADAAAAAAAAAEBAA=="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:stone"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:custom_model_data": 123456
+        },
+        "count": 1,
+        "id": "minecraft:stone"
+      },
+      "label": "component_custom_model_data",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Stone",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AQEBAA3AxAc="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:stone"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:hide_additional_tooltip": {}
+        },
+        "count": 1,
+        "id": "minecraft:stone"
+      },
+      "label": "component_hide_additional_tooltip",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Stone",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AQEBAA4="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:hide_tooltip": {}
+        },
+        "count": 1,
+        "id": "minecraft:stone"
+      },
+      "label": "component_hide_tooltip",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Stone",
+      "rarity": "common",
+      "tooltip": [],
+      "wire": "AQEBAA8="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.diamond_sword"
+            }
+          ],
+          "text": ""
+        },
+        "",
+        {
+          "color": "gray",
+          "translate": "item.modifiers.mainhand"
+        },
+        {
+          "color": "blue",
+          "translate": "attribute.modifier.plus.0",
+          "with": [
+            "6",
+            {
+              "translate": "attribute.name.generic.attack_damage"
+            }
+          ]
+        },
+        {
+          "color": "red",
+          "translate": "attribute.modifier.take.0",
+          "with": [
+            "2.4",
+            {
+              "translate": "attribute.name.generic.attack_speed"
+            }
+          ]
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:diamond_sword"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            9
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": true,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:repair_cost": 7
+        },
+        "count": 1,
+        "id": "minecraft:diamond_sword"
+      },
+      "label": "component_repair_cost",
+      "maxDamage": 1561,
+      "maxStack": 1,
+      "name": "Diamond Sword",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.diamond_sword"
+            }
+          ],
+          "text": ""
+        },
+        "",
+        {
+          "color": "gray",
+          "translate": "item.modifiers.mainhand"
+        },
+        {
+          "color": "blue",
+          "translate": "attribute.modifier.plus.0",
+          "with": [
+            "6",
+            {
+              "translate": "attribute.name.generic.attack_damage"
+            }
+          ]
+        },
+        {
+          "color": "red",
+          "translate": "attribute.modifier.take.0",
+          "with": [
+            "2.4",
+            {
+              "translate": "attribute.name.generic.attack_speed"
+            }
+          ]
+        }
+      ],
+      "wire": "AcUGAQAQBw=="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:stone"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": true,
+      "input": {
+        "components": {
+          "minecraft:enchantment_glint_override": true
+        },
+        "count": 1,
+        "id": "minecraft:stone"
+      },
+      "label": "component_enchantment_glint_override",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Stone",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AQEBABIB"
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.arrow"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:arrow"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:intangible_projectile": {}
+        },
+        "count": 1,
+        "id": "minecraft:arrow"
+      },
+      "label": "component_intangible_projectile",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Arrow",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.arrow"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AaEGAQATCgA="
+    },
+    {
+      "action": "eat",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:stone"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 50,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:food": {
+            "can_always_eat": true,
+            "eat_seconds": 2.5,
+            "effects": [
+              {
+                "effect": {
+                  "amplifier": 1,
+                  "duration": 100,
+                  "id": "minecraft:speed"
+                },
+                "probability": 0.5
+              }
+            ],
+            "nutrition": 4,
+            "saturation": 1.25
+          }
+        },
+        "count": 1,
+        "id": "minecraft:stone"
+      },
+      "label": "component_food",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Stone",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AQEBABQEP6AAAAFAIAAAAQABZAABAQA/AAAA"
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:stone"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:fire_resistant": {}
+        },
+        "count": 1,
+        "id": "minecraft:stone"
+      },
+      "label": "component_fire_resistant",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Stone",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AQEBABU="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:stone"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:tool": {
+            "damage_per_block": 2,
+            "default_mining_speed": 2,
+            "rules": [
+              {
+                "blocks": [
+                  "minecraft:stone",
+                  "minecraft:cobblestone"
+                ],
+                "correct_for_drops": true,
+                "speed": 8
+              },
+              {
+                "blocks": [
+                  "minecraft:cobweb"
+                ],
+                "speed": 15
+              }
+            ]
+          }
+        },
+        "count": 1,
+        "id": "minecraft:stone"
+      },
+      "label": "component_tool",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Stone",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.stone"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AQEBABYCAwEMAUEAAAABAQJ6AUFwAAAAQAAAAAI="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "yellow",
+          "extra": [
+            {
+              "translate": "item.minecraft.enchanted_book"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "gray",
+          "translate": "enchantment.minecraft.mending"
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:enchanted_book"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            8
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": true,
+      "input": {
+        "components": {
+          "minecraft:stored_enchantments": {
+            "levels": {
+              "minecraft:mending": 1
+            }
+          }
+        },
+        "count": 1,
+        "id": "minecraft:enchanted_book"
+      },
+      "label": "component_stored_enchantments",
+      "maxDamage": 0,
+      "maxStack": 1,
+      "name": "Enchanted Book",
+      "rarity": "uncommon",
+      "tooltip": [
+        {
+          "color": "yellow",
+          "extra": [
+            {
+              "translate": "item.minecraft.enchanted_book"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "gray",
+          "translate": "enchantment.minecraft.mending"
+        }
+      ],
+      "wire": "AdoIAQAXASgBAQ=="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.leather_helmet"
+            }
+          ],
+          "text": ""
+        },
+        "",
+        {
+          "color": "gray",
+          "translate": "item.modifiers.head"
+        },
+        {
+          "color": "blue",
+          "translate": "attribute.modifier.plus.0",
+          "with": [
+            "1",
+            {
+              "translate": "attribute.name.generic.armor"
+            }
+          ]
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:leather_helmet"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            9
+          ]
+        }
+      ],
+      "colors": [
+        16711935,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": true,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:dyed_color": {
+            "rgb": 16711935,
+            "show_in_tooltip": false
+          }
+        },
+        "count": 1,
+        "id": "minecraft:leather_helmet"
+      },
+      "label": "component_dyed_color",
+      "maxDamage": 55,
+      "maxStack": 1,
+      "name": "Leather Cap",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.leather_helmet"
+            }
+          ],
+          "text": ""
+        },
+        "",
+        {
+          "color": "gray",
+          "translate": "item.modifiers.head"
+        },
+        {
+          "color": "blue",
+          "translate": "attribute.modifier.plus.0",
+          "with": [
+            "1",
+            {
+              "translate": "attribute.name.generic.armor"
+            }
+          ]
+        }
+      ],
+      "wire": "AdgGAQAYAP8A/wA="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.filled_map"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "gray",
+          "translate": "filled_map.unknown"
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:filled_map"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            8
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        255
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:map_color": 255
+        },
+        "count": 1,
+        "id": "minecraft:filled_map"
+      },
+      "label": "component_map_color",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Map",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.filled_map"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AdYHAQAZAAAA/w=="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.filled_map"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "gray",
+          "translate": "filled_map.unknown"
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:filled_map"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            9
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        4603950
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:map_id": 42
+        },
+        "count": 1,
+        "id": "minecraft:filled_map"
+      },
+      "label": "component_map_id",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Map",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.filled_map"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "gray",
+          "translate": "filled_map.id",
+          "with": [
+            42
+          ]
+        }
+      ],
+      "wire": "AdYHAQAaKg=="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.filled_map"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "gray",
+          "translate": "filled_map.unknown"
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:filled_map"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            8
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        4603950
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:map_decorations": {
+            "cross": {
+              "rotation": 90,
+              "type": "minecraft:red_x",
+              "x": 12.5,
+              "z": -3
+            }
+          }
+        },
+        "count": 1,
+        "id": "minecraft:filled_map"
+      },
+      "label": "component_map_decorations",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Map",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.filled_map"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AdYHAQAbCgoABWNyb3NzBQAIcm90YXRpb25CtAAABgABeEApAAAAAAAABgABesAIAAAAAAAACAAEdHlwZQAPbWluZWNyYWZ0OnJlZF94AAA="
+    },
+    {
+      "action": "crossbow",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.crossbow"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "extra": [
+            " ",
+            {
+              "color": "white",
+              "hoverEvent": {
+                "action": "show_item",
+                "contents": {
+                  "count": 1,
+                  "id": "minecraft:arrow"
+                }
+              },
+              "translate": "chat.square_brackets",
+              "with": [
+                {
+                  "extra": [
+                    {
+                      "translate": "item.minecraft.arrow"
+                    }
+                  ],
+                  "text": ""
+                }
+              ]
+            }
+          ],
+          "translate": "item.minecraft.crossbow.projectile"
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:crossbow"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            9
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": true,
+      "duration": 28,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:charged_projectiles": [
+            {
+              "count": 1,
+              "id": "minecraft:arrow"
+            },
+            {
+              "components": {
+                "minecraft:fireworks": {
+                  "flight_duration": 1
+                }
+              },
+              "count": 1,
+              "id": "minecraft:firework_rocket"
+            }
+          ]
+        },
+        "count": 1,
+        "id": "minecraft:crossbow"
+      },
+      "label": "component_charged_projectiles",
+      "maxDamage": 465,
+      "maxStack": 1,
+      "name": "Crossbow",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.crossbow"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "extra": [
+            " ",
+            {
+              "color": "white",
+              "hoverEvent": {
+                "action": "show_item",
+                "contents": {
+                  "count": 1,
+                  "id": "minecraft:arrow"
+                }
+              },
+              "translate": "chat.square_brackets",
+              "with": [
+                {
+                  "extra": [
+                    {
+                      "translate": "item.minecraft.arrow"
+                    }
+                  ],
+                  "text": ""
+                }
+              ]
+            }
+          ],
+          "translate": "item.minecraft.crossbow.projectile"
+        }
+      ],
+      "wire": "AaUJAQAdAgGhBgAAAdgIAAA="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.bundle"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "gray",
+          "translate": "item.minecraft.bundle.fullness",
+          "with": [
+            69,
+            64
+          ]
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:bundle"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:bundle_contents": [
+            {
+              "count": 5,
+              "id": "minecraft:stone"
+            },
+            {
+              "components": {
+                "minecraft:damage": 3
+              },
+              "count": 1,
+              "id": "minecraft:diamond_sword"
+            }
+          ]
+        },
+        "count": 1,
+        "id": "minecraft:bundle"
+      },
+      "label": "component_bundle_contents",
+      "maxDamage": 0,
+      "maxStack": 1,
+      "name": "Bundle",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.bundle"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "gray",
+          "translate": "item.minecraft.bundle.fullness",
+          "with": [
+            69,
+            64
+          ]
+        }
+      ],
+      "wire": "AaIHAQAeAgUBAAABxQYBAAMD"
+    },
+    {
+      "action": "drink",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.potion.effect.swiftness"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "blue",
+          "translate": "potion.withDuration",
+          "with": [
+            {
+              "translate": "effect.minecraft.speed"
+            },
+            "03:00"
+          ]
+        },
+        {
+          "color": "blue",
+          "translate": "potion.withDuration",
+          "with": [
+            {
+              "translate": "potion.withAmplifier",
+              "with": [
+                {
+                  "translate": "effect.minecraft.luck"
+                },
+                {
+                  "translate": "potion.potency.1"
+                }
+              ]
+            },
+            "00:10"
+          ]
+        },
+        "",
+        {
+          "color": "dark_purple",
+          "translate": "potion.whenDrank"
+        },
+        {
+          "color": "blue",
+          "translate": "attribute.modifier.plus.2",
+          "with": [
+            "20",
+            {
+              "translate": "attribute.name.generic.movement_speed"
+            }
+          ]
+        },
+        {
+          "color": "blue",
+          "translate": "attribute.modifier.plus.0",
+          "with": [
+            "2",
+            {
+              "translate": "attribute.name.generic.luck"
+            }
+          ]
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:potion"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        1193046,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 32,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:potion_contents": {
+            "custom_color": 1193046,
+            "custom_effects": [
+              {
+                "ambient": true,
+                "amplifier": 1,
+                "duration": 200,
+                "id": "minecraft:luck",
+                "show_icon": true,
+                "show_particles": false
+              }
+            ],
+            "potion": "minecraft:swiftness"
+          }
+        },
+        "count": 1,
+        "id": "minecraft:potion"
+      },
+      "label": "component_potion_contents",
+      "maxDamage": 0,
+      "maxStack": 1,
+      "name": "Potion of Swiftness",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.potion.effect.swiftness"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "blue",
+          "translate": "potion.withDuration",
+          "with": [
+            {
+              "translate": "effect.minecraft.speed"
+            },
+            "03:00"
+          ]
+        },
+        {
+          "color": "blue",
+          "translate": "potion.withDuration",
+          "with": [
+            {
+              "translate": "potion.withAmplifier",
+              "with": [
+                {
+                  "translate": "effect.minecraft.luck"
+                },
+                {
+                  "translate": "potion.potency.1"
+                }
+              ]
+            },
+            "00:10"
+          ]
+        },
+        "",
+        {
+          "color": "dark_purple",
+          "translate": "potion.whenDrank"
+        },
+        {
+          "color": "blue",
+          "translate": "attribute.modifier.plus.2",
+          "with": [
+            "20",
+            {
+              "translate": "attribute.name.generic.movement_speed"
+            }
+          ]
+        },
+        {
+          "color": "blue",
+          "translate": "attribute.modifier.plus.0",
+          "with": [
+            "2",
+            {
+              "translate": "attribute.name.generic.luck"
+            }
+          ]
+        }
+      ],
+      "wire": "AeYHAQAfAQ0BABI0VgEZAcgBAQABAA=="
+    },
+    {
+      "action": "eat",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.suspicious_stew"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:suspicious_stew"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            8
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 32,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:suspicious_stew_effects": [
+            {
+              "duration": 100,
+              "id": "minecraft:night_vision"
+            },
+            {
+              "duration": 40,
+              "id": "minecraft:poison"
+            }
+          ]
+        },
+        "count": 1,
+        "id": "minecraft:suspicious_stew"
+      },
+      "label": "component_suspicious_stew_effects",
+      "maxDamage": 0,
+      "maxStack": 1,
+      "name": "Suspicious Stew",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.suspicious_stew"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AaYJAQAgAg9kEig="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.writable_book"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:writable_book"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:writable_book_content": {
+            "pages": [
+              "hello",
+              {
+                "filtered": "filtered page",
+                "raw": "raw page"
+              }
+            ]
+          }
+        },
+        "count": 1,
+        "id": "minecraft:writable_book"
+      },
+      "label": "component_writable_book_content",
+      "maxDamage": 0,
+      "maxStack": 1,
+      "name": "Book and Quill",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.writable_book"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AcMIAQAhAgVoZWxsbwAIcmF3IHBhZ2UBDWZpbHRlcmVkIHBhZ2U="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            "Title"
+          ],
+          "text": ""
+        },
+        {
+          "color": "gray",
+          "translate": "book.byAuthor",
+          "with": [
+            "Author"
+          ]
+        },
+        {
+          "color": "gray",
+          "translate": "book.generation.2"
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:written_book"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            8
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": true,
+      "input": {
+        "components": {
+          "minecraft:written_book_content": {
+            "author": "Author",
+            "generation": 2,
+            "pages": [
+              "\"page one\"",
+              "{\"text\":\"page two\",\"bold\":true}"
+            ],
+            "resolved": true,
+            "title": {
+              "filtered": "T",
+              "raw": "Title"
+            }
+          }
+        },
+        "count": 1,
+        "id": "minecraft:written_book"
+      },
+      "label": "component_written_book_content",
+      "maxDamage": 0,
+      "maxStack": 16,
+      "name": "Title",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            "Title"
+          ],
+          "text": ""
+        },
+        {
+          "color": "gray",
+          "translate": "book.byAuthor",
+          "with": [
+            "Author"
+          ]
+        },
+        {
+          "color": "gray",
+          "translate": "book.generation.2"
+        }
+      ],
+      "wire": "AcQIAQAiBVRpdGxlAQFUBkF1dGhvcgICCAAIcGFnZSBvbmUACggABHRleHQACHBhZ2UgdHdvAQAEYm9sZAEAAAE="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.diamond_chestplate"
+            }
+          ],
+          "text": ""
+        },
+        "",
+        {
+          "color": "gray",
+          "translate": "item.modifiers.chest"
+        },
+        {
+          "color": "blue",
+          "translate": "attribute.modifier.plus.0",
+          "with": [
+            "8",
+            {
+              "translate": "attribute.name.generic.armor"
+            }
+          ]
+        },
+        {
+          "color": "blue",
+          "translate": "attribute.modifier.plus.0",
+          "with": [
+            "2",
+            {
+              "translate": "attribute.name.generic.armor_toughness"
+            }
+          ]
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:diamond_chestplate"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            9
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": true,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:trim": {
+            "material": "minecraft:gold",
+            "pattern": "minecraft:coast",
+            "show_in_tooltip": false
+          }
+        },
+        "count": 1,
+        "id": "minecraft:diamond_chestplate"
+      },
+      "label": "component_trim",
+      "maxDamage": 528,
+      "maxStack": 1,
+      "name": "Diamond Chestplate",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.diamond_chestplate"
+            }
+          ],
+          "text": ""
+        },
+        "",
+        {
+          "color": "gray",
+          "translate": "item.modifiers.chest"
+        },
+        {
+          "color": "blue",
+          "translate": "attribute.modifier.plus.0",
+          "with": [
+            "8",
+            {
+              "translate": "attribute.name.generic.armor"
+            }
+          ]
+        },
+        {
+          "color": "blue",
+          "translate": "attribute.modifier.plus.0",
+          "with": [
+            "2",
+            {
+              "translate": "attribute.name.generic.armor_toughness"
+            }
+          ]
+        }
+      ],
+      "wire": "AeUGAQAjBQEA"
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "light_purple",
+          "extra": [
+            {
+              "translate": "item.minecraft.debug_stick"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:debug_stick"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            8
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": true,
+      "input": {
+        "components": {
+          "minecraft:debug_stick_state": {
+            "minecraft:oak_log": "axis"
+          }
+        },
+        "count": 1,
+        "id": "minecraft:debug_stick"
+      },
+      "label": "component_debug_stick_state",
+      "maxDamage": 0,
+      "maxStack": 1,
+      "name": "Debug Stick",
+      "rarity": "epic",
+      "tooltip": [
+        {
+          "color": "light_purple",
+          "extra": [
+            {
+              "translate": "item.minecraft.debug_stick"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AY8JAQAkCggAEW1pbmVjcmFmdDpvYWtfbG9nAARheGlzAA=="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.pig_spawn_egg"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:pig_spawn_egg"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        15771042,
+        14377823
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:entity_data": {
+            "Saddle": 1,
+            "id": "minecraft:pig"
+          }
+        },
+        "count": 1,
+        "id": "minecraft:pig_spawn_egg"
+      },
+      "label": "component_entity_data",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Pig Spawn Egg",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.pig_spawn_egg"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AZkIAQAlCggAAmlkAA1taW5lY3JhZnQ6cGlnAQAGU2FkZGxlAQA="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.cod_bucket"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:cod_bucket"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:bucket_entity_data": {
+            "Health": 5,
+            "NoAI": 1
+          }
+        },
+        "count": 1,
+        "id": "minecraft:cod_bucket"
+      },
+      "label": "component_bucket_entity_data",
+      "maxDamage": 0,
+      "maxStack": 1,
+      "name": "Bucket of Cod",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.cod_bucket"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AZUHAQAmCgEABkhlYWx0aAUBAAROb0FJAQA="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.chest"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:chest"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            8
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:block_entity_data": {
+            "CustomName": "\"Box\"",
+            "id": "minecraft:chest"
+          }
+        },
+        "count": 1,
+        "id": "minecraft:chest"
+      },
+      "label": "component_block_entity_data",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Chest",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.chest"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AasCAQAnCggACkN1c3RvbU5hbWUABSJCb3giCAACaWQAD21pbmVjcmFmdDpjaGVzdAA="
+    },
+    {
+      "action": "toot_horn",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.goat_horn"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "gray",
+          "translate": "instrument.minecraft.ponder_goat_horn"
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:goat_horn"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 140,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:instrument": "minecraft:ponder_goat_horn"
+        },
+        "count": 1,
+        "id": "minecraft:goat_horn"
+      },
+      "label": "component_instrument",
+      "maxDamage": 0,
+      "maxStack": 1,
+      "name": "Goat Horn",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.goat_horn"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "gray",
+          "translate": "instrument.minecraft.ponder_goat_horn"
+        }
+      ],
+      "wire": "AbAJAQAoAQ=="
+    },
+    {
+      "action": "drink",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.ominous_bottle"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "blue",
+          "translate": "potion.withDuration",
+          "with": [
+            {
+              "translate": "potion.withAmplifier",
+              "with": [
+                {
+                  "translate": "effect.minecraft.bad_omen"
+                },
+                {
+                  "translate": "potion.potency.3"
+                }
+              ]
+            },
+            "01:40:00"
+          ]
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:ominous_bottle"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            8
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 32,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:ominous_bottle_amplifier": 3
+        },
+        "count": 1,
+        "id": "minecraft:ominous_bottle"
+      },
+      "label": "component_ominous_bottle_amplifier",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Ominous Bottle",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.ominous_bottle"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "blue",
+          "translate": "potion.withDuration",
+          "with": [
+            {
+              "translate": "potion.withAmplifier",
+              "with": [
+                {
+                  "translate": "effect.minecraft.bad_omen"
+                },
+                {
+                  "translate": "potion.potency.3"
+                }
+              ]
+            },
+            "01:40:00"
+          ]
+        }
+      ],
+      "wire": "AbAKAQApAw=="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "light_purple",
+          "extra": [
+            {
+              "translate": "item.minecraft.knowledge_book"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:knowledge_book"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:recipes": [
+            "minecraft:stone_bricks",
+            "minecraft:torch"
+          ]
+        },
+        "count": 1,
+        "id": "minecraft:knowledge_book"
+      },
+      "label": "component_recipes",
+      "maxDamage": 0,
+      "maxStack": 1,
+      "name": "Knowledge Book",
+      "rarity": "epic",
+      "tooltip": [
+        {
+          "color": "light_purple",
+          "extra": [
+            {
+              "translate": "item.minecraft.knowledge_book"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AY4JAQAqCQgAAAACABZtaW5lY3JhZnQ6c3RvbmVfYnJpY2tzAA9taW5lY3JhZnQ6dG9yY2g="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.lodestone_compass"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:compass"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": true,
+      "input": {
+        "components": {
+          "minecraft:lodestone_tracker": {
+            "target": {
+              "dimension": "minecraft:the_nether",
+              "pos": [
+                10,
+                64,
+                -20
+              ]
+            },
+            "tracked": false
+          }
+        },
+        "count": 1,
+        "id": "minecraft:compass"
+      },
+      "label": "component_lodestone_tracker",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Lodestone Compass",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.lodestone_compass"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AaAHAQArARRtaW5lY3JhZnQ6dGhlX25ldGhlcgAAAr///sBAAA=="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.lodestone_compass"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:compass"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": true,
+      "input": {
+        "components": {
+          "minecraft:lodestone_tracker": {
+            "tracked": true
+          }
+        },
+        "count": 1,
+        "id": "minecraft:compass"
+      },
+      "label": "component_lodestone_tracker_no_target",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Lodestone Compass",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.lodestone_compass"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AaAHAQArAAE="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.firework_star"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "gray",
+          "translate": "item.minecraft.firework_star.shape.star"
+        },
+        {
+          "color": "gray",
+          "extra": [
+            {
+              "translate": "item.minecraft.firework_star.custom_color"
+            },
+            ", ",
+            {
+              "translate": "item.minecraft.firework_star.custom_color"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "gray",
+          "extra": [
+            " ",
+            {
+              "translate": "item.minecraft.firework_star.custom_color"
+            }
+          ],
+          "translate": "item.minecraft.firework_star.fade_to"
+        },
+        {
+          "color": "gray",
+          "translate": "item.minecraft.firework_star.trail"
+        },
+        {
+          "color": "gray",
+          "translate": "item.minecraft.firework_star.flicker"
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:firework_star"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        8323199
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:firework_explosion": {
+            "colors": [
+              16711680,
+              255
+            ],
+            "fade_colors": [
+              65280
+            ],
+            "has_trail": true,
+            "has_twinkle": true,
+            "shape": "star"
+          }
+        },
+        "count": 1,
+        "id": "minecraft:firework_star"
+      },
+      "label": "component_firework_explosion",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Firework Star",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.firework_star"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "gray",
+          "translate": "item.minecraft.firework_star.shape.star"
+        },
+        {
+          "color": "gray",
+          "extra": [
+            {
+              "translate": "item.minecraft.firework_star.custom_color"
+            },
+            ", ",
+            {
+              "translate": "item.minecraft.firework_star.custom_color"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "gray",
+          "extra": [
+            " ",
+            {
+              "translate": "item.minecraft.firework_star.custom_color"
+            }
+          ],
+          "translate": "item.minecraft.firework_star.fade_to"
+        },
+        {
+          "color": "gray",
+          "translate": "item.minecraft.firework_star.trail"
+        },
+        {
+          "color": "gray",
+          "translate": "item.minecraft.firework_star.flicker"
+        }
+      ],
+      "wire": "AdkIAQAsAgIA/wAAAAAA/wEAAP8AAQE="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.firework_rocket"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "gray",
+          "extra": [
+            " ",
+            "3"
+          ],
+          "translate": "item.minecraft.firework_rocket.flight"
+        },
+        {
+          "color": "gray",
+          "translate": "item.minecraft.firework_star.shape.burst"
+        },
+        {
+          "extra": [
+            {
+              "color": "gray",
+              "extra": [
+                {
+                  "translate": "item.minecraft.firework_star.custom_color"
+                }
+              ],
+              "text": ""
+            }
+          ],
+          "text": "  "
+        },
+        {
+          "color": "gray",
+          "translate": "item.minecraft.firework_star.shape.creeper"
+        },
+        {
+          "extra": [
+            {
+              "color": "gray",
+              "extra": [
+                {
+                  "translate": "item.minecraft.firework_star.custom_color"
+                }
+              ],
+              "text": ""
+            }
+          ],
+          "text": "  "
+        },
+        {
+          "extra": [
+            {
+              "color": "gray",
+              "translate": "item.minecraft.firework_star.trail"
+            }
+          ],
+          "text": "  "
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:firework_rocket"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:fireworks": {
+            "explosions": [
+              {
+                "colors": [
+                  5
+                ],
+                "shape": "burst"
+              },
+              {
+                "colors": [
+                  6
+                ],
+                "has_trail": true,
+                "shape": "creeper"
+              }
+            ],
+            "flight_duration": 3
+          }
+        },
+        "count": 1,
+        "id": "minecraft:firework_rocket"
+      },
+      "label": "component_fireworks",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Firework Rocket",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.firework_rocket"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "gray",
+          "extra": [
+            " ",
+            "3"
+          ],
+          "translate": "item.minecraft.firework_rocket.flight"
+        },
+        {
+          "color": "gray",
+          "translate": "item.minecraft.firework_star.shape.burst"
+        },
+        {
+          "extra": [
+            {
+              "color": "gray",
+              "extra": [
+                {
+                  "translate": "item.minecraft.firework_star.custom_color"
+                }
+              ],
+              "text": ""
+            }
+          ],
+          "text": "  "
+        },
+        {
+          "color": "gray",
+          "translate": "item.minecraft.firework_star.shape.creeper"
+        },
+        {
+          "extra": [
+            {
+              "color": "gray",
+              "extra": [
+                {
+                  "translate": "item.minecraft.firework_star.custom_color"
+                }
+              ],
+              "text": ""
+            }
+          ],
+          "text": "  "
+        },
+        {
+          "extra": [
+            {
+              "color": "gray",
+              "translate": "item.minecraft.firework_star.trail"
+            }
+          ],
+          "text": "  "
+        }
+      ],
+      "wire": "AdgIAQAtAwIEAQAAAAUAAAADAQAAAAYAAQA="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "yellow",
+          "extra": [
+            {
+              "translate": "block.minecraft.player_head.named",
+              "with": [
+                "Steve"
+              ]
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:player_head"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:profile": {
+            "id": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "name": "Steve",
+            "properties": [
+              {
+                "name": "textures",
+                "signature": "c2ln",
+                "value": "dGV4dHVyZXM="
+              }
+            ]
+          }
+        },
+        "count": 1,
+        "id": "minecraft:player_head"
+      },
+      "label": "component_profile",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Steve's Head",
+      "rarity": "uncommon",
+      "tooltip": [
+        {
+          "color": "yellow",
+          "extra": [
+            {
+              "translate": "block.minecraft.player_head.named",
+              "with": [
+                "Steve"
+              ]
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AdEIAQAuAQVTdGV2ZQEAAAABAAAAAgAAAAMAAAAEAQh0ZXh0dXJlcwxkR1Y0ZEhWeVpYTT0BBGMybG4="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "yellow",
+          "extra": [
+            {
+              "translate": "block.minecraft.player_head.named",
+              "with": [
+                "Alex"
+              ]
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:player_head"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:profile": {
+            "name": "Alex"
+          }
+        },
+        "count": 1,
+        "id": "minecraft:player_head"
+      },
+      "label": "component_profile_name_only",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Alex's Head",
+      "rarity": "uncommon",
+      "tooltip": [
+        {
+          "color": "yellow",
+          "extra": [
+            {
+              "translate": "block.minecraft.player_head.named",
+              "with": [
+                "Alex"
+              ]
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AdEIAQAuAQRBbGV4AAA="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "yellow",
+          "extra": [
+            {
+              "translate": "block.minecraft.player_head"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:player_head"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:note_block_sound": "minecraft:entity.pig.ambient"
+        },
+        "count": 1,
+        "id": "minecraft:player_head"
+      },
+      "label": "component_note_block_sound",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Player Head",
+      "rarity": "uncommon",
+      "tooltip": [
+        {
+          "color": "yellow",
+          "extra": [
+            {
+              "translate": "block.minecraft.player_head"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AdEIAQAvHG1pbmVjcmFmdDplbnRpdHkucGlnLmFtYmllbnQ="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.white_banner"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "gray",
+          "translate": "block.minecraft.banner.stripe_top.red"
+        },
+        {
+          "color": "gray",
+          "translate": "block.minecraft.banner.creeper.black"
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:white_banner"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:banner_patterns": [
+            {
+              "color": "red",
+              "pattern": "minecraft:stripe_top"
+            },
+            {
+              "color": "black",
+              "pattern": "minecraft:creeper"
+            }
+          ]
+        },
+        "count": 1,
+        "id": "minecraft:white_banner"
+      },
+      "label": "component_banner_patterns",
+      "maxDamage": 0,
+      "maxStack": 16,
+      "name": "White Banner",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.white_banner"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "gray",
+          "translate": "block.minecraft.banner.stripe_top.red"
+        },
+        {
+          "color": "gray",
+          "translate": "block.minecraft.banner.creeper.black"
+        }
+      ],
+      "wire": "Ae0IAQAwAiUOBQ8="
+    },
+    {
+      "action": "block",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.shield.blue"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:shield"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            10
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": true,
+      "duration": 72000,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:base_color": "blue"
+        },
+        "count": 1,
+        "id": "minecraft:shield"
+      },
+      "label": "component_base_color",
+      "maxDamage": 336,
+      "maxStack": 1,
+      "name": "Blue Shield",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.shield.blue"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AYoJAQAxCw=="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.decorated_pot"
+            }
+          ],
+          "text": ""
+        },
+        "",
+        {
+          "color": "gray",
+          "translate": "item.minecraft.brick"
+        },
+        {
+          "color": "gray",
+          "translate": "item.minecraft.brick"
+        },
+        {
+          "color": "gray",
+          "translate": "item.minecraft.skull_pottery_sherd"
+        },
+        {
+          "color": "gray",
+          "translate": "item.minecraft.angler_pottery_sherd"
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:decorated_pot"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:pot_decorations": [
+            "minecraft:angler_pottery_sherd",
+            "minecraft:brick",
+            "minecraft:skull_pottery_sherd",
+            "minecraft:brick"
+          ]
+        },
+        "count": 1,
+        "id": "minecraft:decorated_pot"
+      },
+      "label": "component_pot_decorations",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Decorated Pot",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.decorated_pot"
+            }
+          ],
+          "text": ""
+        },
+        "",
+        {
+          "color": "gray",
+          "translate": "item.minecraft.brick"
+        },
+        {
+          "color": "gray",
+          "translate": "item.minecraft.brick"
+        },
+        {
+          "color": "gray",
+          "translate": "item.minecraft.skull_pottery_sherd"
+        },
+        {
+          "color": "gray",
+          "translate": "item.minecraft.angler_pottery_sherd"
+        }
+      ],
+      "wire": "AaACAQAyBIUKmQeaCpkH"
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.shulker_box"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "translate": "container.shulkerBox.itemCount",
+          "with": [
+            {
+              "translate": "block.minecraft.stone"
+            },
+            3
+          ]
+        },
+        {
+          "translate": "container.shulkerBox.itemCount",
+          "with": [
+            {
+              "translate": "item.minecraft.diamond"
+            },
+            64
+          ]
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:shulker_box"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:container": [
+            {
+              "item": {
+                "count": 3,
+                "id": "minecraft:stone"
+              },
+              "slot": 0
+            },
+            {
+              "item": {
+                "count": 64,
+                "id": "minecraft:diamond"
+              },
+              "slot": 5
+            }
+          ]
+        },
+        "count": 1,
+        "id": "minecraft:shulker_box"
+      },
+      "label": "component_container",
+      "maxDamage": 0,
+      "maxStack": 1,
+      "name": "Shulker Box",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.shulker_box"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "translate": "container.shulkerBox.itemCount",
+          "with": [
+            {
+              "translate": "block.minecraft.stone"
+            },
+            3
+          ]
+        },
+        {
+          "translate": "container.shulkerBox.itemCount",
+          "with": [
+            {
+              "translate": "item.minecraft.diamond"
+            },
+            64
+          ]
+        }
+      ],
+      "wire": "AYoEAQAzBgMBAAAAAAAAQKQGAAA="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.oak_log"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:oak_log"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:block_state": {
+            "axis": "x"
+          }
+        },
+        "count": 1,
+        "id": "minecraft:oak_log"
+      },
+      "label": "component_block_state",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Oak Log",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.oak_log"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AYQBAQA0AQRheGlzAXg="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.beehive"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:beehive"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:bees": [
+            {
+              "entity_data": {
+                "CustomName": "\"Buzz\"",
+                "id": "minecraft:bee"
+              },
+              "min_ticks_in_hive": 600,
+              "ticks_in_hive": 5
+            }
+          ]
+        },
+        "count": 1,
+        "id": "minecraft:beehive"
+      },
+      "label": "component_bees",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Beehive",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.beehive"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AcQJAQA1AQoIAApDdXN0b21OYW1lAAYiQnV6eiIIAAJpZAANbWluZWNyYWZ0OmJlZQAF2AQ="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.chest"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:chest"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            8
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:lock": "secret"
+        },
+        "count": 1,
+        "id": "minecraft:chest"
+      },
+      "label": "component_lock",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Chest",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.chest"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AasCAQA2CAAGc2VjcmV0"
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.chest"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:chest"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            8
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:container_loot": {
+            "loot_table": "minecraft:chests/simple_dungeon",
+            "seed": -5
+          }
+        },
+        "count": 1,
+        "id": "minecraft:chest"
+      },
+      "label": "component_container_loot",
+      "maxDamage": 0,
+      "maxStack": 64,
+      "name": "Chest",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.chest"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AasCAQA3CgQABHNlZWT/////////+wgACmxvb3RfdGFibGUAH21pbmVjcmFmdDpjaGVzdHMvc2ltcGxlX2R1bmdlb24A"
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.diamond_sword"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:diamond_sword"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            6
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "!minecraft:attribute_modifiers": {},
+          "!minecraft:max_damage": {},
+          "!minecraft:rarity": {}
+        },
+        "count": 1,
+        "id": "minecraft:diamond_sword"
+      },
+      "label": "component_removals",
+      "maxDamage": 0,
+      "maxStack": 1,
+      "name": "Diamond Sword",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "item.minecraft.diamond_sword"
+            }
+          ],
+          "text": ""
+        }
+      ],
+      "wire": "AcUGAAMCDAg="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "aqua",
+          "extra": [
+            "Many"
+          ],
+          "italic": true,
+          "text": ""
+        },
+        {
+          "color": "gray",
+          "extra": [
+            " ",
+            {
+              "translate": "enchantment.level.5"
+            }
+          ],
+          "translate": "enchantment.minecraft.sharpness"
+        },
+        "",
+        {
+          "color": "gray",
+          "translate": "item.modifiers.mainhand"
+        },
+        {
+          "color": "blue",
+          "translate": "attribute.modifier.plus.0",
+          "with": [
+            "6",
+            {
+              "translate": "attribute.name.generic.attack_damage"
+            }
+          ]
+        },
+        {
+          "color": "red",
+          "translate": "attribute.modifier.take.0",
+          "with": [
+            "2.4",
+            {
+              "translate": "attribute.name.generic.attack_speed"
+            }
+          ]
+        },
+        {
+          "translate": "item.durability",
+          "with": [
+            1552,
+            1561
+          ]
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:diamond_sword"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            9
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 9,
+      "damageable": true,
+      "duration": 0,
+      "foil": true,
+      "input": {
+        "components": {
+          "!minecraft:tool": {},
+          "minecraft:custom_name": "\"Many\"",
+          "minecraft:damage": 9,
+          "minecraft:enchantments": {
+            "levels": {
+              "minecraft:sharpness": 5
+            }
+          },
+          "minecraft:max_stack_size": 64
+        },
+        "count": 3,
+        "id": "minecraft:diamond_sword"
+      },
+      "label": "component_many_components_and_count",
+      "maxDamage": 1561,
+      "maxStack": 64,
+      "name": "Many",
+      "rarity": "rare",
+      "tooltip": [
+        {
+          "color": "aqua",
+          "extra": [
+            "Many"
+          ],
+          "italic": true,
+          "text": ""
+        },
+        {
+          "color": "gray",
+          "extra": [
+            " ",
+            {
+              "translate": "enchantment.level.5"
+            }
+          ],
+          "translate": "enchantment.minecraft.sharpness"
+        },
+        "",
+        {
+          "color": "gray",
+          "translate": "item.modifiers.mainhand"
+        },
+        {
+          "color": "blue",
+          "translate": "attribute.modifier.plus.0",
+          "with": [
+            "6",
+            {
+              "translate": "attribute.name.generic.attack_damage"
+            }
+          ]
+        },
+        {
+          "color": "red",
+          "translate": "attribute.modifier.take.0",
+          "with": [
+            "2.4",
+            {
+              "translate": "attribute.name.generic.attack_speed"
+            }
+          ]
+        }
+      ],
+      "wire": "A8UGBAEBQAMJBQgABE1hbnkJAQ0FARY="
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.red_shulker_box"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "translate": "container.shulkerBox.itemCount",
+          "with": [
+            {
+              "translate": "block.minecraft.stone"
+            },
+            1
+          ]
+        },
+        {
+          "translate": "container.shulkerBox.itemCount",
+          "with": [
+            {
+              "translate": "block.minecraft.dirt"
+            },
+            2
+          ]
+        },
+        {
+          "translate": "container.shulkerBox.itemCount",
+          "with": [
+            {
+              "translate": "item.minecraft.diamond"
+            },
+            3
+          ]
+        },
+        {
+          "translate": "container.shulkerBox.itemCount",
+          "with": [
+            {
+              "translate": "block.minecraft.oak_log"
+            },
+            4
+          ]
+        },
+        {
+          "translate": "container.shulkerBox.itemCount",
+          "with": [
+            {
+              "translate": "block.minecraft.sand"
+            },
+            5
+          ]
+        },
+        {
+          "italic": true,
+          "translate": "container.shulkerBox.more",
+          "with": [
+            2
+          ]
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:red_shulker_box"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            7
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:container": [
+            {
+              "item": {
+                "count": 1,
+                "id": "minecraft:stone"
+              },
+              "slot": 0
+            },
+            {
+              "item": {
+                "count": 2,
+                "id": "minecraft:dirt"
+              },
+              "slot": 1
+            },
+            {
+              "item": {
+                "count": 3,
+                "id": "minecraft:diamond"
+              },
+              "slot": 2
+            },
+            {
+              "item": {
+                "count": 4,
+                "id": "minecraft:oak_log"
+              },
+              "slot": 3
+            },
+            {
+              "item": {
+                "count": 5,
+                "id": "minecraft:sand"
+              },
+              "slot": 4
+            },
+            {
+              "item": {
+                "count": 6,
+                "id": "minecraft:glass"
+              },
+              "slot": 5
+            },
+            {
+              "item": {
+                "count": 7,
+                "id": "minecraft:apple"
+              },
+              "slot": 6
+            }
+          ]
+        },
+        "count": 1,
+        "id": "minecraft:red_shulker_box"
+      },
+      "label": "shulker_more_than_five",
+      "maxDamage": 0,
+      "maxStack": 1,
+      "name": "Red Shulker Box",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.red_shulker_box"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "translate": "container.shulkerBox.itemCount",
+          "with": [
+            {
+              "translate": "block.minecraft.stone"
+            },
+            1
+          ]
+        },
+        {
+          "translate": "container.shulkerBox.itemCount",
+          "with": [
+            {
+              "translate": "block.minecraft.dirt"
+            },
+            2
+          ]
+        },
+        {
+          "translate": "container.shulkerBox.itemCount",
+          "with": [
+            {
+              "translate": "item.minecraft.diamond"
+            },
+            3
+          ]
+        },
+        {
+          "translate": "container.shulkerBox.itemCount",
+          "with": [
+            {
+              "translate": "block.minecraft.oak_log"
+            },
+            4
+          ]
+        },
+        {
+          "translate": "container.shulkerBox.itemCount",
+          "with": [
+            {
+              "translate": "block.minecraft.sand"
+            },
+            5
+          ]
+        },
+        {
+          "italic": true,
+          "translate": "container.shulkerBox.more",
+          "with": [
+            2
+          ]
+        }
+      ],
+      "wire": "AZkEAQAzBwEBAAACHAAAA6QGAAAEhAEAAAU5AAAGvAEAAAefBgAA"
+    },
+    {
+      "action": "none",
+      "advancedTooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.shulker_box"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "translate": "container.shulkerBox.unknownContents"
+        },
+        {
+          "translate": "container.shulkerBox.itemCount",
+          "with": [
+            "Named",
+            2
+          ]
+        },
+        {
+          "color": "dark_gray",
+          "text": "minecraft:shulker_box"
+        },
+        {
+          "color": "dark_gray",
+          "translate": "item.components",
+          "with": [
+            8
+          ]
+        }
+      ],
+      "colors": [
+        16777215,
+        16777215
+      ],
+      "damage": 0,
+      "damageable": false,
+      "duration": 0,
+      "foil": false,
+      "input": {
+        "components": {
+          "minecraft:container": [
+            {
+              "item": {
+                "components": {
+                  "minecraft:custom_name": "\"Named\""
+                },
+                "count": 2,
+                "id": "minecraft:stone"
+              },
+              "slot": 0
+            }
+          ],
+          "minecraft:container_loot": {
+            "loot_table": "minecraft:chests/simple_dungeon"
+          }
+        },
+        "count": 1,
+        "id": "minecraft:shulker_box"
+      },
+      "label": "shulker_loot_and_named_item",
+      "maxDamage": 0,
+      "maxStack": 1,
+      "name": "Shulker Box",
+      "rarity": "common",
+      "tooltip": [
+        {
+          "color": "white",
+          "extra": [
+            {
+              "translate": "block.minecraft.shulker_box"
+            }
+          ],
+          "text": ""
+        },
+        {
+          "translate": "container.shulkerBox.unknownContents"
+        },
+        {
+          "translate": "container.shulkerBox.itemCount",
+          "with": [
+            "Named",
+            2
+          ]
+        }
+      ],
+      "wire": "AYoEAgA3CggACmxvb3RfdGFibGUAH21pbmVjcmFmdDpjaGVzdHMvc2ltcGxlX2R1bmdlb24AMwECAQEABQgABU5hbWVk"
     }
   ]
 }

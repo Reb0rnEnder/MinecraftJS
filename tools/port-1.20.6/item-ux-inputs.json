@@ -573,5 +573,979 @@
         "minecraft:enchantment_glint_override": false
       }
     }
+  },
+  {
+    "label": "component_empty_patch",
+    "stack": {
+      "id": "minecraft:stone",
+      "count": 1
+    }
+  },
+  {
+    "label": "component_custom_data",
+    "stack": {
+      "id": "minecraft:stone",
+      "count": 1,
+      "components": {
+        "minecraft:custom_data": {
+          "foo": 1,
+          "bar": "baz",
+          "list": [
+            1,
+            2,
+            3
+          ]
+        }
+      }
+    }
+  },
+  {
+    "label": "component_max_stack_size",
+    "stack": {
+      "id": "minecraft:stone",
+      "count": 1,
+      "components": {
+        "minecraft:max_stack_size": 16
+      }
+    }
+  },
+  {
+    "label": "component_max_damage",
+    "stack": {
+      "id": "minecraft:stone",
+      "count": 1,
+      "components": {
+        "minecraft:max_damage": 100,
+        "minecraft:max_stack_size": 1
+      }
+    }
+  },
+  {
+    "label": "component_damage",
+    "stack": {
+      "id": "minecraft:diamond_sword",
+      "count": 1,
+      "components": {
+        "minecraft:damage": 37
+      }
+    }
+  },
+  {
+    "label": "component_unbreakable",
+    "stack": {
+      "id": "minecraft:diamond_sword",
+      "count": 1,
+      "components": {
+        "minecraft:unbreakable": {
+          "show_in_tooltip": false
+        }
+      }
+    }
+  },
+  {
+    "label": "component_custom_name",
+    "stack": {
+      "id": "minecraft:stone",
+      "count": 1,
+      "components": {
+        "minecraft:custom_name": "{\"text\":\"Named\",\"color\":\"red\",\"bold\":true}"
+      }
+    }
+  },
+  {
+    "label": "component_item_name",
+    "stack": {
+      "id": "minecraft:stone",
+      "count": 1,
+      "components": {
+        "minecraft:item_name": "{\"translate\":\"block.minecraft.dirt\"}"
+      }
+    }
+  },
+  {
+    "label": "component_lore",
+    "stack": {
+      "id": "minecraft:stone",
+      "count": 1,
+      "components": {
+        "minecraft:lore": [
+          "\"line one\"",
+          "{\"text\":\"line two\",\"italic\":false,\"color\":\"#123456\"}"
+        ]
+      }
+    }
+  },
+  {
+    "label": "component_rarity",
+    "stack": {
+      "id": "minecraft:stone",
+      "count": 1,
+      "components": {
+        "minecraft:rarity": "epic"
+      }
+    }
+  },
+  {
+    "label": "component_enchantments",
+    "stack": {
+      "id": "minecraft:diamond_sword",
+      "count": 1,
+      "components": {
+        "minecraft:enchantments": {
+          "levels": {
+            "minecraft:sharpness": 3,
+            "minecraft:looting": 2
+          },
+          "show_in_tooltip": false
+        }
+      }
+    }
+  },
+  {
+    "label": "component_can_place_on",
+    "stack": {
+      "id": "minecraft:stone",
+      "count": 1,
+      "components": {
+        "minecraft:can_place_on": {
+          "predicates": [
+            {
+              "blocks": "minecraft:dirt"
+            },
+            {
+              "blocks": [
+                "minecraft:oak_log",
+                "minecraft:birch_log"
+              ],
+              "state": {
+                "axis": "y"
+              }
+            }
+          ],
+          "show_in_tooltip": false
+        }
+      }
+    }
+  },
+  {
+    "label": "component_can_break",
+    "stack": {
+      "id": "minecraft:diamond_pickaxe",
+      "count": 1,
+      "components": {
+        "minecraft:can_break": {
+          "blocks": [
+            "minecraft:stone",
+            "minecraft:granite"
+          ],
+          "nbt": "{Lock:\"x\"}"
+        }
+      }
+    }
+  },
+  {
+    "label": "component_attribute_modifiers",
+    "stack": {
+      "id": "minecraft:stone",
+      "count": 1,
+      "components": {
+        "minecraft:attribute_modifiers": {
+          "modifiers": [
+            {
+              "type": "minecraft:generic.attack_damage",
+              "uuid": [
+                1,
+                2,
+                3,
+                4
+              ],
+              "name": "bonus",
+              "amount": 3.5,
+              "operation": "add_multiplied_base",
+              "slot": "mainhand"
+            }
+          ],
+          "show_in_tooltip": false
+        }
+      }
+    }
+  },
+  {
+    "label": "component_custom_model_data",
+    "stack": {
+      "id": "minecraft:stone",
+      "count": 1,
+      "components": {
+        "minecraft:custom_model_data": 123456
+      }
+    }
+  },
+  {
+    "label": "component_hide_additional_tooltip",
+    "stack": {
+      "id": "minecraft:stone",
+      "count": 1,
+      "components": {
+        "minecraft:hide_additional_tooltip": {}
+      }
+    }
+  },
+  {
+    "label": "component_hide_tooltip",
+    "stack": {
+      "id": "minecraft:stone",
+      "count": 1,
+      "components": {
+        "minecraft:hide_tooltip": {}
+      }
+    }
+  },
+  {
+    "label": "component_repair_cost",
+    "stack": {
+      "id": "minecraft:diamond_sword",
+      "count": 1,
+      "components": {
+        "minecraft:repair_cost": 7
+      }
+    }
+  },
+  {
+    "label": "component_enchantment_glint_override",
+    "stack": {
+      "id": "minecraft:stone",
+      "count": 1,
+      "components": {
+        "minecraft:enchantment_glint_override": true
+      }
+    }
+  },
+  {
+    "label": "component_intangible_projectile",
+    "stack": {
+      "id": "minecraft:arrow",
+      "count": 1,
+      "components": {
+        "minecraft:intangible_projectile": {}
+      }
+    }
+  },
+  {
+    "label": "component_food",
+    "stack": {
+      "id": "minecraft:stone",
+      "count": 1,
+      "components": {
+        "minecraft:food": {
+          "nutrition": 4,
+          "saturation": 1.25,
+          "can_always_eat": true,
+          "eat_seconds": 2.5,
+          "effects": [
+            {
+              "effect": {
+                "id": "minecraft:speed",
+                "duration": 100,
+                "amplifier": 1
+              },
+              "probability": 0.5
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "label": "component_fire_resistant",
+    "stack": {
+      "id": "minecraft:stone",
+      "count": 1,
+      "components": {
+        "minecraft:fire_resistant": {}
+      }
+    }
+  },
+  {
+    "label": "component_tool",
+    "stack": {
+      "id": "minecraft:stone",
+      "count": 1,
+      "components": {
+        "minecraft:tool": {
+          "rules": [
+            {
+              "blocks": [
+                "minecraft:stone",
+                "minecraft:cobblestone"
+              ],
+              "speed": 8.0,
+              "correct_for_drops": true
+            },
+            {
+              "blocks": [
+                "minecraft:cobweb"
+              ],
+              "speed": 15.0
+            }
+          ],
+          "default_mining_speed": 2.0,
+          "damage_per_block": 2
+        }
+      }
+    }
+  },
+  {
+    "label": "component_stored_enchantments",
+    "stack": {
+      "id": "minecraft:enchanted_book",
+      "count": 1,
+      "components": {
+        "minecraft:stored_enchantments": {
+          "levels": {
+            "minecraft:mending": 1
+          }
+        }
+      }
+    }
+  },
+  {
+    "label": "component_dyed_color",
+    "stack": {
+      "id": "minecraft:leather_helmet",
+      "count": 1,
+      "components": {
+        "minecraft:dyed_color": {
+          "rgb": 16711935,
+          "show_in_tooltip": false
+        }
+      }
+    }
+  },
+  {
+    "label": "component_map_color",
+    "stack": {
+      "id": "minecraft:filled_map",
+      "count": 1,
+      "components": {
+        "minecraft:map_color": 255
+      }
+    }
+  },
+  {
+    "label": "component_map_id",
+    "stack": {
+      "id": "minecraft:filled_map",
+      "count": 1,
+      "components": {
+        "minecraft:map_id": 42
+      }
+    }
+  },
+  {
+    "label": "component_map_decorations",
+    "stack": {
+      "id": "minecraft:filled_map",
+      "count": 1,
+      "components": {
+        "minecraft:map_decorations": {
+          "cross": {
+            "type": "minecraft:red_x",
+            "x": 12.5,
+            "z": -3.0,
+            "rotation": 90.0
+          }
+        }
+      }
+    }
+  },
+  {
+    "label": "component_charged_projectiles",
+    "stack": {
+      "id": "minecraft:crossbow",
+      "count": 1,
+      "components": {
+        "minecraft:charged_projectiles": [
+          {
+            "id": "minecraft:arrow",
+            "count": 1
+          },
+          {
+            "id": "minecraft:firework_rocket",
+            "count": 1,
+            "components": {
+              "minecraft:fireworks": {
+                "flight_duration": 1
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "label": "component_bundle_contents",
+    "stack": {
+      "id": "minecraft:bundle",
+      "count": 1,
+      "components": {
+        "minecraft:bundle_contents": [
+          {
+            "id": "minecraft:stone",
+            "count": 5
+          },
+          {
+            "id": "minecraft:diamond_sword",
+            "count": 1,
+            "components": {
+              "minecraft:damage": 3
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "label": "component_potion_contents",
+    "stack": {
+      "id": "minecraft:potion",
+      "count": 1,
+      "components": {
+        "minecraft:potion_contents": {
+          "potion": "minecraft:swiftness",
+          "custom_color": 1193046,
+          "custom_effects": [
+            {
+              "id": "minecraft:luck",
+              "amplifier": 1,
+              "duration": 200,
+              "ambient": true,
+              "show_particles": false,
+              "show_icon": true
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "label": "component_suspicious_stew_effects",
+    "stack": {
+      "id": "minecraft:suspicious_stew",
+      "count": 1,
+      "components": {
+        "minecraft:suspicious_stew_effects": [
+          {
+            "id": "minecraft:night_vision",
+            "duration": 100
+          },
+          {
+            "id": "minecraft:poison",
+            "duration": 40
+          }
+        ]
+      }
+    }
+  },
+  {
+    "label": "component_writable_book_content",
+    "stack": {
+      "id": "minecraft:writable_book",
+      "count": 1,
+      "components": {
+        "minecraft:writable_book_content": {
+          "pages": [
+            "hello",
+            {
+              "raw": "raw page",
+              "filtered": "filtered page"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "label": "component_written_book_content",
+    "stack": {
+      "id": "minecraft:written_book",
+      "count": 1,
+      "components": {
+        "minecraft:written_book_content": {
+          "title": {
+            "raw": "Title",
+            "filtered": "T"
+          },
+          "author": "Author",
+          "generation": 2,
+          "pages": [
+            "\"page one\"",
+            "{\"text\":\"page two\",\"bold\":true}"
+          ],
+          "resolved": true
+        }
+      }
+    }
+  },
+  {
+    "label": "component_trim",
+    "stack": {
+      "id": "minecraft:diamond_chestplate",
+      "count": 1,
+      "components": {
+        "minecraft:trim": {
+          "material": "minecraft:gold",
+          "pattern": "minecraft:coast",
+          "show_in_tooltip": false
+        }
+      }
+    }
+  },
+  {
+    "label": "component_debug_stick_state",
+    "stack": {
+      "id": "minecraft:debug_stick",
+      "count": 1,
+      "components": {
+        "minecraft:debug_stick_state": {
+          "minecraft:oak_log": "axis"
+        }
+      }
+    }
+  },
+  {
+    "label": "component_entity_data",
+    "stack": {
+      "id": "minecraft:pig_spawn_egg",
+      "count": 1,
+      "components": {
+        "minecraft:entity_data": {
+          "id": "minecraft:pig",
+          "Saddle": 1
+        }
+      }
+    }
+  },
+  {
+    "label": "component_bucket_entity_data",
+    "stack": {
+      "id": "minecraft:cod_bucket",
+      "count": 1,
+      "components": {
+        "minecraft:bucket_entity_data": {
+          "Health": 5.0,
+          "NoAI": 1
+        }
+      }
+    }
+  },
+  {
+    "label": "component_block_entity_data",
+    "stack": {
+      "id": "minecraft:chest",
+      "count": 1,
+      "components": {
+        "minecraft:block_entity_data": {
+          "id": "minecraft:chest",
+          "CustomName": "\"Box\""
+        }
+      }
+    }
+  },
+  {
+    "label": "component_instrument",
+    "stack": {
+      "id": "minecraft:goat_horn",
+      "count": 1,
+      "components": {
+        "minecraft:instrument": "minecraft:ponder_goat_horn"
+      }
+    }
+  },
+  {
+    "label": "component_ominous_bottle_amplifier",
+    "stack": {
+      "id": "minecraft:ominous_bottle",
+      "count": 1,
+      "components": {
+        "minecraft:ominous_bottle_amplifier": 3
+      }
+    }
+  },
+  {
+    "label": "component_recipes",
+    "stack": {
+      "id": "minecraft:knowledge_book",
+      "count": 1,
+      "components": {
+        "minecraft:recipes": [
+          "minecraft:stone_bricks",
+          "minecraft:torch"
+        ]
+      }
+    }
+  },
+  {
+    "label": "component_lodestone_tracker",
+    "stack": {
+      "id": "minecraft:compass",
+      "count": 1,
+      "components": {
+        "minecraft:lodestone_tracker": {
+          "target": {
+            "dimension": "minecraft:the_nether",
+            "pos": [
+              10,
+              64,
+              -20
+            ]
+          },
+          "tracked": false
+        }
+      }
+    }
+  },
+  {
+    "label": "component_lodestone_tracker_no_target",
+    "stack": {
+      "id": "minecraft:compass",
+      "count": 1,
+      "components": {
+        "minecraft:lodestone_tracker": {
+          "tracked": true
+        }
+      }
+    }
+  },
+  {
+    "label": "component_firework_explosion",
+    "stack": {
+      "id": "minecraft:firework_star",
+      "count": 1,
+      "components": {
+        "minecraft:firework_explosion": {
+          "shape": "star",
+          "colors": [
+            16711680,
+            255
+          ],
+          "fade_colors": [
+            65280
+          ],
+          "has_trail": true,
+          "has_twinkle": true
+        }
+      }
+    }
+  },
+  {
+    "label": "component_fireworks",
+    "stack": {
+      "id": "minecraft:firework_rocket",
+      "count": 1,
+      "components": {
+        "minecraft:fireworks": {
+          "flight_duration": 3,
+          "explosions": [
+            {
+              "shape": "burst",
+              "colors": [
+                5
+              ]
+            },
+            {
+              "shape": "creeper",
+              "colors": [
+                6
+              ],
+              "has_trail": true
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "label": "component_profile",
+    "stack": {
+      "id": "minecraft:player_head",
+      "count": 1,
+      "components": {
+        "minecraft:profile": {
+          "name": "Steve",
+          "id": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "properties": [
+            {
+              "name": "textures",
+              "value": "dGV4dHVyZXM=",
+              "signature": "c2ln"
+            }
+          ]
+        }
+      }
+    }
+  },
+  {
+    "label": "component_profile_name_only",
+    "stack": {
+      "id": "minecraft:player_head",
+      "count": 1,
+      "components": {
+        "minecraft:profile": {
+          "name": "Alex"
+        }
+      }
+    }
+  },
+  {
+    "label": "component_note_block_sound",
+    "stack": {
+      "id": "minecraft:player_head",
+      "count": 1,
+      "components": {
+        "minecraft:note_block_sound": "minecraft:entity.pig.ambient"
+      }
+    }
+  },
+  {
+    "label": "component_banner_patterns",
+    "stack": {
+      "id": "minecraft:white_banner",
+      "count": 1,
+      "components": {
+        "minecraft:banner_patterns": [
+          {
+            "pattern": "minecraft:stripe_top",
+            "color": "red"
+          },
+          {
+            "pattern": "minecraft:creeper",
+            "color": "black"
+          }
+        ]
+      }
+    }
+  },
+  {
+    "label": "component_base_color",
+    "stack": {
+      "id": "minecraft:shield",
+      "count": 1,
+      "components": {
+        "minecraft:base_color": "blue"
+      }
+    }
+  },
+  {
+    "label": "component_pot_decorations",
+    "stack": {
+      "id": "minecraft:decorated_pot",
+      "count": 1,
+      "components": {
+        "minecraft:pot_decorations": [
+          "minecraft:angler_pottery_sherd",
+          "minecraft:brick",
+          "minecraft:skull_pottery_sherd",
+          "minecraft:brick"
+        ]
+      }
+    }
+  },
+  {
+    "label": "component_container",
+    "stack": {
+      "id": "minecraft:shulker_box",
+      "count": 1,
+      "components": {
+        "minecraft:container": [
+          {
+            "slot": 0,
+            "item": {
+              "id": "minecraft:stone",
+              "count": 3
+            }
+          },
+          {
+            "slot": 5,
+            "item": {
+              "id": "minecraft:diamond",
+              "count": 64
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "label": "component_block_state",
+    "stack": {
+      "id": "minecraft:oak_log",
+      "count": 1,
+      "components": {
+        "minecraft:block_state": {
+          "axis": "x"
+        }
+      }
+    }
+  },
+  {
+    "label": "component_bees",
+    "stack": {
+      "id": "minecraft:beehive",
+      "count": 1,
+      "components": {
+        "minecraft:bees": [
+          {
+            "entity_data": {
+              "id": "minecraft:bee",
+              "CustomName": "\"Buzz\""
+            },
+            "ticks_in_hive": 5,
+            "min_ticks_in_hive": 600
+          }
+        ]
+      }
+    }
+  },
+  {
+    "label": "component_lock",
+    "stack": {
+      "id": "minecraft:chest",
+      "count": 1,
+      "components": {
+        "minecraft:lock": "secret"
+      }
+    }
+  },
+  {
+    "label": "component_container_loot",
+    "stack": {
+      "id": "minecraft:chest",
+      "count": 1,
+      "components": {
+        "minecraft:container_loot": {
+          "loot_table": "minecraft:chests/simple_dungeon",
+          "seed": -5
+        }
+      }
+    }
+  },
+  {
+    "label": "component_removals",
+    "stack": {
+      "id": "minecraft:diamond_sword",
+      "count": 1,
+      "components": {
+        "!minecraft:max_damage": {},
+        "!minecraft:attribute_modifiers": {},
+        "!minecraft:rarity": {}
+      }
+    }
+  },
+  {
+    "label": "component_many_components_and_count",
+    "stack": {
+      "id": "minecraft:diamond_sword",
+      "count": 3,
+      "components": {
+        "minecraft:max_stack_size": 64,
+        "minecraft:damage": 9,
+        "minecraft:custom_name": "\"Many\"",
+        "minecraft:enchantments": {
+          "levels": {
+            "minecraft:sharpness": 5
+          }
+        },
+        "!minecraft:tool": {}
+      }
+    }
+  },
+  {
+    "label": "shulker_more_than_five",
+    "stack": {
+      "id": "minecraft:red_shulker_box",
+      "count": 1,
+      "components": {
+        "minecraft:container": [
+          {
+            "slot": 0,
+            "item": {
+              "id": "minecraft:stone",
+              "count": 1
+            }
+          },
+          {
+            "slot": 1,
+            "item": {
+              "id": "minecraft:dirt",
+              "count": 2
+            }
+          },
+          {
+            "slot": 2,
+            "item": {
+              "id": "minecraft:diamond",
+              "count": 3
+            }
+          },
+          {
+            "slot": 3,
+            "item": {
+              "id": "minecraft:oak_log",
+              "count": 4
+            }
+          },
+          {
+            "slot": 4,
+            "item": {
+              "id": "minecraft:sand",
+              "count": 5
+            }
+          },
+          {
+            "slot": 5,
+            "item": {
+              "id": "minecraft:glass",
+              "count": 6
+            }
+          },
+          {
+            "slot": 6,
+            "item": {
+              "id": "minecraft:apple",
+              "count": 7
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "label": "shulker_loot_and_named_item",
+    "stack": {
+      "id": "minecraft:shulker_box",
+      "count": 1,
+      "components": {
+        "minecraft:container_loot": {
+          "loot_table": "minecraft:chests/simple_dungeon"
+        },
+        "minecraft:container": [
+          {
+            "slot": 0,
+            "item": {
+              "id": "minecraft:stone",
+              "count": 2,
+              "components": {
+                "minecraft:custom_name": "\"Named\""
+              }
+            }
+          }
+        ]
+      }
+    }
   }
 ]

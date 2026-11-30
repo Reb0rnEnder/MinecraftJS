@@ -19,6 +19,7 @@ const POTIONS = new Set(['potion', 'splash_potion', 'lingering_potion', 'tipped_
 const SINGLE_LEVEL = new Set(`aqua_affinity binding_curse silk_touch flame infinity channeling mending vanishing_curse`.split(' '));
 const resource = (name) => name.includes(':') ? name : 'minecraft:' + name;
 const translationKey = (kind, name) => kind + '.' + resource(name).replace(':', '.');
+const SHIELD_DYES=['white','orange','magenta','light_blue','yellow','lime','pink','gray','light_gray','cyan','purple','blue','brown','green','red','black'];
 export class Items {
   constructor(assets,player=null) {
     this.player=player;
@@ -67,6 +68,8 @@ export class Items {
     if(d.name==='player_head'&&c.profile?.name)return this.assets.translate('block.minecraft.player_head.named',[c.profile.name]);
     if(POTIONS.has(d.name))return this.potionName(item);
     if(d.name==='compass'&&c.lodestone_tracker!==undefined)return this.assets.translate('item.minecraft.lodestone_compass');
+    // ShieldItem.getDescriptionId: a base colour names the shield after its dye
+    if(d.name==='shield'&&c.base_color!==undefined){const dye=typeof c.base_color==='number'?SHIELD_DYES[c.base_color]:String(c.base_color).replace(/^minecraft:/,'');if(dye)return this.assets.translate('item.minecraft.shield.'+dye);}
     const key=translationKey(this.isBlockItem(item.id)?'block':'item',d.name),translated=this.assets.translate(key);return translated===key?d.displayName:translated;
   }
 
@@ -205,16 +208,18 @@ export class Items {
     return lines;
   }
 
-  rocketTooltip(fireworks,lines) {if(!fireworks)return;const duration=fireworks.flight_duration??fireworks.flightDuration??0;if(duration>0)lines.push('§7'+this.assets.translate('item.minecraft.firework_rocket.flight')+' '+duration);for(const explosion of fireworks.explosions||[])this.fireworkTooltip(explosion,lines);}
+  rocketTooltip(fireworks,lines) {if(!fireworks)return;const duration=fireworks.flight_duration??fireworks.flightDuration??0;if(duration>0)lines.push('§7'+this.assets.translate('item.minecraft.firework_rocket.flight')+' '+duration);for(const explosion of fireworks.explosions||[])this.fireworkTooltip(explosion,lines,'  ');}
 
-  fireworkTooltip(explosion,lines) {
-    const t=(key,...args)=>this.assets.translate(key,args),base='item.minecraft.firework_star.';
+  // FireworkExplosion.addToTooltip / addAdditionalTooltip: a rocket indents each explosion's detail lines with
+  // Component.literal("  ") (unstyled) before the gray line; a firework star does not
+  fireworkTooltip(explosion,lines,indent='') {
+    const t=(key,...args)=>this.assets.translate(key,args),base='item.minecraft.firework_star.',detail=text=>lines.push(indent+'§7'+text);
     lines.push('§7'+t(base+'shape.'+explosion.shape));
     const colors=values=>values.map(c=>t(base+(ITEM_DATA_766.fireworkColors[c]||'custom_color'))).join(', ');
-    if(explosion.colors?.length)lines.push('§7'+colors(explosion.colors));
-    const fade=explosion.fadeColors??explosion.fade_colors;if(fade?.length)lines.push('§7'+t(base+'fade_to')+' '+colors(fade));
-    if(explosion.hasTrail??explosion.has_trail)lines.push('§7'+t(base+'trail'));
-    if(explosion.hasTwinkle??explosion.has_twinkle)lines.push('§7'+t(base+'flicker'));
+    if(explosion.colors?.length)detail(colors(explosion.colors));
+    const fade=explosion.fadeColors??explosion.fade_colors;if(fade?.length)detail(t(base+'fade_to')+' '+colors(fade));
+    if(explosion.hasTrail??explosion.has_trail)detail(t(base+'trail'));
+    if(explosion.hasTwinkle??explosion.has_twinkle)detail(t(base+'flicker'));
   }
 
   attributeTooltip(item,lines) {

@@ -70,12 +70,14 @@ export function appendHoverText766(items, item, lines, { advanced = false, creat
   if (name === 'shulker_box' || name.endsWith('_shulker_box')) {
     if (c.container_loot !== undefined) lines.push(t('container.shulkerBox.unknownContents'));
     let shown = 0, total = 0;
+    // nested stacks arrive decoded (id / count); raw slot records (itemId / itemCount) are accepted too
     for (const slot of c.container?.contents ?? []) {
-      if (!slot || !(slot.itemCount > 0)) continue;
+      const count = slot?.count ?? slot?.itemCount;
+      if (!slot || !(count > 0)) continue;
       total++;
       if (shown > 4) continue;
       shown++;
-      lines.push(t('container.shulkerBox.itemCount', items.displayName({ ...slot, id: slot.itemId, count: slot.itemCount }), slot.itemCount));
+      lines.push(t('container.shulkerBox.itemCount', items.displayName({ ...slot, id: slot.id ?? slot.itemId, count }), count));
     }
     if (total - shown > 0) lines.push('§o' + t('container.shulkerBox.more', total - shown));
   }
