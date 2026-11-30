@@ -165,6 +165,7 @@ export class EntityManager {
     e.type = fam ? fam[0] : e.entityName || `unknown:${p.type}`;
     if (fam && fam[1]) Object.assign(e, fam[1]);
     if (e.type === 99) e.health = e.maxHealth = 100;
+    if (e.type === 64) e.health = e.maxHealth = 300; // DefaultAttributes: the wither's max health is not re-sent while unchanged
     e.kind = e.entityName === 'armor_stand' ? 'armorstand' : def && def.mob ? 'mob' : 'unknown_mob';
     e.typeName = MOB_NAMES[e.type] || e.entityName || 'Unknown entity';
     e.headYaw = e.prevHeadYaw = p.headPitch; // packet's "headPitch" is the head yaw

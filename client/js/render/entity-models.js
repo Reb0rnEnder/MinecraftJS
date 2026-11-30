@@ -312,9 +312,17 @@ export function villager(tw = 64, th = 64, witch = false) {
   });
 }
 
-export function cat(){
+// Grow every cube of a model by d (CubeDeformation / ModelRenderer inflation); baked quads move each vertex away
+// from its box centre and keep their UVs. New arrays, so the shared jar data is untouched.
+export function inflateModel(model,d){
+  const grow=(part)=>{for(const b of part.boxes){if(b.quads){const c=[b.x+b.dx/2,b.y+b.dy/2,b.z+b.dz/2];b.quads=b.quads.map((value,i)=>i%8<3?value+(value<c[i%8]?-d:d):value);}else b.inflate=(b.inflate||0)+d;}for(const child of part.children||[])grow(child);};
+  model.roots.forEach(grow);return model;
+}
+// inflate 0.01 is CatCollarLayer's CatModel(0.01F)
+export function cat(inflate=0){
   const animate=ocelot().animate;
-  return jarAdapter('cat',['backLeft','backRight','frontLeft','frontRight','tail','tail2','head','body'],(m,a)=>animate(m,a),{modelScale:.8});
+  const model=jarAdapter('cat',['backLeft','backRight','frontLeft','frontRight','tail','tail2','head','body'],(m,a)=>animate(m,a),{modelScale:.8});
+  return inflate?inflateModel(model,inflate):model;
 }
 
 // Geometry, hierarchy and UVs come from the target BeeModel constructor.
@@ -862,10 +870,24 @@ export function snowman() {
   };
 }
 
-export function wither() {
+// inflate > 0 is the armour model of the wither aura layer (every cube grown by inflate; baked quads move each
+// vertex away from its box centre, keeping the UVs)
+export function wither(inflate = 0) {
   const p = J('wither', ['upper', 'heads']);
   const [shoulders, spine, tail] = p.upper;
   const [head1, head2, head3] = p.heads;
+  if (inflate) {
+    const grow = (part) => {
+      for (const b of part.boxes) {
+        if (b.quads) {
+          const c = [b.x + b.dx / 2, b.y + b.dy / 2, b.z + b.dz / 2];
+          b.quads = b.quads.map((value, i) => (i % 8 < 3 ? value + (value < c[i % 8] ? -inflate : inflate) : value));
+        } else b.inflate = (b.inflate || 0) + inflate;
+      }
+      for (const child of part.children || []) grow(child);
+    };
+    [shoulders, spine, tail, head1, head2, head3].forEach(grow);
+  }
   Object.assign(p, { shoulders, spine, tail, head1, head2, head3 });
   return {
     parts: p, roots: [shoulders, spine, tail, head1, head2, head3], modelScale: 2,
