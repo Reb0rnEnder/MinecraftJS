@@ -57,6 +57,9 @@ const PAINTINGS = {
   SkullAndRoses: [32, 32, 128, 128], Wither: [32, 32, 160, 128], Fighters: [64, 32, 0, 96], Pointer: [64, 64, 0, 192], Pigscene: [64, 64, 64, 192],
   BurningSkull: [64, 64, 128, 192], Skeleton: [64, 48, 192, 64], DonkeyKong: [64, 48, 192, 112],
 };
+// RenderManager.renderEntityStatic: a burning entity is drawn at 0xF000F0, as are the entities whose
+// getBrightnessForRender returns it (blaze, magma cube, wither, eye of ender, fireballs, vex, shulker bullet)
+const FULL_BRIGHT_TYPES = new Set([61, 62, 64]), FULL_BRIGHT_NAMES = new Set(['eye_of_ender', 'fireball', 'small_fireball', 'wither_skull', 'vex', 'shulker_bullet', 'dragon_fireball']);
 const STATE_OPAQUE = { blend: 'none' };
 const CULLABLE = new Set(['player', 'mob', 'armorstand', 'item', 'xp', 'arrow', 'projectile', 'falling', 'tnt', 'boat', 'minecart', 'crystal', 'jar_projectile', 'dragon_fireball']);
 // 1.9+ objects that 1.12 spawns as projectiles but draws with their own renderer (RenderSpectralArrow, RenderShulkerBullet,
@@ -473,6 +476,8 @@ export class EntityRenderer {
       // LayerLlamaDecor: ModelLlama(0.5F) with the carpet's decor_<dye> texture
       if (e.type === 'llama') v.llamaDecor = addLayer(M.llama(true), 'entity/llama/decor/decor_white.png', { cull: false });
       if (e.type === 50) v.charge = addLayer(M.creeper(), () => this.game.assets.texture('entity/creeper/creeper_armor.png', { wrap: 'repeat' }), { transparent: true, additive: true, fullBright: true, depthWrite: false, charge: true });
+      // Wither aura (LayerWitherAura / WitherArmorLayer): the 0.5-inflated model with the scrolling armour texture
+      if (e.type === 64) v.witherAura = addLayer(M.wither(0.5), () => this.game.assets.texture('entity/wither/wither_armor.png', { wrap: 'repeat' }), { transparent: true, additive: true, fullBright: true, depthWrite: false });
       if (e.type === 100) {
         const markings = ['', 'white', 'whitefield', 'whitedots', 'blackdots'][((e.horseVariant || 0) >> 8) & 0xff];
         if (markings && (e.horseType || 0) === 0) addLayer(M.horse(), 'entity/horse/horse_markings_' + markings + '.png');
@@ -989,6 +994,7 @@ export class EntityRenderer {
       v.root.position.set(p.x, p.y, p.z);
       if (e.onFire) burning.push({ e, p });
       const light = this._light(p.x, p.y + (e.eyeHeight || 0.5), p.z);
+      if (e.onFire || (e.kind === 'mob' && FULL_BRIGHT_TYPES.has(e.type)) || FULL_BRIGHT_NAMES.has(e.entityName) || FULL_BRIGHT_NAMES.has(e.type)) light[0] = light[1] = 15;
       for (const m of v.materials) m.params.setLight(light[0], light[1]);
       try {
         switch (v.kind) {
@@ -1283,6 +1289,12 @@ export class EntityRenderer {
       v.llamaDecor.mat.tex = 'entity/llama/decor/decor_' + (DYE_NAMES[e.llamaCarpet] || 'white') + '.png';
     }
     if (v.mushroomBack) { const vis = !e.child && !e.invisible; v.mushroomBack.visible = vis; if (v.mushroomHead) v.mushroomHead.visible = vis; }
+    if (v.witherAura) {
+      // shown while the wither is at or below half health; texture offset cos(t * 0.02) * 3, t * 0.01, tinted 0.5
+      const powered = !e.invisible && (e.health ?? 300) <= (e.maxHealth || 300) / 2, t = e.ticks + partial;
+      v.witherAura.obj.visible = powered;
+      if (powered) { v.witherAura.mat.params.setUvTransform((Math.cos(t * 0.02) * 3) % 1, (t * 0.01) % 1, 0); v.witherAura.mat.params.setTint(0.5, 0.5, 0.5, 1); }
+    }
     if (v.charge) {
       v.charge.obj.visible = !!e.powered;
       if (e.powered) {
