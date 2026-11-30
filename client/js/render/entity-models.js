@@ -585,10 +585,24 @@ export function snowman() {
   };
 }
 
-export function wither() {
+// inflate > 0 is the armour model of the wither aura layer (every cube grown by inflate; baked quads move each
+// vertex away from its box centre, keeping the UVs)
+export function wither(inflate = 0) {
   const p = J('wither', ['upper', 'heads']);
   const [shoulders, spine, tail] = p.upper;
   const [head1, head2, head3] = p.heads;
+  if (inflate) {
+    const grow = (part) => {
+      for (const b of part.boxes) {
+        if (b.quads) {
+          const c = [b.x + b.dx / 2, b.y + b.dy / 2, b.z + b.dz / 2];
+          b.quads = b.quads.map((value, i) => (i % 8 < 3 ? value + (value < c[i % 8] ? -inflate : inflate) : value));
+        } else b.inflate = (b.inflate || 0) + inflate;
+      }
+      for (const child of part.children || []) grow(child);
+    };
+    [shoulders, spine, tail, head1, head2, head3].forEach(grow);
+  }
   Object.assign(p, { shoulders, spine, tail, head1, head2, head3 });
   return {
     parts: p, roots: [shoulders, spine, tail, head1, head2, head3], modelScale: 2,
