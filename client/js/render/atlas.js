@@ -97,6 +97,9 @@ export class Atlas {
     return e ? e.uv : null;
   }
 
+  // TextureAtlasSprite.uvShrinkRatio: 4 / atlasSize, atlasSize being the sprite's pixel size over its UV span
+  uvShrink(name) { return spriteShrink(this.entries.get(name) || this.entries.get(MISSING_SPRITE)); }
+
   has(name) { return this.entries.has(name); }
   hasAlpha(name) { const e = this.entries.get(name); return e ? e.alpha : false; }
 
@@ -173,14 +176,20 @@ export class Atlas {
   // Serializable lookup for the mesher
   exportLookup() {
     const out = {};
-    for (const [k, v] of this.entries) out[k] = { uv: v.uv, alpha: v.alpha };
+    for (const [k, v] of this.entries) out[k] = { uv: v.uv, alpha: v.alpha, w: v.w, h: v.h };
     return out;
   }
+}
+
+function spriteShrink(e) {
+  if (!e || !e.w || !e.h) return 0;
+  return 4 / Math.max(e.w / (e.uv[2] - e.uv[0]), e.h / (e.uv[3] - e.uv[1]));
 }
 
 export class AtlasLookup {
   constructor(table) { this.table = table; }
   uv(name) { const e = this.table[name] || this.table[MISSING_SPRITE]; return e ? e.uv : null; }
   hasAlpha(name) { const e = this.table[name]; return e ? e.alpha : false; }
+  uvShrink(name) { return spriteShrink(this.table[name] || this.table[MISSING_SPRITE]); }
   has(name) { return !!this.table[name]; }
 }

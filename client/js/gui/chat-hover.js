@@ -4,6 +4,11 @@ import { parseSnbt } from '../net/snbt.js';
 import { simplify } from '../net/nbt.js';
 // Hover values are already parsed chat components. SNBT is their literal text, not a second chat message.
 const payload=value=>typeof value==='string'?value:Array.isArray(value)?value.map(payload).join(''):String(value?.text??'')+(value?.extra||[]).map(payload).join('');
+// EntityTooltipInfo.id is a UUID; NBT chat components carry it as UUIDUtil's int array (four big-endian ints)
+function entityUuid(id){
+  if(id&&typeof id==='object'&&id.length===4){const hex=[...id].map(n=>(Number(n)>>>0).toString(16).padStart(8,'0')).join('');return hex.slice(0,8)+'-'+hex.slice(8,12)+'-'+hex.slice(12,16)+'-'+hex.slice(16,20)+'-'+hex.slice(20);}
+  return String(id||'');
+}
 export function chatHoverTooltip(game,component) {
   const event=component?.hover;
   if(!event)return component?.hoverText?.split('\n')||null;
@@ -18,8 +23,8 @@ export function chatHoverTooltip(game,component) {
   }
   if(event.action==='show_entity') {
     if(!game.settings.advancedItemTooltips)return null;
-    if(event.contents){const nbt=event.contents;return [...(nbt.name?[chatToLegacy(nbt.name,{parsed:true})]:[]),game.assets.translate('gui.entity_tooltip.type',[game.assets.translate('entity.'+String(nbt.type||'').replace(':','.'))]),String(nbt.id||'')];}
-    try{const nbt=simplify(parseSnbt(payload(event.value)));return [String(nbt.name||''),...(nbt.type?['Type: '+nbt.type]:[]),String(nbt.id||'')];}catch{return ['§cInvalid Entity!'];}
+    if(event.contents){const nbt=event.contents;return [...(nbt.name?[chatToLegacy(nbt.name,{parsed:true})]:[]),game.assets.translate('gui.entity_tooltip.type',[game.assets.translate('entity.'+String(nbt.type||'').replace(':','.'))]),entityUuid(nbt.id)];}
+    try{const nbt=simplify(parseSnbt(payload(event.value)));return [String(nbt.name||''),...(nbt.type?['Type: '+nbt.type]:[]),entityUuid(nbt.id)];}catch{return ['§cInvalid Entity!'];}
   }
   if(event.action==='show_achievement'&&VANILLA_UI.version==='1.8.9') {
     const key=payload(event.value),name=game.assets.translate(key);
