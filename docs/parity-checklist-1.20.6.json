@@ -158,14 +158,15 @@
     {
       "id": "BASE-04",
       "area": "Foundation",
-      "status": "partial",
+      "status": "accepted",
       "priority": 0,
       "phase": "P04",
       "scope": "multiplayer",
       "title": "All 56 item-component wire types and native defaults",
-      "reason": "All 56 component IDs have schema codecs; native food/instrument and Adventure ranged-property/optional-NBT wire errors are corrected. Native coverage now includes 76 customized Adventure stacks; independent coverage of every other customized component branch remains incomplete.",
+      "reason": "Done: one customised stack per data component (all 56), plus removals and nested stacks, is parsed by the pinned jar's ItemStack.CODEC and encoded with ItemStack.STREAM_CODEC; the client decodes all 61 and re-encodes them byte-identically (tools/port-1.20.6/component-stack-fixtures.mjs, tools/test-1.20.6-component-stacks.mjs).",
       "evidence": [
         "tools/test-1.20.6-components.mjs",
+        "tools/test-1.20.6-component-stacks.mjs",
         "tools/port-1.20.6/stack-fixtures.json",
         "tools/test-1.20.6-packet-corpus.mjs",
         "docs/packet-parity-1.20.6.md"
