@@ -1,0 +1,500 @@
+{
+ "minecraftVersion": "1.20.6",
+ "extractorSha256": "003f21a5bda71465cb752d1122179da05bbdd192e96b1c5f8073485ae4186277",
+ "fixtures": [
+  {
+   "name": "empty patch",
+   "wire": "AQEAAA==",
+   "added": [],
+   "removed": []
+  },
+  {
+   "name": "custom_data",
+   "wire": "AQEBAAAKCAADYmFyAANiYXoBAANmb28BBwAEbGlzdAAAAAMBAgMA",
+   "added": [
+    "custom_data"
+   ],
+   "removed": []
+  },
+  {
+   "name": "max_stack_size",
+   "wire": "AQEBAAEQ",
+   "added": [
+    "max_stack_size"
+   ],
+   "removed": []
+  },
+  {
+   "name": "max_damage",
+   "wire": "AQECAAJkAQE=",
+   "added": [
+    "max_damage",
+    "max_stack_size"
+   ],
+   "removed": []
+  },
+  {
+   "name": "damage",
+   "wire": "AcUGAQADJQ==",
+   "added": [
+    "damage"
+   ],
+   "removed": []
+  },
+  {
+   "name": "unbreakable",
+   "wire": "AcUGAQAEAA==",
+   "added": [
+    "unbreakable"
+   ],
+   "removed": []
+  },
+  {
+   "name": "custom_name",
+   "wire": "AQEBAAUKCAAFY29sb3IAA3JlZAgABHRleHQABU5hbWVkAQAEYm9sZAEA",
+   "added": [
+    "custom_name"
+   ],
+   "removed": []
+  },
+  {
+   "name": "item_name",
+   "wire": "AQEBAAYKCAAJdHJhbnNsYXRlABRibG9jay5taW5lY3JhZnQuZGlydAA=",
+   "added": [
+    "item_name"
+   ],
+   "removed": []
+  },
+  {
+   "name": "lore",
+   "wire": "AQEBAAcCCAAIbGluZSBvbmUKCAAFY29sb3IAByMxMjM0NTYIAAR0ZXh0AAhsaW5lIHR3bwEABml0YWxpYwAA",
+   "added": [
+    "lore"
+   ],
+   "removed": []
+  },
+  {
+   "name": "rarity",
+   "wire": "AQEBAAgD",
+   "added": [
+    "rarity"
+   ],
+   "removed": []
+  },
+  {
+   "name": "enchantments",
+   "wire": "AcUGAQAJAhICDQMA",
+   "added": [
+    "enchantments"
+   ],
+   "removed": []
+  },
+  {
+   "name": "can_place_on",
+   "wire": "AQEBAAoCAQIJAAABAA5taW5lY3JhZnQ6bG9ncwEBBGF4aXMBAXkAAA==",
+   "added": [
+    "can_place_on"
+   ],
+   "removed": []
+  },
+  {
+   "name": "can_break",
+   "wire": "AccGAQALAQEDAQIAAQoIAARMb2NrAAF4AAE=",
+   "added": [
+    "can_break"
+   ],
+   "removed": []
+  },
+  {
+   "name": "attribute_modifiers",
+   "wire": "AQEBAAwBAgAAAAEAAAACAAAAAwAAAAQFYm9udXNADAAAAAAAAAEBAA==",
+   "added": [
+    "attribute_modifiers"
+   ],
+   "removed": []
+  },
+  {
+   "name": "custom_model_data",
+   "wire": "AQEBAA3AxAc=",
+   "added": [
+    "custom_model_data"
+   ],
+   "removed": []
+  },
+  {
+   "name": "hide_additional_tooltip",
+   "wire": "AQEBAA4=",
+   "added": [
+    "hide_additional_tooltip"
+   ],
+   "removed": []
+  },
+  {
+   "name": "hide_tooltip",
+   "wire": "AQEBAA8=",
+   "added": [
+    "hide_tooltip"
+   ],
+   "removed": []
+  },
+  {
+   "name": "repair_cost",
+   "wire": "AcUGAQAQBw==",
+   "added": [
+    "repair_cost"
+   ],
+   "removed": []
+  },
+  {
+   "name": "creative_slot_lock",
+   "wire": "AQEBABE=",
+   "added": [
+    "creative_slot_lock"
+   ],
+   "removed": []
+  },
+  {
+   "name": "enchantment_glint_override",
+   "wire": "AQEBABIB",
+   "added": [
+    "enchantment_glint_override"
+   ],
+   "removed": []
+  },
+  {
+   "name": "intangible_projectile",
+   "wire": "AaEGAQATCgA=",
+   "added": [
+    "intangible_projectile"
+   ],
+   "removed": []
+  },
+  {
+   "name": "food",
+   "wire": "AQEBABQEP6AAAAFAIAAAAQABZAABAQA/AAAA",
+   "added": [
+    "food"
+   ],
+   "removed": []
+  },
+  {
+   "name": "fire_resistant",
+   "wire": "AQEBABU=",
+   "added": [
+    "fire_resistant"
+   ],
+   "removed": []
+  },
+  {
+   "name": "tool",
+   "wire": "AQEBABYCABptaW5lY3JhZnQ6bWluZWFibGUvcGlja2F4ZQFBAAAAAQECegFBcAAAAEAAAAAC",
+   "added": [
+    "tool"
+   ],
+   "removed": []
+  },
+  {
+   "name": "stored_enchantments",
+   "wire": "AdoIAQAXASgBAQ==",
+   "added": [
+    "stored_enchantments"
+   ],
+   "removed": []
+  },
+  {
+   "name": "dyed_color",
+   "wire": "AdgGAQAYAP8A/wA=",
+   "added": [
+    "dyed_color"
+   ],
+   "removed": []
+  },
+  {
+   "name": "map_color",
+   "wire": "AdYHAQAZAAAA/w==",
+   "added": [
+    "map_color"
+   ],
+   "removed": []
+  },
+  {
+   "name": "map_id",
+   "wire": "AdYHAQAaKg==",
+   "added": [
+    "map_id"
+   ],
+   "removed": []
+  },
+  {
+   "name": "map_decorations",
+   "wire": "AdYHAQAbCgoABWNyb3NzBQAIcm90YXRpb25CtAAABgABeEApAAAAAAAABgABesAIAAAAAAAACAAEdHlwZQAPbWluZWNyYWZ0OnJlZF94AAA=",
+   "added": [
+    "map_decorations"
+   ],
+   "removed": []
+  },
+  {
+   "name": "map_post_processing",
+   "wire": "AdYHAQAcAQ==",
+   "added": [
+    "map_post_processing"
+   ],
+   "removed": []
+  },
+  {
+   "name": "charged_projectiles",
+   "wire": "AaUJAQAdAgGhBgAAAdgIAAA=",
+   "added": [
+    "charged_projectiles"
+   ],
+   "removed": []
+  },
+  {
+   "name": "bundle_contents",
+   "wire": "AaIHAQAeAgUBAAABxQYBAAMD",
+   "added": [
+    "bundle_contents"
+   ],
+   "removed": []
+  },
+  {
+   "name": "potion_contents",
+   "wire": "AeYHAQAfAQ0BABI0VgEZAcgBAQABAA==",
+   "added": [
+    "potion_contents"
+   ],
+   "removed": []
+  },
+  {
+   "name": "suspicious_stew_effects",
+   "wire": "AaYJAQAgAg9kEig=",
+   "added": [
+    "suspicious_stew_effects"
+   ],
+   "removed": []
+  },
+  {
+   "name": "writable_book_content",
+   "wire": "AcMIAQAhAgVoZWxsbwAIcmF3IHBhZ2UBDWZpbHRlcmVkIHBhZ2U=",
+   "added": [
+    "writable_book_content"
+   ],
+   "removed": []
+  },
+  {
+   "name": "written_book_content",
+   "wire": "AcQIAQAiBVRpdGxlAQFUBkF1dGhvcgICCAAIcGFnZSBvbmUACggABHRleHQACHBhZ2UgdHdvAQAEYm9sZAEAAAE=",
+   "added": [
+    "written_book_content"
+   ],
+   "removed": []
+  },
+  {
+   "name": "trim",
+   "wire": "AeUGAQAjBQEA",
+   "added": [
+    "trim"
+   ],
+   "removed": []
+  },
+  {
+   "name": "debug_stick_state",
+   "wire": "AY8JAQAkCggAEW1pbmVjcmFmdDpvYWtfbG9nAARheGlzAA==",
+   "added": [
+    "debug_stick_state"
+   ],
+   "removed": []
+  },
+  {
+   "name": "entity_data",
+   "wire": "AZkIAQAlCggAAmlkAA1taW5lY3JhZnQ6cGlnAQAGU2FkZGxlAQA=",
+   "added": [
+    "entity_data"
+   ],
+   "removed": []
+  },
+  {
+   "name": "bucket_entity_data",
+   "wire": "AZUHAQAmCgEABkhlYWx0aAUBAAROb0FJAQA=",
+   "added": [
+    "bucket_entity_data"
+   ],
+   "removed": []
+  },
+  {
+   "name": "block_entity_data",
+   "wire": "AasCAQAnCggACkN1c3RvbU5hbWUABSJCb3giCAACaWQAD21pbmVjcmFmdDpjaGVzdAA=",
+   "added": [
+    "block_entity_data"
+   ],
+   "removed": []
+  },
+  {
+   "name": "instrument",
+   "wire": "AbAJAQAoAQ==",
+   "added": [
+    "instrument"
+   ],
+   "removed": []
+  },
+  {
+   "name": "ominous_bottle_amplifier",
+   "wire": "AbAKAQApAw==",
+   "added": [
+    "ominous_bottle_amplifier"
+   ],
+   "removed": []
+  },
+  {
+   "name": "recipes",
+   "wire": "AY4JAQAqCQgAAAACABZtaW5lY3JhZnQ6c3RvbmVfYnJpY2tzAA9taW5lY3JhZnQ6dG9yY2g=",
+   "added": [
+    "recipes"
+   ],
+   "removed": []
+  },
+  {
+   "name": "lodestone_tracker",
+   "wire": "AaAHAQArARRtaW5lY3JhZnQ6dGhlX25ldGhlcgAAAr///sBAAA==",
+   "added": [
+    "lodestone_tracker"
+   ],
+   "removed": []
+  },
+  {
+   "name": "lodestone_tracker no target",
+   "wire": "AaAHAQArAAE=",
+   "added": [
+    "lodestone_tracker"
+   ],
+   "removed": []
+  },
+  {
+   "name": "firework_explosion",
+   "wire": "AdkIAQAsAgIA/wAAAAAA/wEAAP8AAQE=",
+   "added": [
+    "firework_explosion"
+   ],
+   "removed": []
+  },
+  {
+   "name": "fireworks",
+   "wire": "AdgIAQAtAwIEAQAAAAUAAAADAQAAAAYAAQA=",
+   "added": [
+    "fireworks"
+   ],
+   "removed": []
+  },
+  {
+   "name": "profile",
+   "wire": "AdEIAQAuAQVTdGV2ZQEAAAABAAAAAgAAAAMAAAAEAQh0ZXh0dXJlcwxkR1Y0ZEhWeVpYTT0BBGMybG4=",
+   "added": [
+    "profile"
+   ],
+   "removed": []
+  },
+  {
+   "name": "profile name only",
+   "wire": "AdEIAQAuAQRBbGV4AAA=",
+   "added": [
+    "profile"
+   ],
+   "removed": []
+  },
+  {
+   "name": "note_block_sound",
+   "wire": "AdEIAQAvHG1pbmVjcmFmdDplbnRpdHkucGlnLmFtYmllbnQ=",
+   "added": [
+    "note_block_sound"
+   ],
+   "removed": []
+  },
+  {
+   "name": "banner_patterns",
+   "wire": "Ae0IAQAwAiUOBQ8=",
+   "added": [
+    "banner_patterns"
+   ],
+   "removed": []
+  },
+  {
+   "name": "base_color",
+   "wire": "AYoJAQAxCw==",
+   "added": [
+    "base_color"
+   ],
+   "removed": []
+  },
+  {
+   "name": "pot_decorations",
+   "wire": "AaACAQAyBIUKmQeaCpkH",
+   "added": [
+    "pot_decorations"
+   ],
+   "removed": []
+  },
+  {
+   "name": "container",
+   "wire": "AYoEAQAzBgMBAAAAAAAAQKQGAAA=",
+   "added": [
+    "container"
+   ],
+   "removed": []
+  },
+  {
+   "name": "block_state",
+   "wire": "AYQBAQA0AQRheGlzAXg=",
+   "added": [
+    "block_state"
+   ],
+   "removed": []
+  },
+  {
+   "name": "bees",
+   "wire": "AcQJAQA1AQoIAApDdXN0b21OYW1lAAYiQnV6eiIIAAJpZAANbWluZWNyYWZ0OmJlZQAF2AQ=",
+   "added": [
+    "bees"
+   ],
+   "removed": []
+  },
+  {
+   "name": "lock",
+   "wire": "AasCAQA2CAAGc2VjcmV0",
+   "added": [
+    "lock"
+   ],
+   "removed": []
+  },
+  {
+   "name": "container_loot",
+   "wire": "AasCAQA3CgQABHNlZWT/////////+wgACmxvb3RfdGFibGUAH21pbmVjcmFmdDpjaGVzdHMvc2ltcGxlX2R1bmdlb24A",
+   "added": [
+    "container_loot"
+   ],
+   "removed": []
+  },
+  {
+   "name": "removals",
+   "wire": "AcUGAAMCDAg=",
+   "added": [],
+   "removed": [
+    "attribute_modifiers",
+    "max_damage",
+    "rarity"
+   ]
+  },
+  {
+   "name": "many components and count",
+   "wire": "A8UGBAEBQAMJBQgABE1hbnkJAQ0FARY=",
+   "added": [
+    "custom_name",
+    "damage",
+    "enchantments",
+    "max_stack_size"
+   ],
+   "removed": [
+    "tool"
+   ]
+  }
+ ]
+}
