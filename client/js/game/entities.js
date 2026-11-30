@@ -197,6 +197,7 @@ export class EntityManager {
     e.type = fam ? fam[0] : e.entityName || `unknown:${p.type}`;
     if (fam && fam[1]) Object.assign(e, fam[1]);
     if (e.type === 99) e.health = e.maxHealth = 100;
+    if (e.type === 64) e.health = e.maxHealth = 300; // DefaultAttributes: the wither's max health is not re-sent while unchanged
     if(e.entityName==='wolf')e.health=e.maxHealth=8;
     if(e.entityName==='armadillo')e.health=e.maxHealth=12;
     e.kind = e.entityName === 'armor_stand' ? 'armorstand' : def && def.mob ? 'mob' : 'unknown_mob';
