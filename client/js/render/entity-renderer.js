@@ -729,6 +729,9 @@ export class EntityRenderer {
             n.addDrawable(mesh, this._mat(v, this.atlasTex, { alphaTest: 0.1, fullBright }));
             v.billboard = n;
             v.root.add(n);
+            // RenderSnowball draws the stack through renderItem, so potions with effects and bottles o' enchanting keep
+            // their enchantment glint in flight
+            if (this.game.items.hasEffect?.(item)) { n.userData.glint = true; v.glintNode = n; }
             // RenderPotion draws the whole item: the liquid layer tinted with the potion's colour
             const over = e.type === 73 && m.layers.length > 1 ? this.game.assets.atlas.entries.get(m.layers[0]) : null;
             if (over) {
@@ -918,6 +921,7 @@ export class EntityRenderer {
           case 'living': this._renderLiving(e, v, p, partial); break;
           case 'dragon': this._renderDragon(e, v, partial); break;
           case 'item': this._renderItem(e, v, p, partial); break;
+          case 'projectile': if (v.glintNode) this.glints.push(v.glintNode); break;
           case 'xp': this._renderXp(e, v, partial); break;
           case 'arrow': this._renderArrow(e, v, partial); break;
           case 'falling': if (v.inner) { v.inner.position.set(0, 0.5, 0);v.inner.visible=g.world.getState(Math.floor(e.x),Math.floor(e.y),Math.floor(e.z))!==e.blockState; } break;
@@ -1349,7 +1353,10 @@ export class EntityRenderer {
 
   _renderItem(e, v, p, partial) {
     const it = e.item;
-    const key = it ? it.id + ':' + it.damage + ':' + Math.min(5, it.count) + ':' + (this.game.items.hasEffect(it) ? 1 : 0) : null;
+    // the icon key carries NBT-driven looks (potion and leather colours, firework stars), so a stack whose tag arrives or
+    // changes rebuilds its mesh; copies follow RenderEntityItem's model count
+    const copiesFor = count => count > 48 ? 5 : count > 32 ? 4 : count > 16 ? 3 : count > 1 ? 2 : 1;
+    const key = it ? this.game.itemRenderer.iconKey(it) + ':' + copiesFor(it.count) + ':' + (this.game.items.hasEffect(it) ? 1 : 0) : null;
     if (key !== v.itemKey) {
       v.itemKey = key;
       if (v.inner) v.root.remove(v.inner);
