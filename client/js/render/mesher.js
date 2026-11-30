@@ -415,7 +415,8 @@ export class Mesher {
       const x = bx0 + lx, y = by0 + ly, z = bz0 + lz;
       if (!b) continue;
       const fluid = getFluidState(state);
-      if (fluid) this.renderFluid(state, fluid, x, y, z, trans, lx, ly, lz);
+      // ItemBlockRenderTypes.getRenderLayer(FluidState): water is translucent, lava (and anything else) solid
+      if (fluid) this.renderFluid(state, fluid, x, y, z, fluid.isLava ? solid : trans, lx, ly, lz);
       if (b.isLiquid) continue;
       if (!b.hasModel) continue;
       if (this.options.lod && LOD_SKIP.has(b.name)) continue;

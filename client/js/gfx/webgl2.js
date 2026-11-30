@@ -35,9 +35,15 @@ layout(location=0) in vec4 aPos; layout(location=1) in vec2 aUv; layout(location
 out vec2 vUv; out vec3 vCol; out vec2 vLight; out float vDepth;
 void main() {
   vUv = aUv; vCol = aCol.rgb; vLight = aLight * 15.0;
-  vec3 p = aPos.xyz * (65535.0 / 2048.0) - 8.0;
-  vLight.y=dynamicBlockLight((uModel*vec4(p,1.0)).xyz,vLight.y);
-  vec4 mv = uView * uModel * vec4(p, 1.0); vDepth = length(mv.xyz); gl_Position = uProj * mv;
+  // recover the integer grid position before scaling: q / 65535 * (65535 / 2048) is inexact, and a corner shared by two
+  // sections (local 16 in one, local 0 in the next) could then round differently far from the origin, leaving hairline
+  // cracks between sections; floor(q + 0.5) / 2048 is exact
+  vec3 p = floor(aPos.xyz * 65535.0 + 0.5) / 2048.0 - 8.0;
+  // world position first: uView * uModel would build a per-section model-view whose rounded translation cracks the
+  // edges two sections share far from the origin; uModel * p is exact here, so shared corners stay bit-identical
+  vec4 world = uModel * vec4(p, 1.0);
+  vLight.y=dynamicBlockLight(world.xyz,vLight.y);
+  vec4 mv = uView * world; vDepth = length(mv.xyz); gl_Position = uProj * mv;
 }`,
     fs: `
 in vec2 vUv; in vec3 vCol; in vec2 vLight; in float vDepth; out vec4 o;
@@ -354,7 +360,7 @@ vec3 mcjsWave(vec3 p){
  return p+WavingBlocks(world-cameraPosition,category,(packed&32768)!=0?1.0:0.0)-(world-cameraPosition);
 }
 `;
-      let vs=source?SHADERS.terrain.vs.replace('void main() {',declaration+'void main() {').replace('  vec4 mv =','  p=mcjsWave(p);\n  vec4 mv ='):SHADERS.terrain.vs;
+      let vs=source?SHADERS.terrain.vs.replace('void main() {',declaration+'void main() {').replace('  vec4 world =','  p=mcjsWave(p);\n  vec4 world ='):SHADERS.terrain.vs;
       let fs=lighting?lighting+SHADERS.terrain.fs.replace('lightmap(vLight)','mcjsPackLight(vLight)'):SHADERS.terrain.fs;
       vs='uniform sampler2D uWaveIds;\n'+vs.replace('void main() {',(reflections?WATER_REFLECTION_VERTEX:'')+'void main() {');
       if(reflections){vs=vs.replace('vDepth = length(mv.xyz);','vDepth = length(mv.xyz);vReflectionPosition=mv.xyz;int state=int(aPos.w*65535.0+.5)&32767;vReflectionWater=texelFetch(uWaveIds,ivec2(state&255,state>>8),0).b;');fs=fs.replace('void main() {',WATER_REFLECTION_FRAGMENT+'void main() {').replace('o = vec4(mix(c, uFogColor, fogFactor(vDepth)), t.a * uP[0].y);','vec4 reflected=mcjsWaterReflection(c,t.a*uP[0].y);o=vec4(mix(reflected.rgb,uFogColor,fogFactor(vDepth)),reflected.a);');}
