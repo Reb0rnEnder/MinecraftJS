@@ -548,6 +548,7 @@ export class Interaction {
         }
         // EntityMinecartCommandBlock.processInitialInteract: GuiEditCommandBlockMinecart (COMMAND 12, LAST_OUTPUT 13)
         if (e.kind === 'minecart' && e.cartType === 6 && g.canUseCommandBlock()) { g.screens.open(new CommandMinecartScreen(g, e, 12, 13)); return; }
+        if (e.entityName === 'allay' && allayInteract(g, e, stack, hand)) { this.swing(hand); return; }
         if (g.entities.isInteractive(e, stack)) return;
       } else if (t && t.type === 'block') {
         // ItemFirework is an elytra-use item, not a block-use item. If the
@@ -1062,4 +1063,16 @@ export function pickBlockItem(state, game) {
   if (b.name === 'piston_head') name = getStateProperties(state).type === 'sticky' ? 'sticky_piston' : 'piston';
   const def = game.items.byName.get(name);
   return def && def.id > 0 ? { id: def.id, count: 1, damage: 0 } : null;
+}
+
+// Allay.mobInteract runs on the client too: it predicts the hand-over and plays the sound the server sends to
+// everyone else (amethyst duplication while dancing, handing an item over, taking it back with an empty main hand)
+function allayInteract(g, e, stack, hand) {
+  const name = stack ? g.items.name(stack.id) : null, held = e.equipment?.[0];
+  if (name === 'lead' || name === 'name_tag' || (name && name.endsWith('_spawn_egg'))) return false; // Mob.checkAndHandleImportantInteractions
+  const sound = (key) => g.sound?.play?.(key, e.x, e.y, e.z, 2, 1, { category: 'neutral' });
+  if (e.dancing && name === 'amethyst_shard' && e.canDuplicate) { sound('block.amethyst_block.chime'); return true; }
+  if (!held && stack) { e.equipment[0] = { ...stack, count: 1 }; sound('entity.allay.item_given'); return true; }
+  if (held && hand === 0 && !stack) { e.equipment[0] = null; sound('entity.allay.item_taken'); return true; }
+  return false;
 }

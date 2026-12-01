@@ -18,6 +18,7 @@ import {foxAnimationArgs} from '../game/fox.js';
 import {scaleFoxChild} from './fox-pose.js';
 import {nameUuid} from '../util/uuid-md5.js';
 import {shadowGeometry} from './shadows.js';
+import { SHADOWS_766 } from './shadows-1.20.6.js';
 import {PANDA_VARIANTS} from '../game/panda-variants-1.19.4.js';
 import {villagerLayers} from './villager-layers.js';
 import { updateRiptide } from './riptide-layer.js';
@@ -146,6 +147,25 @@ function illagerShowsItems(e) {
     case 'illusioner': return !!e.spell || !!e.aggressive;
     default: return true;
   }
+}
+
+
+// EntityRenderer.getShadowRadius (1.20.6): each renderer's shadowRadius; slimes and magma cubes 0.25 x size and
+// pufferfish 0.1 + 0.1 x puff state (set in render); living entities x scale, mobs x age scale (babies 0.5, camel
+// 0.45, armadillo 0.6, turtle 0.3), with the strider / villager (0.5) and turtle (0.83) renderers' extra baby factor
+function shadowOf766(e) {
+  const name = e.kind === 'player' ? 'player:WIDE' : e.kind === 'item' ? 'item' : e.kind === 'xp' ? 'experience_orb' : e.entityName;
+  const native = SHADOWS_766[name];
+  let radius = native ? native[0] : Math.min(e.width || 0, 2) * 0.5;
+  if (name === 'slime' || name === 'magma_cube') radius = 0.25 * (e.size || 1);
+  if (name === 'pufferfish') radius = 0.1 + 0.1 * (e.puffState || 0);
+  if (e.kind === 'player' || e.kind === 'mob' || e.kind === 'armorstand') radius *= e.attrScale ?? 1;
+  if (e.kind === 'mob' && e.child) {
+    radius *= { camel: 0.45, armadillo: 0.6, turtle: 0.3 }[name] ?? 0.5;
+    if (name === 'strider' || name === 'villager') radius *= 0.5;
+    if (name === 'turtle') radius *= 0.83;
+  }
+  return [radius, native?.[1] ?? 1];
 }
 
 export class EntityRenderer {
@@ -683,6 +703,15 @@ export class EntityRenderer {
       h.scale.set(16, 16, 16);
       model.parts.leftArm.obj.add(h);
       v.leftHolder = h;
+    }
+    // AllayModel.translateToHand: either hand sits on the body, 1/16 down and 3/16 forward, pitched with the right arm,
+    // scaled 0.7 and moved 1/16 sideways (ItemInHandLayer then adds the usual per-hand offset)
+    if (e.entityName === 'allay' && model.parts?.body?.obj) {
+      const arm = new Node(), scale = new Node(), side = new Node();
+      arm.position.set(0, 1, 3); scale.scale.set(0.7, 0.7, 0.7); side.position.set(1, 0, 0);
+      model.parts.body.obj.add(arm); arm.add(scale); scale.add(side);
+      for (const k of ['itemHolder', 'leftHolder']) { const h = new Node(); h.scale.set(16, 16, 16); side.add(h); v[k] = h; }
+      v.allayArm = arm;
     }
     if (model.parts && model.parts.head && model.parts.head.obj && (e.kind === 'player' || e.kind === 'mob' || e.kind === 'armorstand')) {
       const h = new Node();
@@ -1468,8 +1497,10 @@ export class EntityRenderer {
       entityId: e.id, child: !!e.child, leftHanded: !!e.leftHanded,
       inWater: isPointInFluid(g.world, e.x, e.y + e.height / 2, e.z),
       swimming: !e.sleeping && !!e.swimming, swimAmount: e.sleeping ? 0 : swimAmount, armsRaised: !!e.armsRaised,
-      rearing: e.type === 'polar_bear' ? (e.standing ? 1 : 0) : (e.horseFlags & 64 ? 1 : 0),
-      grazing: e.horseFlags & 32 ? 1 : 0, mouthOpen: e.horseFlags & 128 ? 1 : 0,
+      // AbstractHorse.getStandAnim / getEatAnim / getMouthAnim(partialTick)
+      rearing: e.type === 'polar_bear' ? (e.standing ? 1 : 0) : (e.standAnimO ?? 0) + ((e.standAnim ?? 0) - (e.standAnimO ?? 0)) * partial,
+      grazing: (e.eatAnimO ?? 0) + ((e.eatAnim ?? 0) - (e.eatAnimO ?? 0)) * partial,
+      mouthOpen: (e.mouthAnimO ?? 0) + ((e.mouthAnim ?? 0) - (e.mouthAnimO ?? 0)) * partial,
       chested: !!e.horseChest, hasRider: e.passenger >= 0, tailWag: !!e.tailWag,
       charging: !!e.charging, attacking: !!e.armsRaised, spellcasting: !!e.spell,
       aimedBow: e.type === 'illusioner' && !!e.armsRaised,
@@ -1634,6 +1665,7 @@ export class EntityRenderer {
   // LayerHeldItem (1.9+): main hand item in the primary arm, off hand item in the other
   _updateHeld(e, v, held, args) {
     if(v.foxMouth){this._foxHeld(e,v,held,args);return;}
+    if (v.allayArm) v.allayArm.rotation.set(v.model.parts.right_arm?.rx || 0, 0, 0, 'ZYX');
     // Vindicator/Evoker/IllusionerRenderer only draw ItemInHandLayer while attacking or casting; Pillager always
     if (!illagerShowsItems(e)) { this._heldIn(v, 'r', v.itemHolder, null, false, args, e); this._heldIn(v, 'l', v.leftHolder, null, true, args, e); return; }
     const primaryRight = e.kind === 'player' ? e.mainHand !== 0 : !e.leftHanded;
@@ -1830,10 +1862,11 @@ export class EntityRenderer {
 
   _updateShadow(e, v, p) {
     const w = this.game.world;
-    const size = (e.kind==='mob'&&(e.type===55||e.type===62)? .25*(e.size||1):e.kind==='item'?.15:Math.min(e.width,2)*.5);
+    const [size, strength] = shadowOf766(e);
     const camera=this.r.camPos||[p.x,p.y,p.z],distance=(p.x-camera[0])**2+(p.y-camera[1])**2+(p.z-camera[2])**2;
     if(e.invisible||e.deathTime>0||!this.game.settings.entityShadows||distance>=256){v.shadow.visible=false;return;}
-    const vertices=shadowGeometry(w,p,size,1-distance/256);
+    // EntityRenderDispatcher: strength (1 - d / 256) * shadowStrength, radius capped at 32
+    const vertices=shadowGeometry(w,p,Math.min(size,32),(1-distance/256)*strength);
     v.shadow.visible=vertices.length>0;if(!vertices.length)return;
     v.shadowParams[3]=1;v.shadow.scale.set(1,1,1);
     v.shadow.position.set(p.x-v.root.position.x,p.y-v.root.position.y,p.z-v.root.position.z);
