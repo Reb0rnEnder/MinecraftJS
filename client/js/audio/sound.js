@@ -376,14 +376,28 @@ export class SoundManager {
     if (e) this.play(e[0], cx, cy, cz, e[1], e[2](), { category: e[3] });
   }
 
+  // Jukebox songs are kept per block position (LevelRenderer.playingJukeboxSongs / RenderGlobal.mapSoundPositions):
+  // a new song or a stop at that jukebox replaces only its own
+  stopRecord(x, y, z) {
+    const key = x + ',' + y + ',' + z, entry = this.records?.get(key);
+    if (!entry) return;
+    this.records.delete(key);
+    entry.voice?.voice?.stop();
+  }
+
   async playRecord(itemId, x, y, z) {
-    if (this.record) { this.record.voice.stop(); this.record = null; }
+    this.stopRecord(x, y, z);
     if (!itemId) return;
     const names = { 2256: '13', 2257: 'cat', 2258: 'blocks', 2259: 'chirp', 2260: 'far', 2261: 'mall', 2262: 'mellohi', 2263: 'stal', 2264: 'strad', 2265: 'ward', 2266: '11', 2267: 'wait' };
     const n = names[itemId];
     if (!n) return;
-    this.game.hud.setActionBar('§dNow playing: C418 - ' + n);
-    this.record = await this.play('record.' + n, x, y, z, 4, 1, { category: 'record' });
+    this.game.hud.setActionBar(tr('record.nowPlaying', tr('item.record.' + n + '.desc')), true);
+    const key = x + ',' + y + ',' + z, entry = {};
+    (this.records ||= new Map()).set(key, entry);
+    const voice = await this.play('record.' + n, x, y, z, 4, 1, { category: 'record' });
+    // stopped (ejected) or replaced while the song was still loading
+    if (this.records.get(key) !== entry) { voice?.voice?.stop(); return; }
+    entry.voice = voice;
   }
 
   // Minecraft.getAmbientMusicType: [event, minDelay, maxDelay]
