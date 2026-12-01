@@ -98,8 +98,8 @@ export class SoundManager {
     this.defs = null;
     this.buffers = new Map();
     this.playing = new Set();
-    this.musicTimer = 100;
-    this.music = null;
+    this.nextSongDelay = 100; // MusicManager.STARTING_DELAY
+    this.currentMusic = null;
     this.reload();
   }
 
@@ -218,7 +218,7 @@ export class SoundManager {
     this.generation = (this.generation || 0) + 1;
     for (const h of this.playing) h.voice.stop();
     this.playing.clear();
-    if (this.music) { this.music.voice.stop(); this.music = null; }
+    if (this.currentMusic) this._stopMusic(this.currentMusic); // the music manager sees it inactive next tick
   }
 
   // Footsteps (Entity.playStepSound)
@@ -401,40 +401,46 @@ export class SoundManager {
   }
 
   // Minecraft.getAmbientMusicType: [event, minDelay, maxDelay]
+  // Minecraft.getAmbientMusicType (1.12.2): {name, min, max, replace} for the current situation
   _musicType() {
-    const g = this.game, scr = g.screens.current;
-    if (scr && scr.isCredits) return ['music.credits', 2147483647, 2147483647];
-    if (!g.inWorld) return ['music.menu', 20, 600];
-    if (g.dimension === -1) return ['music.nether', 1200, 3600];
-    if (g.dimension === 1) return g.hud.bossFlag(2) ? ['music.dragon', 0, 0] : ['music.end', 6000, 24000]; // GuiBossOverlay.shouldPlayEndBossMusic
-    if (g.player.creative && g.player.allowFlying) return ['music.creative', 1200, 3600];
-    return ['music.game', 12000, 24000];
+    const g = this.game, scr = g.screens.current, music = (name, min, max, replace = true) => ({ name, min, max, replace });
+    if (scr && scr.isCredits) return music('music.credits', 0, 0);
+    if (!g.inWorld || !g.player) return music('music.menu', 20, 600);
+    if (g.dimension === -1) return music('music.nether', 1200, 3600);
+    if (g.dimension === 1) return g.hud.bossFlag(2) ? music('music.dragon', 0, 0) : music('music.end', 6000, 24000);
+    if (g.player.creative && g.player.allowFlying) return music('music.creative', 1200, 3600);
+    return music('music.game', 12000, 24000);
   }
 
-  // MusicTicker.update
+  _isPlayingMusic(name) { return !!this.currentMusic && this.currentMusic.name === name; }
+
+  // SoundManager.isActive: a started song counts while it loads, until it ends or is stopped
+  _musicActive(m) { return !m.stopped && (m.pending || !!(m.handle && !m.handle.voice.ended)); }
+
+  _startMusic(type) {
+    const m = { name: type.name, pending: true, handle: null, stopped: false };
+    this.currentMusic = m; this.nextSongDelay = 2147483647;
+    this.play(type.name, 0, 0, 0, 1, 1, { global: true }).then((h) => { m.pending = false; m.handle = h; if (m.stopped) h?.voice.stop(); });
+  }
+
+  _stopMusic(m) { m.stopped = true; m.handle?.voice.stop(); }
+
+  // MusicTicker.update (1.12.2)
   _musicTick() {
-    const [name, min, max] = this._musicType();
+    const type = this._musicType(), cur = this.currentMusic;
     const rand = (a, b) => (a >= b ? a : a + Math.floor(Math.random() * (b - a + 1)));
-    if (this.music) {
-      if (this.musicName !== name) {
-        this.music.voice.stop();
-        this.musicTimer = rand(0, Math.floor(min / 2));
+    if (cur) {
+      if (cur.name !== type.name && type.replace) {
+        this._stopMusic(cur);
+        this.nextSongDelay = rand(0, Math.floor(type.min / 2));
       }
-      if (this.music.voice.ended || this.musicName !== name) {
-        this.music = null;
-        this.musicTimer = Math.min(rand(min, max), this.musicTimer);
+      if (!this._musicActive(cur)) {
+        this.currentMusic = null;
+        this.nextSongDelay = Math.min(this.nextSongDelay, rand(type.min, type.max));
       }
     }
-    if (!this.music && !this.musicPending && this.musicTimer-- <= 0) {
-      this.musicPending = true;
-      this.musicName = name;
-      this.play(name, 0, 0, 0, 1, 1, { global: true }).then((h) => {
-        this.musicPending = false;
-        this.music = h;
-        this.musicTimer = 2147483647;
-        if (!h) this.musicTimer = rand(min, max);
-      });
-    }
+    this.nextSongDelay = Math.min(this.nextSongDelay, type.max);
+    if (!this.currentMusic && this.nextSongDelay-- <= 0) this._startMusic(type);
   }
 
   tick() {
