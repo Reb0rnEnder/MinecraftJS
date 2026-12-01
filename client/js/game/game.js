@@ -1534,7 +1534,7 @@ export class Game {
 
   openInventory() {
     if (this.gameMode === 3) return;
-    if (this.player.ridingEntity && this.entities.isHorse(this.ridingEntityId)) {
+    if (this.player.ridingEntity && (this.entities.isHorse(this.ridingEntityId) || ['llama', 'trader_llama', 'camel'].includes(this.entities.get?.(this.ridingEntityId)?.entityName))) {
       this.send(C.entityAction(this.entityId, 7));
       return;
     }
