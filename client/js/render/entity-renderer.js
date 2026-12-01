@@ -1822,7 +1822,9 @@ export class EntityRenderer {
       v.root.add(v.tag);
     }
     v.tag.visible = true;
-    const base = e.height + 0.5 - (NAME_TAG.sneakOffset && sneak ? 0.25 : 0) - (v.root.position.y - p.y);
+    // EntityAttachment.NAME_TAG (1.20.5+): the top of the box for every type except the sniffer (2.05 over a 1.75 box)
+    const tagY = e.entityName === 'sniffer' ? e.height * (2.05 / 1.75) : e.height;
+    const base = tagY + 0.5 - (NAME_TAG.sneakOffset && sneak ? 0.25 : 0) - (v.root.position.y - p.y);
     if (below !== null) v.tagBelow.position.set(0, base, 0);
     v.tag.position.set(0, base + (below !== null ? 9 * 1.15 * NAME_TAG.scale : 0), 0);
   }

@@ -144,6 +144,9 @@ const EVENT_SOUNDS = {
   1042: ['block.grindstone.use', 1, () => r() * 0.1 + 0.9, 'block'],
   1043: ['item.book.page_turn', 1, () => r() * 0.1 + 0.9, 'block'],
   1044: ['block.smithing_table.use', 1, () => r() * 0.1 + 0.9, 'block'],
+  // LevelRenderer.levelEvent (1.17+): pointed dripstone landing and dripping into cauldrons, skeleton turned stray
+  1045: ['block.pointed_dripstone.land', 2, () => r() * 0.1 + 0.9, 'block'], 1046: ['block.pointed_dripstone.drip_lava_into_cauldron', 2, () => r() * 0.1 + 0.9, 'block'],
+  1047: ['block.pointed_dripstone.drip_water_into_cauldron', 2, () => r() * 0.1 + 0.9, 'block'], 1048: ['entity.skeleton.converted_to_stray', 2, () => (r() - r()) * 0.2 + 1, 'hostile'],
   1501: ['block.lava.extinguish', .5, () => 2.6 + (r() - r()) * .8, 'block'],
   1502: ['block.redstone_torch.burnout', .5, () => 2.6 + (r() - r()) * .8, 'block'],
   1503: ['block.end_portal_frame.fill', 1, () => 1, 'block'],
@@ -161,8 +164,8 @@ export class SoundManager {
     this.defs = null;
     this.buffers = new Map();
     this.playing = new Set();
-    this.musicTimer = 100;
-    this.music = null;
+    this.nextSongDelay = 100; // MusicManager.STARTING_DELAY
+    this.currentMusic = null;
     this.reload();
   }
 
@@ -283,7 +286,7 @@ export class SoundManager {
     for (const h of this.playing) h.voice.stop();
     this.playing.clear();
     this.biomeSounds=null;
-    if (this.music) { this.music.voice.stop(); this.music = null; }
+    if (this.currentMusic) this._stopMusic(this.currentMusic); // the music manager sees it inactive next tick
   }
 
   // Footsteps (Entity.playStepSound)
@@ -471,42 +474,50 @@ export class SoundManager {
   }
 
   // Minecraft.getAmbientMusicType: [event, minDelay, maxDelay]
+  // Minecraft.getSituationalMusic (1.20.6): {name, min, max, replace} for the current situation
   _musicType() {
-    const g = this.game, scr = g.screens.current;
-    if (scr && scr.isCredits) return ['music.credits', 2147483647, 2147483647];
-    if (!g.inWorld) return ['music.menu', 20, 600];
-    const biomeMusic=g.inWorld&&biomeInfo(g.world.getBiome(Math.floor(g.player.x),Math.floor(g.player.z),Math.floor(g.player.y))).effects?.music;
-    if(g.dimension===-1&&biomeMusic)return [biomeMusic.sound.replace(/^minecraft:/,''),biomeMusic.min_delay,biomeMusic.max_delay];
-    if (g.dimension === -1) return ['music.nether.nether_wastes', 12000, 24000];
-    if (g.dimension === 1) return g.hud.bossFlag(2) ? ['music.dragon', 0, 0] : ['music.end', 6000, 24000]; // GuiBossOverlay.shouldPlayEndBossMusic
-    if (g.player.creative && g.player.allowFlying) return ['music.creative', 1200, 3600];
-    return ['music.game', 12000, 24000];
+    const g = this.game, scr = g.screens.current, music = (name, min, max, replace = true) => ({ name, min, max, replace });
+    if (scr && scr.isCredits) return music('music.credits', 0, 0);
+    if (!g.inWorld || !g.player) return music('music.menu', 20, 600);
+    if (g.dimension === 1) return g.hud.bossFlag(2) ? music('music.dragon', 0, 0) : music('music.end', 6000, 24000);
+    const biome = biomeInfo(g.world.getBiome(Math.floor(g.player.x), Math.floor(g.player.z), Math.floor(g.player.y)));
+    // under water: keeps playing once started; starts with the eyes under water in the plays_underwater_music biome tag (oceans and rivers)
+    if (this._isPlayingMusic('music.under_water') || (g.player.eyesInWater && /ocean|river/.test(biome?.name || ''))) return music('music.under_water', 12000, 24000, false);
+    if (g.dimension !== -1 && g.player.creative && g.player.allowFlying) return music('music.creative', 12000, 24000, false);
+    const bm = biome?.effects?.music; // Biome.getBackgroundMusic, else Musics.GAME
+    if (bm) return music(String(bm.sound?.sound_id ?? bm.sound).replace(/^minecraft:/, ''), bm.min_delay, bm.max_delay, !!(bm.replace_current_music ?? false));
+    return music('music.game', 12000, 24000, false);
   }
 
-  // MusicTicker.update
+  _isPlayingMusic(name) { return !!this.currentMusic && this.currentMusic.name === name; }
+
+  // SoundManager.isActive: a started song counts while it loads, until it ends or is stopped
+  _musicActive(m) { return !m.stopped && (m.pending || !!(m.handle && !m.handle.voice.ended)); }
+
+  _startMusic(type) {
+    const m = { name: type.name, pending: true, handle: null, stopped: false };
+    this.currentMusic = m; this.nextSongDelay = 2147483647;
+    this.play(type.name, 0, 0, 0, 1, 1, { global: true }).then((h) => { m.pending = false; m.handle = h; if (m.stopped) h?.voice.stop(); });
+  }
+
+  _stopMusic(m) { m.stopped = true; m.handle?.voice.stop(); }
+
+  // MusicManager.tick (1.20.6)
   _musicTick() {
-    const [name, min, max] = this._musicType();
+    const type = this._musicType(), cur = this.currentMusic;
     const rand = (a, b) => (a >= b ? a : a + Math.floor(Math.random() * (b - a + 1)));
-    if (this.music) {
-      if (this.musicName !== name) {
-        this.music.voice.stop();
-        this.musicTimer = rand(0, Math.floor(min / 2));
+    if (cur) {
+      if (cur.name !== type.name && type.replace) {
+        this._stopMusic(cur);
+        this.nextSongDelay = rand(0, Math.floor(type.min / 2));
       }
-      if (this.music.voice.ended || this.musicName !== name) {
-        this.music = null;
-        this.musicTimer = Math.min(rand(min, max), this.musicTimer);
+      if (!this._musicActive(cur)) {
+        this.currentMusic = null;
+        this.nextSongDelay = Math.min(this.nextSongDelay, rand(type.min, type.max));
       }
     }
-    if (!this.music && !this.musicPending && this.musicTimer-- <= 0) {
-      this.musicPending = true;
-      this.musicName = name;
-      this.play(name, 0, 0, 0, 1, 1, { global: true }).then((h) => {
-        this.musicPending = false;
-        this.music = h;
-        this.musicTimer = 2147483647;
-        if (!h) this.musicTimer = rand(min, max);
-      });
-    }
+    this.nextSongDelay = Math.min(this.nextSongDelay, type.max);
+    if (!this.currentMusic && this.nextSongDelay-- <= 0) this._startMusic(type);
   }
 
   tick() {
