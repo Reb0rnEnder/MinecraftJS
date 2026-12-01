@@ -83,6 +83,7 @@ export class TextField {
     this.selEnd = this.cursor;
     this.scroll = 0;
     this.drawBackground = opts.background !== false;
+    this.shadow = opts.shadow !== false; // EditBox draws shadowed text; the sign editor draws its lines without one
     this.enabled = true;
     this.textColor = 0xe0e0e0;
     this.cursorCounter = 0;
@@ -190,11 +191,11 @@ export class TextField {
     const tx = this.drawBackground ? this.x + 4 : this.x;
     const ty = this.drawBackground ? this.y + (this.h - 8) / 2 : this.y;
     const color = this.enabled ? this.textColor : 0x707070;
-    gui.text(this.formatter ? this.formatter(visible, this.scroll) : visible, tx, ty, color, true);
+    gui.text(this.formatter ? this.formatter(visible, this.scroll) : visible, tx, ty, color, this.shadow !== false);
     const cpos = this.cursor - this.scroll;
     const cx = tx + gui.font.width(visible.slice(0, cpos));
     if (this.focused && Math.floor(this.cursorCounter / 6) % 2 === 0) {
-      if (this.cursor >= this.text.length) gui.text('_', cx, ty, color, true);
+      if (this.cursor >= this.text.length) gui.text('_', cx, ty, color, this.shadow !== false);
       else gui.rect(cx, ty - 1, cx + 1, ty + 1 + 9, 0xffd0d0d0);
     }
     if (this.selEnd !== this.cursor) {
