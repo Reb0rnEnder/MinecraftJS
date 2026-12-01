@@ -1,0 +1,4 @@
+// Native Render.shadowSize for 1.8.9 (MCP RenderManager registrations evaluated through each renderer constructor),
+// by EntityList id and, for objects the client keeps by kind, by kind. shadowOpaque is 1 except items and XP orbs (0.75).
+export const SHADOW_BY_ID = {"1":0.15,"2":0.15,"7":0,"8":0,"9":0,"10":0,"11":0,"12":0,"13":0,"14":0,"15":0,"16":0,"17":0,"18":0,"19":0,"20":0.5,"21":0.5,"22":0,"30":0,"41":0.5,"50":0.5,"51":0.5,"52":1,"53":3,"54":0.5,"55":0.25,"56":0.5,"57":0.5,"58":0.5,"59":0.7,"60":0.3,"61":0.5,"62":0.25,"63":0.5,"64":1,"65":0.25,"66":0.5,"67":0.3,"68":0.5,"90":0.7,"91":0.7,"92":0.7,"93":0.3,"94":0.7,"95":0.5,"96":0.7,"97":0.5,"98":0.4,"99":0.5,"100":0.75,"101":0.3,"120":0.5,"200":0.5};
+export const SHADOW_BY_KIND = {"crystal":0.5,"painting":0,"itemframe":0,"leash":0,"arrow":0,"item":0.15,"xp":0.15,"tnt":0.5,"falling":0.5,"armorstand":0,"boat":0.5,"fishhook":0,"lightning":0,"player":0.5,"minecart":0.5};
