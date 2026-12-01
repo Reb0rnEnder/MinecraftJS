@@ -830,7 +830,7 @@ export class Particles {
         }
         break;
       }
-      case 2001: {
+      case 2001: case 3008: { // 3008: brushing finished (LevelRenderer.addDestroyBlockEffect)
         const st = p.data; // Flattened block-state ID since protocol 393 (1.13).
         this.blockBreak(x, y, z, st);
         break;
