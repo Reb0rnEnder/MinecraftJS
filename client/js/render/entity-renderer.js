@@ -9,6 +9,7 @@ import {foxAnimationArgs} from '../game/fox.js';
 import {scaleFoxChild} from './fox-pose.js';
 import {nameUuid} from '../util/uuid-md5.js';
 import {shadowGeometry} from './shadows.js';
+import { SHADOWS } from './shadows-native.js';
 import {PANDA_VARIANTS} from '../game/panda-variants-1.14.4.js';
 import {villagerLayers} from './villager-layers.js';
 import { updateRiptide } from './riptide-layer.js';
@@ -1711,12 +1712,28 @@ export class EntityRenderer {
     return { node, meshes };
   }
 
+  // EntityRenderer.shadowRadius (1.15.2): each renderer's constructor value; set in render by slimes (0.25 x size),
+  // pufferfish (0.1 + 0.1 x puff state), villagers (0.25 baby / 0.5); TurtleRenderer halves its shared
+  // radius every time it renders a baby (never restored); the dispatcher then halves it for any baby mob
+  _shadowOf(e) {
+    const name = e.kind === 'player' ? 'player' : e.kind === 'item' ? 'item' : e.kind === 'xp' ? 'experience_orb' : e.entityName;
+    const native = SHADOWS[name] ?? (name === 'player' ? [0.5] : null);
+    let radius = native ? native[0] : Math.min(e.width || 0, 2) * 0.5;
+    if (name === 'slime') radius = 0.25 * (e.size || 1);
+    if (name === 'pufferfish') radius = 0.1 + 0.1 * (e.puffState || 0);
+    if (name === 'villager') radius = e.child ? 0.25 : 0.5;
+    if (name === 'turtle') { this._turtleShadow ??= radius; if (e.child) this._turtleShadow *= 0.5; radius = this._turtleShadow; }
+    if (e.kind === 'mob' && e.child) radius *= 0.5;
+    return [radius, native?.[1] ?? 1];
+  }
+
   _updateShadow(e, v, p) {
     const w = this.game.world;
-    const size = (e.kind==='mob'&&(e.type===55||e.type===62)? .25*(e.size||1):e.kind==='item'?.15:Math.min(e.width,2)*.5);
+    const [size, strength] = this._shadowOf(e);
     const camera=this.r.camPos||[p.x,p.y,p.z],distance=(p.x-camera[0])**2+(p.y-camera[1])**2+(p.z-camera[2])**2;
     if(e.invisible||e.deathTime>0||!this.game.settings.entityShadows||distance>=256){v.shadow.visible=false;return;}
-    const vertices=shadowGeometry(w,p,size,1-distance/256);
+    // EntityRenderDispatcher: strength (1 - d / 256) * shadowStrength
+    const vertices=shadowGeometry(w,p,size,(1-distance/256)*strength);
     v.shadow.visible=vertices.length>0;if(!vertices.length)return;
     v.shadowParams[3]=1;v.shadow.scale.set(1,1,1);
     v.shadow.position.set(p.x-v.root.position.x,p.y-v.root.position.y,p.z-v.root.position.z);
