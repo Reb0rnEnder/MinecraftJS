@@ -23,6 +23,17 @@ function seeded(seed) {
   return (n) => { s = (s * 1103515245 + 12345) >>> 0; return (s >>> 16) % n; };
 }
 
+
+// MathHelper.hsvToRGB: float hue / saturation / value to 0xRRGGBB, channels truncated after * 255
+function hsvToRgb(h, s, v) {
+  const F = Math.fround; h = F(h); s = F(s); v = F(v);
+  const i = Math.trunc(F(h * 6)) % 6, f = F(F(h * 6) - Math.trunc(F(h * 6)));
+  const p = F(v * F(1 - s)), q = F(v * F(1 - F(f * s))), t = F(v * F(1 - F(F(1 - f) * s)));
+  const [r, g, b] = [[v, t, p], [q, v, p], [p, v, t], [p, q, v], [t, p, v], [v, p, q]][(i + 6) % 6];
+  const c = (x) => Math.min(255, Math.max(0, Math.trunc(F(x * 255))));
+  return (c(r) << 16) | (c(g) << 8) | c(b);
+}
+
 export class Hud {
   constructor(game) {
     this.game = game;
@@ -104,7 +115,8 @@ export class Hud {
     if (this.chatScroll < 0) this.chatScroll = 0;
   }
 
-  setActionBar(text) { this.actionBar = text; this.actionBarTicks = 60; }
+  // animate: the jukebox's "Now Playing" message cycles its colour (setRecordPlaying / setNowPlaying)
+  setActionBar(text, animate = false) { this.actionBar = text; this.actionBarTicks = 60; this.actionBarAnimated = !!animate; }
 
   // F3+D (GuiNewChat.clearChatMessages)
   clearChat() {
@@ -274,8 +286,7 @@ export class Hud {
     if (g.sleeping) {
       gui.rect(0, 0, W, H, 0xb0101020);
     }
-    if (survival) this.renderXp(gui);
-    else if (g.gameMode === 1) { /* no xp bar in creative */ }
+    this.renderXp(gui, survival); // the jump bar shows in every game mode; the experience bar in survival/adventure
 
     // Held item name
     if (g.gameMode === 3) this.spectatorGui.renderSelectedItem(gui);
@@ -298,7 +309,7 @@ export class Hud {
       const f = this.actionBarTicks - partial;
       let a = Math.floor(f * 255 / 20);
       if (a > 255) a = 255;
-      if (a > 8) gui.font.draw(this.actionBar, W / 2 - gui.textWidth(this.actionBar) / 2, H - 68 - 4, 0xffffff, true, a / 255);
+      if (a > 8) gui.font.draw(this.actionBar, W / 2 - gui.textWidth(this.actionBar) / 2, H - 68 - 4, this.actionBarAnimated ? hsvToRgb(f / 50, 0.7, 0.6) & 0xffffff : 0xffffff, true, a / 255);
     }
     // Title
     if (this.titleTimer > 0) {
@@ -464,7 +475,7 @@ export class Hud {
     }
   }
 
-  renderXp(gui) {
+  renderXp(gui, survival = true) {
     const g = this.game;
     const W = gui.width, H = gui.height;
     const x = W / 2 - 91;
@@ -476,6 +487,7 @@ export class Hud {
       if (fill > 0) gui.blit(ICONS, x, y, 0, 89, fill, 5);
       return;
     }
+    if (!survival) return;
     const fill = Math.floor(g.xpBar * 183);
     const y = H - 32 + 3;
     gui.blit(ICONS, x, y, 0, 64, 182, 5);

@@ -1501,7 +1501,9 @@ export class Game {
     forward = Math.fround(Math.fround(forward) * Math.fround(0.98)); strafe = Math.fround(Math.fround(strafe) * Math.fround(0.98));
     this._rideMove = [strafe, forward];
     const jump = !!inp.jump;
-    if (v && v.kind === 'mob' && v.type === 100) {
+    // EntityPlayerSP.isRidingHorse: a saddled horse; its jump bar then replaces the experience bar in every game mode
+    if (v && v.kind === 'mob' && v.type === 100 && ((v.horseFlags || 0) & 4)) {
+      if (this.horseJump === undefined) this.horseJump = 0;
       const was = this._rideJump;
       if (this.horseJumpCounter < 0) { this.horseJumpCounter++; if (this.horseJumpCounter === 0) this.horseJump = 0; }
       if (was && !jump) {
