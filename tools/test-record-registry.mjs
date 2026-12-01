@@ -6,7 +6,7 @@ test('flattened jukebox records resolve native item IDs, including Pigstep when 
  const sound=Object.assign(Object.create(SoundManager.prototype),{game:{items:{name:id=>definitions.find(d=>d.id===id)?.name||'unknown'},hud:{setActionBar(){}}},play:async name=>{played.push(name);return {voice:{stop(){}}};}});
  assert.ok(records.length>=12);
  for(const item of records)await sound.playRecord(item.id,0,0,0);
- assert.deepEqual(played,records.map(d=>'music_disc.'+d.name.slice(11)));await sound.playRecord(0,0,0,0);assert.equal(sound.record,null);
+ assert.deepEqual(played,records.map(d=>'music_disc.'+d.name.slice(11)));await sound.playRecord(0,0,0,0);assert.equal(sound.records.size,0); // ejecting stops the song kept for that jukebox
 });
 
 test('native conversion and workstation world events select the correct sound and category',()=>{
