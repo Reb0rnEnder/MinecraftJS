@@ -251,3 +251,52 @@ export class SteerableController extends HorseController {
     }
   }
 }
+
+// Camel (1.20+): AbstractHorse riding with Camel's overrides. A sitting camel or one changing pose takes no input
+// (refuseToMove); the jump bar charges a dash instead of a jump (executeRidersJump), followed by a 55-tick cooldown.
+// Sprinting adds 0.1 to the movement speed while the dash is ready (getRiddenSpeed).
+export class CamelController extends HorseController {
+  constructor(world, e) { super(world, e); this.body.stepHeight = 1.5; this.dashCooldown = 0; }
+
+  // Camel.isCamelSitting / isInPoseTransition from LAST_POSE_CHANGE_TICK and the level's game time
+  refuseToMove(gameTime) {
+    const tick = Number(this.e.lastPoseChangeTick ?? 0), sitting = tick < 0;
+    return sitting || gameTime - Math.abs(tick) < (sitting ? 40 : 52);
+  }
+
+  canJump(gameTime) { return !this.refuseToMove(gameTime); }
+
+  // Camel.onPlayerJump: only from the ground with the dash ready
+  setJumpPower(p) { if (this.dashCooldown > 0 || !this.body.onGround) return; super.setJumpPower(p); }
+
+  tick(pl, strafe, forward, attrs) {
+    const b = this.body, e = this.e;
+    // Camel.tick: the dash ends once landed (or after 5 ticks), then the cooldown counts down
+    if (e.dashing && this.dashCooldown < 50 && b.onGround) e.dashing = false;
+    if (this.dashCooldown > 0) this.dashCooldown--;
+    e.dashCooldown = this.dashCooldown;
+    b.prevX = b.x; b.prevY = b.y; b.prevZ = b.z;
+    const refuse = this.refuseToMove(attrs.gameTime);
+    if (!refuse) { b.yaw = pl.yaw; b.pitch = f32(pl.pitch * 0.5); }
+    if (refuse) strafe = forward = 0;
+    else { strafe = f32(strafe * 0.5); if (forward <= 0) forward = f32(forward * 0.25); }
+    if (b.onGround) {
+      if (this.jumpPower > 0) {
+        // Camel.executeRidersJump: a horizontal push along the look direction plus a lift
+        const scale = this.jumpPower, speed = attrs.baseSpeed;
+        const jumpPower = attrs.jumpStrength + (attrs.jumpBoost >= 0 ? f32((attrs.jumpBoost + 1) * f32(0.1)) : 0);
+        const s = mcSin(f32(b.yaw * DEG)), c = mcCos(f32(b.yaw * DEG)), len = Math.hypot(s, c) || 1;
+        const push = 22.2222 * scale * speed;
+        b.motionX += -s / len * push; b.motionZ += c / len * push;
+        b.motionY += 1.4285 * scale * jumpPower;
+        this.dashCooldown = 55; e.dashCooldown = 55; e.dashing = true;
+      }
+      this.jumpPower = 0;
+    }
+    b.jumpMovementFactor = f32(b.landMovementFactor * 0.1);
+    b.landMovementFactor = f32(attrs.speed + (attrs.sprinting && this.dashCooldown === 0 ? 0.1 : 0));
+    b.handleWaterMovement(this.world);
+    b.inLava = b.isInLava(this.world);
+    b.moveEntityWithHeading(this.world, strafe, forward);
+  }
+}

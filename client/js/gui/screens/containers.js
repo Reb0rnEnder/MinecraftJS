@@ -812,7 +812,8 @@ export function horseInventoryLayout(entity, columns) {
   const name = entity?.entityName || 'horse', llama = name === 'llama' || name === 'trader_llama';
   const flags = entity?.horseFlags || 0;
   // AbstractHorse.isSaddleable: alive, adult and tamed; llamas never take a saddle
-  const saddleable = !llama && !entity?.dead && !entity?.baby && !!(flags & 2);
+  // Camel.isTamed is always true
+  const saddleable = !llama && !entity?.dead && !entity?.baby && (name === 'camel' || !!(flags & 2));
   const armor = HORSE_ARMOR.has(name);
   const chest = CHESTED.has(name) && !!entity?.horseChest && columns > 0;
   const slots = [[0, 8, 18], [1, 8, 36]];

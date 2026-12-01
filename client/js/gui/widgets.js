@@ -81,6 +81,7 @@ export class TextField {
     this.selEnd = this.cursor;
     this.scroll = 0;
     this.drawBackground = opts.background !== false;
+    this.shadow = opts.shadow !== false; // EditBox draws shadowed text; the sign editor draws its lines without one
     this.enabled = true;
     this.textColor = 0xe0e0e0;
     this.cursorCounter = 0;
@@ -201,18 +202,18 @@ export class TextField {
     let end = tx;
     if (visible) {
       const before = inView ? visible.slice(0, cpos) : visible;
-      gui.text(fmt(before, this.scroll), tx, ty, color, true);
+      gui.text(fmt(before, this.scroll), tx, ty, color, this.shadow !== false);
       end = tx + gui.font.width(before) + 1; // Font.drawInBatch returns the next x, one past a shadow
     }
     const bar = this.cursor < this.text.length || this.text.length >= this.maxLength;
     let cx = end;
     if (!inView) cx = cpos > 0 ? tx + this.w : tx;
     else if (bar) { cx--; end--; }
-    if (visible && inView && cpos < visible.length) gui.text(fmt(visible.slice(cpos), this.cursor), end, ty, color, true);
-    if (this.hint && !visible && !this.focused) gui.text(this.hint, end, ty, color, true);
+    if (visible && inView && cpos < visible.length) gui.text(fmt(visible.slice(cpos), this.cursor), end, ty, color, this.shadow !== false);
+    if (this.hint && !visible && !this.focused) gui.text(this.hint, end, ty, color, this.shadow !== false);
     if (blink) {
       if (bar) gui.rect(cx, ty - 1, cx + 1, ty + 1 + 9, 0xffd0d0d0);
-      else gui.text('_', cx, ty, color, true);
+      else gui.text('_', cx, ty, color, this.shadow !== false);
     }
     const hl = Math.max(0, Math.min(this.selEnd - this.scroll, visible.length));
     if (hl !== cpos) {

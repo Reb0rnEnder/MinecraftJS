@@ -1,4 +1,5 @@
 import { tickProjectile766 } from './projectile-physics-1.20.6.js';
+import { DEFAULT_MAX_HEALTH_766 } from './default-max-health-1.20.6.js';
 import{tickBat766}from'../render/bat-1.20.6.js';
 import {applyPawsMetadata,tickArmadillo766,tickWolf766,wolfEvent766} from './paws-1.20.6.js';
 import {EFFECT_766} from './effects-1.20.6.js';
@@ -196,10 +197,8 @@ export class EntityManager {
     const fam = MOB_FAMILIES[e.entityName];
     e.type = fam ? fam[0] : e.entityName || `unknown:${p.type}`;
     if (fam && fam[1]) Object.assign(e, fam[1]);
-    if (e.type === 99) e.health = e.maxHealth = 100;
-    if (e.type === 64) e.health = e.maxHealth = 300; // DefaultAttributes: the wither's max health is not re-sent while unchanged
-    if(e.entityName==='wolf')e.health=e.maxHealth=8;
-    if(e.entityName==='armadillo')e.health=e.maxHealth=12;
+    // DefaultAttributes: each type's built-in max health; the server only re-sends attributes that changed
+    { const base = DEFAULT_MAX_HEALTH_766[e.entityName]; if (base !== undefined) e.health = e.maxHealth = base; }
     e.kind = e.entityName === 'armor_stand' ? 'armorstand' : def && def.mob ? 'mob' : 'unknown_mob';
     e.typeName = MOB_NAMES[e.type] || e.entityName || 'Unknown entity';
     e.headYaw = e.prevHeadYaw = p.headPitch; // packet's "headPitch" is the head yaw
@@ -384,7 +383,7 @@ export class EntityManager {
 
   headLook(p) {
     const e = this.map.get(p.entityId);
-    if (e) e.headYaw = p.headYaw;
+    if (e && !e.controlled) e.headYaw = p.headYaw;
   }
 
   // slot: 0 main hand, 1 off hand, 2 feet, 3 legs, 4 chest, 5 head; equipment[] is [held, feet, legs, chest, head]
@@ -789,6 +788,17 @@ export class EntityManager {
   // (EntityBoat.updatePassenger) seat two riders apart: the first 0.2 forward, the second 0.6 back (animals 0.2 further
   // forward), along Vec3d(f, 0, 0).rotateYaw(-yaw - 90 degrees)
   riderPos(v, riderId, riderKind) {
+    // Camel.getPassengerAttachmentPoint: the seat rides the body anchor (height - 0.375 standing, 1.43 lower sitting),
+    // 0.5 forward for the first rider (-0.7 for the second, +0.2 for animals), turned with the camel; a player hangs
+    // from its vehicle attachment (0, 0.6, 0)
+    if (v.kind === 'mob' && v.entityName === 'camel') {
+      const list = this.passengersOf(v.id), first = Math.max(list.indexOf(riderId), 0) === 0, scale = v.child ? 0.45 : 1;
+      let f = 0.5;
+      if (list.length > 1) { if (!first) f = -0.7; const r = this.map.get(riderId); if (r && r.kind === 'mob' && ANIMALS.has(r.entityName)) f += 0.2; }
+      const seat = v.height - 0.375 * scale - (v.pose === 10 ? 1.43 * scale : 0);
+      const yaw = (v.bodyYaw ?? v.yaw) * Math.PI / 180;
+      return [v.x - Math.sin(yaw) * f * scale, v.y + seat - (riderKind === 'player' ? 0.6 : 0), v.z + Math.cos(yaw) * f * scale];
+    }
     const y = v.y + this.mountedOffset(v) + (riderKind === 'player' ? -0.35 : 0);
     if (v.kind !== 'boat') return [v.x, y, v.z];
     const list = this.passengersOf(v.id);
@@ -1161,6 +1171,8 @@ export class EntityManager {
 
   // EntityLivingBase.onUpdate: body yaw + limb swing
   _livingUpdate(e) {
+    // AbstractHorse.tickRidden: a mount we steer faces the rider's yaw (yBodyRot = yHeadRot = yRot)
+    if (e.controlled && e.kind === 'mob') e.bodyYaw = e.headYaw = e.yaw;
     e.useTicks=e.usingItem?(e.useTicks||0)+1:0;
     e.elytraTicks = e.elytraFlying ? (e.elytraTicks || 0) + 1 : 0; // EntityLivingBase.ticksElytraFlying
     e.prevSwimAmount = e.swimAmount ?? 0;

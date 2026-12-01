@@ -24,7 +24,8 @@ test('llama strength 3: three chest columns, carpet slot, never a saddle; untame
 });
 test('the open packet sizes the window from columns and titles it with the animal',()=>{
   const opened=[];const fake={entities:{get:()=>({entityName:'donkey'})},on_open_window:p=>opened.push(p)};
-  Game.prototype.on_open_horse_window.call(fake,{windowId:3,nbSlots:5,entityId:9});
+  // nbSlots is the horse container size (AbstractChestedHorse.getInventorySize: 1 + 3 * 5 columns)
+  Game.prototype.on_open_horse_window.call(fake,{windowId:3,nbSlots:16,entityId:9});
   assert.equal(opened[0].slotCount,17);assert.equal(opened[0].horseColumns,5);assert.equal(JSON.parse(opened[0].windowTitle).translate,'entity.minecraft.donkey');
   const named={entities:{get:()=>({entityName:'horse',customName:'Spirit'})},on_open_window:p=>opened.push(p)};
   Game.prototype.on_open_horse_window.call(named,{windowId:4,nbSlots:0,entityId:1});assert.equal(opened[1].slotCount,2);assert.equal(JSON.parse(opened[1].windowTitle).text,'Spirit');

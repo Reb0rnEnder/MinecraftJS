@@ -79,7 +79,7 @@ import { isPointInFluid } from '../world/fluids.js';
 import { resolveState } from '../world/blockstates.js';
 import { biomeInfo,setServerBiomes,setServerBiomeEntries } from '../world/biomes.js';
 import { LocalPlayer } from './physics.js';
-import { BoatController, HorseController, SteerableController } from './vehicle.js';
+import { BoatController, HorseController, SteerableController, CamelController } from './vehicle.js';
 import { Advancements } from './advancements.js';
 import { RecipeBook } from './recipebook.js';
 import { Input } from './input.js';
@@ -1400,10 +1400,12 @@ export class Game {
     if (e && name) this.sound.play(name,e.x,e.y,e.z,p.volume,p.pitch,{category:p.soundCategory,entity:e,seed:p.seed});
   }
 
-  // ClientboundHorseScreenOpenPacket (1.20.5+): container id, inventory columns, entity id. The menu holds the
+  // ClientboundHorseScreenOpenPacket (1.20.5+): container id, horse container size, entity id. The menu holds the
   // saddle and body-armour slots plus 3 rows of chest columns; the title is the animal's display name.
   on_open_horse_window(p) {
-    const e=this.entities.get(p.entityId),columns=p.nbSlots|0;
+    // nbSlots is the horse container size (AbstractChestedHorse.getInventorySize: 1 saddle + 3 rows of columns), not
+    // a column count; reading it as columns pushed a llama's chest off the GUI onto the wrong slot ids
+    const e=this.entities.get(p.entityId),size=p.nbSlots|0,columns=size>1?Math.floor((size-1)/3):0;
     const title=e?.customName?JSON.stringify({text:e.customName}):JSON.stringify({translate:'entity.minecraft.'+(e?.entityName||'horse')});
     this.on_open_window({...p,inventoryType:'EntityHorse',slotCount:2+columns*3,windowTitle:title,horseColumns:columns});
   }
@@ -1996,14 +1998,15 @@ export class Game {
     const passengers = this.entities.passengersOf(v.id);
     const first = passengers.length ? passengers[0] : this.entityId;
     if (first !== this.entityId) return null; // only the first passenger steers
-    const horse = v.kind === 'mob' && v.type === 100 && !!((v.horseFlags || 0) & 4);
+    const camel = v.kind === 'mob' && v.entityName === 'camel' && !!((v.horseFlags || 0) & 4);
+    const horse = camel || (v.kind === 'mob' && v.type === 100 && !!((v.horseFlags || 0) & 4));
     const steerable=v.kind==='mob'&&v.saddled&&(v.entityName==='strider'||v.entityName==='pig');
     const steeringItem=v.entityName==='strider'?'warped_fungus_on_a_stick':'carrot_on_a_stick';
     const steering=steerable&&[this.inventory.held(),this.inventory.offhand].some(item=>item&&this.items.name(item.id)===steeringItem);
     if (v.kind !== 'boat' && !horse && !steering) return null;
     if (!this.vehicle || this.vehicle.e !== v) {
       if (this.vehicle) this.vehicle.e.controlled = false;
-      this.vehicle = v.kind === 'boat' ? new BoatController(this.world, v) : steering?new SteerableController(this.world,v):new HorseController(this.world, v);
+      this.vehicle = v.kind === 'boat' ? new BoatController(this.world, v) : steering?new SteerableController(this.world,v):camel?new CamelController(this.world,v):new HorseController(this.world, v);
       v.controlled = true;
     }
     return this.vehicle;
@@ -2029,22 +2032,26 @@ export class Game {
     const jump = !!inp.jump;
     const ctl = v ? this._vehicleController(v) : null;
     if (!ctl) this._dropVehicle();
-    if (v && v.kind === 'mob' && v.type === 100) {
+    // LocalPlayer.aiStep: the jump bar charges while riding a PlayerRideableJumping that canJump with no cooldown
+    const jumpable = ctl && !(ctl instanceof SteerableController) && ctl instanceof HorseController
+      && (!(ctl instanceof CamelController) || ctl.canJump(this.world.worldAge || 0)) ? ctl : null;
+    this.ridingJumpable = jumpable;
+    if (jumpable && !(jumpable.dashCooldown > 0)) {
+      if (this.horseJump === undefined) this.horseJump = 0;
       const was = this._rideJump;
       if (this.horseJumpCounter < 0) { this.horseJumpCounter++; if (this.horseJumpCounter === 0) this.horseJump = 0; }
       if (was && !jump) {
         this.horseJumpCounter = -10;
         const power = Math.floor(this.horseJump * 100);
-        if (ctl && ctl.setJumpPower) ctl.setJumpPower(power);
-        // start + stop horse jump (1.9+)
+        ctl.setJumpPower(power);
+        // sendRidingJump: START_RIDING_JUMP only
         this.send(C.entityAction(this.entityId, 5, power));
-        this.send(C.entityAction(this.entityId, 6));
       } else if (!was && jump) { this.horseJumpCounter = 0; this.horseJump = 0; }
       else if (was) {
         this.horseJumpCounter++;
         this.horseJump = this.horseJumpCounter < 10 ? this.horseJumpCounter * 0.1 : 0.8 + 2 / (this.horseJumpCounter - 9) * 0.1;
       }
-    } else this.horseJump = undefined;
+    } else this.horseJump = jumpable ? 0 : undefined;
     this._rideJump = jump;
     if (ctl) {
       if (ctl instanceof BoatController) {
@@ -2055,7 +2062,13 @@ export class Game {
         const a = v.attributes || {};
         const val = (k, d) => (a[k] ? attributeValue(a[k]) : d);
         const jb = this.effects.get(EFFECT_766.jump_boost);
-        ctl.tick(pl, strafe, forward, { speed: val('generic.movementSpeed',v.entityName==='strider'?.175:v.entityName==='pig'?.25:.225), jumpStrength: val('horse.jumpStrength', 0.7), jumpBoost: jb ? jb.amplifier : -1 });
+        const camel = ctl instanceof CamelController;
+        // LocalPlayer.aiStep: only a vehicle that canSprint (the camel) lets its rider sprint, with forward input
+        const sprinting = camel && forward >= 0.8 * 0.98 && (pl.sprinting || !!inp.sprint);
+        if (sprinting !== pl.sprinting) { pl.sprinting = sprinting; this.send(C.entityAction(this.entityId, sprinting ? 3 : 4)); this.lastReported.sprint = sprinting; }
+        const speed = val('generic.movementSpeed', v.entityName === 'strider' ? .175 : v.entityName === 'pig' ? .25 : camel ? .09 : .225);
+        ctl.tick(pl, strafe, forward, { speed, baseSpeed: speed, sprinting, gameTime: this.world.worldAge || 0,
+          jumpStrength: val('generic.jumpStrength', camel ? 0.42 : 0.7), jumpBoost: jb ? jb.amplifier : -1 });
       }
       // the vehicle entity follows the simulation
       const b = ctl.body;

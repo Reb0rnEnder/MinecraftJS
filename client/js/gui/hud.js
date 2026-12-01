@@ -683,11 +683,13 @@ export class Hud {
     const W = gui.width, H = gui.height;
     const x = W / 2 - 91;
     const v = g.entities.get && g.ridingEntityId >= 0 ? g.entities.get(g.ridingEntityId) : null;
-    if (v && v.kind === 'mob' && v.type === 100 && g.horseJump !== undefined) {
-      const fill = Math.floor(g.horseJump * 183);
+    // Gui.renderJumpMeter replaces the experience bar while the vehicle is a jumpable one (saddled horse, camel)
+    if (v && g.ridingJumpable && g.vehicle === g.ridingJumpable) {
+      const fill = Math.floor((g.horseJump || 0) * 183);
       const y = H - 32 + 3;
-      gui.blit(ICONS, x, y, 0, 84, 182, 5);
-      if (fill > 0) gui.blit(ICONS, x, y, 0, 89, fill, 5);
+      gui.sprite('hud/jump_bar_background', x, y, 182, 5);
+      if (g.ridingJumpable.dashCooldown > 0) gui.sprite('hud/jump_bar_cooldown', x, y, 182, 5);
+      else if (fill > 0) gui.blit(ICONS, x, y, 0, 89, fill, 5);
       return;
     }
     const fill = Math.floor(g.xpBar * 183);
