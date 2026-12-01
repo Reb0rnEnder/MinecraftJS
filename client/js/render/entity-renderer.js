@@ -6,6 +6,7 @@ import {isSquid,squidTentacle,squidMatrix} from '../game/squid-animation.js';
 import {bedFacing} from '../game/bed-sleep.js';
 import {nameUuid} from '../util/uuid-md5.js';
 import {shadowGeometry} from './shadows.js';
+import { SHADOW_BY_ID, SHADOW_BY_KIND } from './shadows-native.js';
 import { EntityEffects, dragonCorpseMatrix } from './entity-effects.js';
 import { poseInterval } from './lod.js';
 // Entity rendering (RenderManager + Render* classes) on the gfx scene graph.
@@ -1517,12 +1518,26 @@ export class EntityRenderer {
     return { node, meshes };
   }
 
+  // Render.shadowSize (1.12.2): each renderer's constructor value (by EntityList id, or by kind for objects); RenderSlime
+  // sets 0.25 x size and RenderVillager 0.25 for a baby / 0.5; renderShadow halves it for any baby EntityLiving.
+  // shadowOpaque is 0.75 for items and XP orbs
+  _shadowOf(e) {
+    let radius = e.kind === 'mob' ? SHADOW_BY_ID[e.entityType ?? e.type] : SHADOW_BY_KIND[e.kind] ?? (e.kind === 'projectile' ? 0 : undefined);
+    if (radius === undefined) radius = Math.min(e.width || 0, 2) * 0.5;
+    const id = e.entityType ?? e.type;
+    if (e.kind === 'mob' && id === 55) radius = 0.25 * (e.size || 1);
+    if (e.kind === 'mob' && id === 120) radius = e.child ? 0.25 : 0.5;
+    if (e.kind === 'mob' && e.child) radius *= 0.5;
+    return [radius, e.kind === 'item' || e.kind === 'xp' ? 0.75 : 1];
+  }
+
   _updateShadow(e, v, p) {
     const w = this.game.world;
-    const size = (e.kind==='mob'&&(e.type===55||e.type===62)? .25*(e.size||1):e.kind==='item'?.15:Math.min(e.width,2)*.5);
+    const [size, strength] = this._shadowOf(e);
     const camera=this.r.camPos||[p.x,p.y,p.z],distance=(p.x-camera[0])**2+(p.y-camera[1])**2+(p.z-camera[2])**2;
     if(e.invisible||e.deathTime>0||!this.game.settings.entityShadows||distance>=256){v.shadow.visible=false;return;}
-    const vertices=shadowGeometry(w,p,size,1-distance/256);
+    // RenderManager: strength (1 - d / 256) * shadowOpaque
+    const vertices=shadowGeometry(w,p,size,(1-distance/256)*strength);
     v.shadow.visible=vertices.length>0;if(!vertices.length)return;
     v.shadowParams[3]=1;v.shadow.scale.set(1,1,1);
     v.shadow.position.set(p.x-v.root.position.x,p.y-v.root.position.y,p.z-v.root.position.z);
