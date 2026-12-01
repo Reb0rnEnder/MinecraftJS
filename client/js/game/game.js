@@ -1929,6 +1929,9 @@ export class Game {
       }
     } else this.horseJump = undefined;
     this._rideJump = jump;
+    // GuiIngame: the jump bar replaces the experience bar whenever the mount canJump (a saddled horse we steer)
+    if (!(ctl && v.kind === 'mob' && v.type === 100)) this.horseJump = undefined;
+    else if (this.horseJump === undefined) this.horseJump = 0;
     if (ctl) {
       if (ctl instanceof BoatController) {
         const r = ctl.tick(inp);

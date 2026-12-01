@@ -24,11 +24,13 @@ export class ChatState762 {
   return w.varint(offset).raw(acknowledged).build();
  }
 }
+// The chat type style is NBT (Codec.BOOL reads a byte, nonzero = true); JSON components treat 1 as false
+const nbtStyle=style=>Object.fromEntries(Object.entries(style||{}).map(([k,v])=>[k,typeof v==='number'||typeof v==='bigint'?v!=0:v]));
 export function decorateChat762(codec,packet,content){
  const registry=codec?.['minecraft:chat_type']||codec?.chat_type||codec?.[':chat_type'],entry=registry?.value?.find(e=>e.id===packet.type)?.element?.chat;
  const sender=JSON.parse(packet.networkName||packet.name||'{"text":""}'),target=packet.networkTargetName||packet.target;
  if(!entry)return {translate:'chat.type.text',with:[sender,content]};
- const args=entry.parameters.map(name=>name==='sender'?sender:name==='content'?content:target?JSON.parse(target):{text:''});return{...(entry.style||{}),translate:entry.translation_key,with:args};
+ const args=entry.parameters.map(name=>name==='sender'?sender:name==='content'?content:target?JSON.parse(target):{text:''});return{...nbtStyle(entry.style),translate:entry.translation_key,with:args};
 }
 
 // Native MessageSignatureCache: packed signature IDs use zero for a full
