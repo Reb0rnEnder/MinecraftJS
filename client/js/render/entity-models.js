@@ -470,7 +470,7 @@ export function horse(type = 0) {
     const q = model.parts, rear = clamp(a.rearing), graze = clamp(a.grazing), mouth = clamp(a.mouthOpen);
     const neutral = 1 - Math.max(rear, graze), down = 1 - rear;
     const yaw = clamp(a.yaw, -20, 20) * D2R;
-    const pitch = a.pitch * D2R + (a.lsa > 0.2 ? cos(a.ls * 0.4) * 0.15 * a.lsa : 0);
+    const pitch = a.pitch * D2R + (a.lsa > 0.2 ? cos(a.ls * 0.8) * 0.15 * a.lsa : 0);
     const gait = cos((a.inWater ? 0.2 : 1) * a.ls * 0.6662 + PI);
     q.neck.rx = rear * (PI / 12 + pitch) + graze * (2.1816616 + sin(a.age) * 0.05)
       + neutral * (PI / 6 + pitch + mouth * sin(a.age) * 0.05);

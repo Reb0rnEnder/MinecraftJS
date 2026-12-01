@@ -5,12 +5,20 @@ export function animateWildMob(model,a){
  if(p.head){p.head.rx=a.pitch*D;p.head.ry=a.yaw*D;}
  if(name==='tadpole'){p.tail.ry=-(a.inWater?1:1.5)*.25*sin(.3*a.age);return;}
  if(name==='allay'){
-  const movement=Math.min(a.lsa/.3,1),idle=1-movement,wing=cos(a.age*20*D+a.ls)*pi*.15+a.lsa,bob=a.age*9*D,holding=e.equipment?.[0]?1:0;
+  // AllayModel.setupAnim: holding and spinning ease over 5 / 15 ticks (Allay.getHoldingItemAnimationProgress,
+  // getSpinningProgress); a dancing allay sways (and every 55 ticks spins twice) instead of looking around
+  const pt=a.partial??0,lerp=(t,x,y)=>x+t*(y-x);
+  const movement=Math.min(a.lsa/.3,1),idle=1-movement,wing=cos(a.age*20*D+a.ls)*pi*.15+a.lsa,bob=a.age*9*D;
+  const holding=lerp(pt,e.allayHoldO??0,e.allayHold??0)/5;
+  if(e.dancing){
+   const t=a.age*8*D+a.lsa,spin=lerp(pt,e.allaySpinO??0,e.allaySpin??0)/15,sway=1-spin;
+   p.head.rx=0;p.head.ry=cos(t)*30*D*sway;p.head.rz=cos(t)*14*D*sway;
+   if((e.allayDance??0)%55<15)p.root.ry=pi*4*spin;p.root.rz=cos(t)*16*D*sway;
+  }
   p.right_wing.rx=p.left_wing.rx=.43633232*idle;p.right_wing.ry=-.7853982+wing;p.left_wing.ry=.7853982-wing;p.body.rx=movement*.7853982;
   p.root.py+=cos(bob)*.25*idle;
-  p.right_arm.rx=p.left_arm.rx=holding*(-1.0471976+(-1.134464+1.0471976)*movement);
-  const roll=.43633232-cos(bob+4.712389)*pi*.075*idle*(1-holding);p.right_arm.rz=roll;p.left_arm.rz=-roll;p.right_arm.ry=.27925268*holding;p.left_arm.ry=-.27925268*holding;
-  if(e.dancing){const t=a.age*8*D+a.lsa;p.root.rz=cos(t)*16*D;p.head.rz=cos(t)*14*D;p.head.ry=cos(t)*30*D;}return;
+  p.right_arm.rx=p.left_arm.rx=holding*lerp(movement,-1.0471976,-1.134464);
+  const roll=.43633232-cos(bob+4.712389)*pi*.075*idle*(1-holding);p.right_arm.rz=roll;p.left_arm.rz=-roll;p.right_arm.ry=.27925268*holding;p.left_arm.ry=-.27925268*holding;return;
  }
  if(name==='frog'){
   if(a.lsa>0)play(a.inWater?'FROG_SWIM':'FROG_WALK',a.ls*50*(a.inWater?1:1.5),Math.min(a.lsa*2.5,1));

@@ -648,7 +648,12 @@ export class EntityManager {
       case 6: g.particles.entityEffect(e, 'smoke'); break;
       case 7: g.particles.entityEffect(e, 'heart'); break;
       case 10: e.eatingGrass = 40; break;
-      case 12: case 18: g.particles.entityEffect(e, 'heart'); break;
+      case 12: case 18:
+        // Allay.handleEntityEvent(18): three hearts from duplication
+        if (e.entityName === 'allay' && p.entityStatus === 18) {
+          for (let i = 0; i < 3; i++) g.particles.simpleRising?.(e.x + e.width * (2 * Math.random() - 1), e.y + e.height * Math.random() + 0.5, e.z + e.width * (2 * Math.random() - 1), 80, { my: 0.1 });
+        } else g.particles.entityEffect(e, 'heart');
+        break;
       case 13: g.particles.entityEffect(e, 'angryVillager'); break;
       case 14: g.particles.entityEffect(e, 'happyVillager'); break;
       case 15: g.particles.entityEffect(e, 'witchMagic'); break;
@@ -976,6 +981,14 @@ export class EntityManager {
       if (e.id !== g.entityId) g.particles?.sprint?.(e);
       if(e.entityName==='goat') e.goatRammingTicks = Math.max(0, Math.min(20, (e.goatRammingTicks || 0) + (e.goatRamming ? 1 : -2)));
       if(e.entityName==='glow_squid'&&e.darkTicks>0)e.darkTicks--;
+      // Allay.tick (client): holding-item and dance-spin animation counters
+      if (e.entityName === 'allay') {
+        e.allayHoldO = e.allayHold || 0; e.allayHold = Math.min(5, Math.max(0, e.allayHoldO + (e.equipment?.[0] ? 1 : -1)));
+        if (e.dancing) {
+          e.allayDance = (e.allayDance || 0) + 1; e.allaySpinO = e.allaySpin || 0;
+          e.allaySpin = Math.min(15, Math.max(0, e.allaySpinO + (e.allayDance % 55 < 15 ? 1 : -1)));
+        } else e.allayDance = e.allaySpin = e.allaySpinO = 0;
+      }
       // Warden.tick (client): a heartbeat every 40 - floor(clamp(anger / 80) * 30) ticks restarts the heart glow and
       // plays the local heartbeat; the heart and tendril glows decay by one per tick
       if(e.entityName==='warden'){

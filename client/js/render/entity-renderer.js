@@ -646,6 +646,15 @@ export class EntityRenderer {
       model.parts.leftArm.obj.add(h);
       v.leftHolder = h;
     }
+    // AllayModel.translateToHand: either hand sits on the body, 1/16 down and 3/16 forward, pitched with the right arm,
+    // scaled 0.7 and moved 1/16 sideways (ItemInHandLayer then adds the usual per-hand offset)
+    if (e.entityName === 'allay' && model.parts?.body?.obj) {
+      const arm = new Node(), scale = new Node(), side = new Node();
+      arm.position.set(0, 1, 3); scale.scale.set(0.7, 0.7, 0.7); side.position.set(1, 0, 0);
+      model.parts.body.obj.add(arm); arm.add(scale); scale.add(side);
+      for (const k of ['itemHolder', 'leftHolder']) { const h = new Node(); h.scale.set(16, 16, 16); side.add(h); v[k] = h; }
+      v.allayArm = arm;
+    }
     if (model.parts && model.parts.head && model.parts.head.obj && (e.kind === 'player' || e.kind === 'mob' || e.kind === 'armorstand')) {
       const h = new Node();
       h.scale.set(16, 16, 16);
@@ -1566,6 +1575,7 @@ export class EntityRenderer {
   // LayerHeldItem (1.9+): main hand item in the primary arm, off hand item in the other
   _updateHeld(e, v, held, args) {
     if(v.foxMouth){this._foxHeld(e,v,held,args);return;}
+    if (v.allayArm) v.allayArm.rotation.set(v.model.parts.right_arm?.rx || 0, 0, 0, 'ZYX');
     // Vindicator/Evoker/IllusionerRenderer only draw ItemInHandLayer while attacking or casting; Pillager always
     if (!illagerShowsItems(e)) { this._heldIn(v, 'r', v.itemHolder, null, false, args, e); this._heldIn(v, 'l', v.leftHolder, null, true, args, e); return; }
     const primaryRight = e.kind === 'player' ? e.mainHand !== 0 : !e.leftHanded;

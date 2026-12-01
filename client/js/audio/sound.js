@@ -426,6 +426,8 @@ export class SoundManager {
     const { x, y, z } = p.location;
     const cx = x + 0.5, cy = y + 0.5, cz = z + 0.5;
     if (p.effectId === 1010) { this.playRecord(p.data, cx, cy, cz); return; }
+    // 1.19.4+: LevelEvent.SOUND_STOP_JUKEBOX_SONG (ejecting or breaking the jukebox); no longer the iron door id
+    if (p.effectId === 1011) { this.stopRecord(cx, cy, cz); return; }
     if (p.effectId === 1032) { this.play('block.portal.travel', 0, 0, 0, 0.25, Math.random() * 0.4 + 0.8, { global: true, category: 'master' }); return; }
     if (p.effectId === 2001) {
       this.playBlockBreak(x, y, z, p.data);
@@ -439,13 +441,27 @@ export class SoundManager {
     if (e) this.play(e[0], cx, cy, cz, e[1], e[2](), { category: e[3] });
   }
 
+  // Jukebox songs are kept per block position (LevelRenderer.playingJukeboxSongs / RenderGlobal.mapSoundPositions):
+  // a new song or a stop at that jukebox replaces only its own
+  stopRecord(x, y, z) {
+    const key = x + ',' + y + ',' + z, entry = this.records?.get(key);
+    if (!entry) return;
+    this.records.delete(key);
+    entry.voice?.voice?.stop();
+  }
+
   async playRecord(itemId, x, y, z) {
-    if (this.record) { this.record.voice.stop(); this.record = null; }
+    this.stopRecord(x, y, z);
     if (!itemId) return;
     const item=this.game.items.name(itemId),n=item.startsWith('music_disc_')?item.slice(11):null;
     if (!n) return;
-    this.game.hud.setActionBar(tr('record.nowPlaying',tr('item.minecraft.music_disc_'+n+'.desc')));
-    this.record = await this.play('music_disc.' + n, x, y, z, 4, 1, { category: 'record' });
+    this.game.hud.setActionBar(tr('record.nowPlaying',tr('item.minecraft.music_disc_'+n+'.desc')), true);
+    const key = x + ',' + y + ',' + z, entry = {};
+    (this.records ||= new Map()).set(key, entry);
+    const voice = await this.play('music_disc.' + n, x, y, z, 4, 1, { category: 'record' });
+    // stopped (ejected) or replaced while the song was still loading
+    if (this.records.get(key) !== entry) { voice?.voice?.stop(); return; }
+    entry.voice = voice;
   }
 
   // Minecraft.getAmbientMusicType: [event, minDelay, maxDelay]
