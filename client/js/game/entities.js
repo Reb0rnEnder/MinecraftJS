@@ -335,7 +335,7 @@ export class EntityManager {
 
   headLook(p) {
     const e = this.map.get(p.entityId);
-    if (e) e.headYaw = p.headYaw;
+    if (e && !e.controlled) e.headYaw = p.headYaw;
   }
 
   // slot: 0 main hand, 1 off hand, 2 feet, 3 legs, 4 chest, 5 head; equipment[] is [held, feet, legs, chest, head]
@@ -1038,6 +1038,8 @@ export class EntityManager {
 
   // EntityLivingBase.onUpdate: body yaw + limb swing
   _livingUpdate(e) {
+    // EntityHorse.travel: a mount we steer faces the rider's yaw (renderYawOffset = rotationYawHead = rotationYaw)
+    if (e.controlled && e.kind === 'mob') e.bodyYaw = e.headYaw = e.yaw;
     e.useTicks=e.usingItem?(e.useTicks||0)+1:0;
     e.elytraTicks = e.elytraFlying ? (e.elytraTicks || 0) + 1 : 0; // EntityLivingBase.ticksElytraFlying
     e.prevSwimAmount = e.swimAmount ?? 0;
