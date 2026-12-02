@@ -567,7 +567,7 @@ export class Interaction {
     const b = blocks[st >> 4];
     if (!b || b.id === 0 || b.isLiquid) return true;
     if (b.name === 'snow_layer') return (st & 7) === 0; // one layer
-    return /^(tallgrass|deadbush|vine|fire|double_plant)$/.test(b.name);
+    return /^(tallgrass|deadbush|vine|fire|double_plant|structure_void)$/.test(b.name); // Material.isReplaceable
   }
 
   // World.canBlockBePlaced (+ Block.canPlaceBlockOnSide basics) at the position the item would use
