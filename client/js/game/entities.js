@@ -1,3 +1,4 @@
+import { vehicleRideOffset, riderRideOffset } from './ride-offsets.js';
 import { tickProjectile766, OBJECT_NAMES } from './projectile-physics.js';
 import { tickDroppedItem } from './dropped-item.js';
 import{pickupVisual,pickupPosition,tickPickupVisuals}from'./item-pickup.js';
@@ -476,24 +477,30 @@ export class EntityManager {
   // Height offsets for riding (Entity.getMountedYOffset / getYOffset)
   // Entity.updateRiderPosition: on the vehicle at getMountedYOffset + the rider's getYOffset (players -0.35); boats
   // seat their rider 0.4 forward along the boat's yaw
-  riderPos(v, rider) {
-    const y = v.y + this.mountedOffset(v) + (rider === 'player' ? -0.35 : 0);
-    if (v.kind !== 'boat') return [v.x, y, v.z];
-    const a = v.yaw * Math.PI / 180;
-    return [v.x + Math.cos(a) * 0.4, y, v.z + Math.sin(a) * 0.4];
+  riderPos(v, riderKind, riderEntity = null) {
+    const rider = riderEntity;
+    // Entity.positionRider / updatePassenger (1.8.9): the vehicle's riding offset plus the rider's own
+    const off = riderRideOffset(rider ?? (riderKind === 'player' ? null : { kind: riderKind }), v);
+    if (v.kind === 'mob') {
+      const by = ((v.bodyYaw ?? v.yaw) || 0) * Math.PI / 180, sin = Math.sin(by), cos = Math.cos(by);
+      // Chicken: 0.1 forward, at half its height
+      if ((v.entityType ?? v.type) === 93) return [v.x + 0.1 * sin, v.y + (v.height || 0) * 0.5 + off, v.z - 0.1 * cos];
+      // Llama: 0.3 forward
+      if (false) return [v.x + 0.3 * sin, v.y + vehicleRideOffset(v) + off, v.z - 0.3 * cos];
+      // AbstractHorse: a rearing horse lifts its rider 0.15 and moves it 0.7 forward (prevRearingAmount / standAnimO)
+      const st = (v.entityType ?? v.type) === 100 ? (v.standAnimO || 0) : 0;
+      if (st > 0) return [v.x + 0.7 * st * sin, v.y + vehicleRideOffset(v) + off + 0.15 * st, v.z - 0.7 * st * cos];
+    }
+    const y = v.y + vehicleRideOffset(v) + off;
+    if (v.kind === 'boat') {
+      // EntityBoat.updateRiderPosition: 0.4 along the boat's yaw
+      const a = v.yaw * Math.PI / 180;
+      return [v.x + Math.cos(a) * 0.4, y, v.z + Math.sin(a) * 0.4];
+    }
+    return [v.x, y, v.z];
   }
 
-  mountedOffset(v) {
-    if (v.kind === 'boat') return -0.3;     // EntityBoat.getMountedYOffset
-    if (v.kind === 'minecart') return 0;    // EntityMinecart.getMountedYOffset
-    if (v.kind === 'mob') {
-      if (v.type === 90) return 0.9 * 0.75 - 0.3;
-      if (v.type === 100) return v.height * 0.75 - 0.25;
-      if (v.type === 52 || v.type === 59) return v.height * 0.5 - 0.15;
-      return v.height * 0.75 - 0.35;
-    }
-    return v.height * 0.75;
-  }
+  mountedOffset(v) { return vehicleRideOffset(v); }
 
   isInteractive(e, held) {
     if (e.kind === 'mob') {
@@ -758,7 +765,10 @@ export class EntityManager {
     for (const e of this.map.values()) {
       if (e.riding < 0) continue;
       const v = this.map.get(e.riding);
-      if (v) [e.x, e.y, e.z] = this.riderPos(v, e.kind);
+      if (!v) continue;
+      [e.x, e.y, e.z] = this.riderPos(v, e.kind, e);
+      // Chicken (and a rearing horse) turn their rider's body with their own
+      if (e.kind !== 'boat' && e.kind !== 'minecart' && ((v.entityType ?? v.type) === 93 || (v.standAnimO || 0) > 0)) e.bodyYaw = v.bodyYaw;
     }
   }
 
