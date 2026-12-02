@@ -332,9 +332,9 @@ class SoundScreen extends OptionsBase {
   init() {
     const s = this.s;
     const pct = (key) => (v) => trOption(key, v === 0 ? tr('options.off') : Math.round(v * 100) + '%');
-    const items = [{ slider: true, wide: true, label: pct('soundCategory.master'), value: () => s.masterVolume, set: (v) => { s.masterVolume = v; } }, null];
+    const items = [{ slider: true, wide: true, label: pct('soundCategory.master'), value: () => s.masterVolume, set: (v) => { s.masterVolume = v; this.game.sound?.updateCategoryVolume?.('master'); } }, null];
     for (const k of ['music', 'record', 'weather', 'block', 'hostile', 'neutral', 'player', 'ambient', 'voice']) {
-      items.push({ slider: true, label: pct('soundCategory.' + k), value: () => (s.soundVolumes[k] !== undefined ? s.soundVolumes[k] : 1), set: (v) => { s.soundVolumes[k] = v; } });
+      items.push({ slider: true, label: pct('soundCategory.' + k), value: () => (s.soundVolumes[k] !== undefined ? s.soundVolumes[k] : 1), set: (v) => { s.soundVolumes[k] = v; this.game.sound?.updateCategoryVolume?.(k); } });
     }
     this.grid(items);
     const i = items.length + 1;
