@@ -243,15 +243,21 @@ export class Items {
     }
     lines.push(color + name);
     const t = (k, ...a) => this.assets.translate(k, a);
-    // Item.addInformation: ItemPotion (and splash), ItemLingeringPotion, ItemTippedArrow
-    if (item.id === 373 || item.id === 438) this.potionTooltip(item, lines, 1);
-    else if (item.id === 441) this.potionTooltip(item, lines, 0.25);
-    else if (item.id === 440) this.potionTooltip(item, lines, 0.125);
-    // WrittenBookItem.appendHoverText: any tag shows the author (when set) and the generation
-    if (tag && item.id === 387) { if (tag.author) lines.push('§7' + t('book.byAuthor', tag.author)); lines.push('§7' + t('book.generation.' + (Number(tag.generation) | 0))); }
-    if (/(^|_)shulker_box$/.test(this.name(item.id))) this.shulkerTooltip(item, lines);
-    const rec = this.names.recordDescription(item.id);
-    if (rec) lines.push('§7' + rec);
+    // ItemStack.getTooltip: HideFlags bit 32 hides everything Item.addInformation adds
+    if (!(tooltipHideFlags(item) & 32)) {
+      // Item.addInformation: ItemPotion (and splash), ItemLingeringPotion, ItemTippedArrow
+      if (item.id === 373 || item.id === 438) this.potionTooltip(item, lines, 1);
+      else if (item.id === 441) this.potionTooltip(item, lines, 0.25);
+      else if (item.id === 440) this.potionTooltip(item, lines, 0.125);
+      // WrittenBookItem.appendHoverText: any tag shows the author (when set) and the generation
+      if (tag && item.id === 387) { if (tag.author) lines.push('§7' + t('book.byAuthor', tag.author)); lines.push('§7' + t('book.generation.' + (Number(tag.generation) | 0))); }
+      if (/(^|_)shulker_box$/.test(this.name(item.id))) this.shulkerTooltip(item, lines);
+      const rec = this.names.recordDescription(item.id);
+      if (rec) lines.push('§7' + rec);
+      // ItemFirework / ItemFireworkCharge.addInformation
+      if (item.id === 401 && tag && tag.Fireworks) fireworkRocketLines(tag.Fireworks, lines, t);
+      if (item.id === 402 && tag && tag.Explosion) for (const l of fireworkExplosionLines(tag.Explosion, t)) lines.push('§7' + l);
+    }
     if (!(tooltipHideFlags(item)&1)) for (const e of this.enchantments(item)) {
       const key = 'enchantment.' + (ENCH_NAMES[e.id] || 'unknown');
       const ename = this.assets.translate(key);
@@ -342,3 +348,30 @@ export class Items {
 }
 
 export { SWORDS, FOOD_IDS };
+
+// ItemDye.DYE_COLORS by dye damage, and the item.fireworksCharge.<colour> names of EnumDyeColor.byDyeDamage
+const FIREWORK_DYES = [1973019, 11743532, 3887386, 5320730, 2437522, 8073150, 2651799, 11250603, 4408131, 14188952, 4312372, 14602026, 6719955, 12801229, 15435844, 15790320];
+const FIREWORK_DYE_NAMES = ['black', 'red', 'green', 'brown', 'blue', 'purple', 'cyan', 'silver', 'gray', 'pink', 'lime', 'yellow', 'lightBlue', 'magenta', 'orange', 'white'];
+const intList = (a) => Array.isArray(a) || ArrayBuffer.isView(a) ? [...a].map(Number) : [];
+
+// ItemFireworkCharge.addExplosionInfo: shape, colours, fade colours, trail and twinkle, one line each
+function fireworkExplosionLines(ex, t) {
+  const out = [], type = Number(ex.Type) | 0;
+  out.push((type >= 0 && type <= 4 ? t('item.fireworksCharge.type.' + type) : t('item.fireworksCharge.type')).trim());
+  const names = (list) => list.map((c) => { const i = FIREWORK_DYES.indexOf(c); return t(i >= 0 ? 'item.fireworksCharge.' + FIREWORK_DYE_NAMES[i] : 'item.fireworksCharge.customColor'); }).join(', ');
+  const colors = intList(ex.Colors), fades = intList(ex.FadeColors);
+  if (colors.length) out.push(names(colors));
+  if (fades.length) out.push(t('item.fireworksCharge.fadeTo') + ' ' + names(fades));
+  if (Number(ex.Trail)) out.push(t('item.fireworksCharge.trail'));
+  if (Number(ex.Flicker)) out.push(t('item.fireworksCharge.flicker'));
+  return out;
+}
+
+// ItemFirework.addInformation: flight duration, then each explosion with its detail lines indented by two spaces
+function fireworkRocketLines(fw, lines, t) {
+  if (fw.Flight !== undefined) lines.push('§7' + t('item.fireworks.flight') + ' ' + (Number(fw.Flight) << 24 >> 24));
+  for (const ex of Array.isArray(fw.Explosions) ? fw.Explosions : []) {
+    const l = fireworkExplosionLines(ex, t);
+    l.forEach((line, i) => lines.push('§7' + (i ? '  ' : '') + line));
+  }
+}
