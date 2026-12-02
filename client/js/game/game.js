@@ -55,7 +55,7 @@ import {MENUS_762} from './menus-1.19.4.js';
 import { RegistryTags } from './tags.js';
 import { CommandTree } from './commands.js';
 import { startSleeping, stopSleeping, updateSleeping, sleepingCamera } from './bed-sleep.js';
-import { jarSelectionBox } from '../world/blocks.js';
+import { jarSelectionBox, jarOutline } from '../world/blocks.js';
 import { sectionLod, lodDistance } from '../render/lod.js';
 // MinecraftJS game core: networking, world sync, ticking, input, camera.
 import { buildCrashReport, showCrashScreen } from '../crash.js';
@@ -193,6 +193,8 @@ export class Game {
 
     this.world = new World();
     this.world.selectionProvider = (state, x, y, z) => this.selectionBox(state, x, y, z);
+    // extracted native outline shapes stand in for the single box wherever the box itself came from the jar
+    this.world.selectionShapeProvider = (state, x, y, z) => jarSelectionBox(state, x, y, z) !== undefined ? jarOutline(state, x, y, z) || null : null;
     this.player = new LocalPlayer();
     this.cameraEye = new CameraEye();
     this.player.onPowderSnow = (...args) => this.particles.nativeParticle('snowflake', ...args);
