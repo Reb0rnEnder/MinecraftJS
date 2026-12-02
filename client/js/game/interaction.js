@@ -567,11 +567,18 @@ export class Interaction {
     return n ? blocksByName[n] || null : null;
   }
 
-  _replaceable(st) {
+  // Block.canBeReplaced(context): the native replaceable states, except when the held item is that block's own item
+  _replaceable(st, held = null) {
+    if (held) { const own = this._placedBlock(held), b = getBlock(st); if (own && b && b.id !== 0 && own.name === b.name && b.name !== 'snow') return false; }
+    return this._replaceableState(st);
+  }
+
+  _replaceableState(st) {
     const b = getBlock(st);
     if (!b || b.id === 0 || b.isLiquid) return true;
     if (b.name === 'snow') return Number(getStateProperties(st).layers || 1) === 1;
-    return /^(tall_grass|dead_bush|vine|fire|kelp|kelp_plant|seagrass|tall_seagrass)$/.test(b.name);
+    // Material.isReplaceable (1.13.2, every state of these blocks; extracted from the client)
+    return /^(grass|fern|dead_bush|seagrass|tall_seagrass|fire|vine|sunflower|lilac|rose_bush|peony|tall_grass|large_fern|structure_void|void_air|cave_air|bubble_column)$/.test(b.name);
   }
 
   // World.canBlockBePlaced (+ Block.canPlaceBlockOnSide basics) at the position the item would use
@@ -591,7 +598,7 @@ export class Interaction {
     let p = { x: t.x, y: t.y, z: t.z };
     if (this._stackingProperty(t, held) || canMergeSlab(g.world,this._placedBlock(held),p,t)) return { p, face };
     if (cur && cur.name === 'snow' && Number(getStateProperties(g.world.getState(t.x, t.y, t.z)).layers || 1) < 1) face = 1;
-    else if (!this._replaceable(g.world.getState(t.x, t.y, t.z))) {
+    else if (!this._replaceable(g.world.getState(t.x, t.y, t.z), held)) {
       const d = FACE_DIR[t.face] || [0, 1, 0];
       p = { x: t.x + d[0], y: t.y + d[1], z: t.z + d[2] };
     }
@@ -615,7 +622,7 @@ export class Interaction {
     if (!nb) return false;
     const { p, face } = this._placementPos(t, held);
     if (p.y < 0 || p.y > 255) return false;
-    if (!this._stackingProperty(t,held) && !canMergeSlab(w,nb,p) && !this._replaceable(w.getState(p.x, p.y, p.z))) return false;
+    if (!this._stackingProperty(t,held) && !canMergeSlab(w,nb,p) && !this._replaceable(w.getState(p.x, p.y, p.z), held)) return false;
     // entities in the way of a block with a collision box (EntityLivingBase, boats, minecarts, TNT, falling blocks)
     if (isSlab(nb) || nb.boundingBox === 'block') {
       const slabBoxes=isSlab(nb)?staticCollisionBoxes(this._placementState(t,held,nb),p.x,p.y,p.z):null;
@@ -914,7 +921,9 @@ export class Interaction {
     const t = this.target;
     if (t && t.type === 'block' && !g.hideGui && g.gameMode !== 3) {
       const b = t.box;
-      r.setOutline([t.x + b[0], t.y + b[1], t.z + b[2], t.x + b[3], t.y + b[4], t.z + b[5]]);
+      // renderHitOutline / drawShapeOutline: the shape's native edges, else the box's 12
+      if (t.shape) r.setOutline(null, t.shape.edges.map(e => [t.x + e[0], t.y + e[1], t.z + e[2], t.x + e[3], t.y + e[4], t.z + e[5]]), t.x + ',' + t.y + ',' + t.z + ',' + t.state);
+      else r.setOutline([t.x + b[0], t.y + b[1], t.z + b[2], t.x + b[3], t.y + b[4], t.z + b[5]]);
     } else r.setOutline(null);
     const entries = new Map();
     const add = (pos, stage) => {
