@@ -292,6 +292,11 @@ export class Items {
     if (this.name(item.id) === 'tropical_fish_bucket') this.fishBucketTooltip(item, lines);
     // BannerPatternItem: the description name in gray
     if (/_banner_pattern$/.test(this.name(item.id))) lines.push('§7' + this.assets.translate('item.minecraft.' + this.name(item.id) + '.desc'));
+    // FireworkRocketItem / FireworkStarItem.appendHoverText (hidden with HideFlags bit 32)
+    if (!(tooltipHideFlags(item) & 32) && tag) {
+      if (registryName === 'firework_rocket' && tag.Fireworks) fireworkRocketLines(tag.Fireworks, lines, t);
+      if (registryName === 'firework_star' && tag.Explosion) for (const l of fireworkStarLines(tag.Explosion, t)) lines.push('§7' + l);
+    }
     if (registryName.startsWith('music_disc_')) lines.push('§7' + t(translationKey('item', registryName) + '.desc'));
     if (!(tooltipHideFlags(item) & 1)) for (const e of this.enchantments(item)) lines.push('§7' + this.enchantmentName(e.id, e.lvl));
     if (tag && tag.display) {
@@ -405,3 +410,31 @@ export class Items {
 }
 
 export { SWORDS, FOOD_NAMES };
+
+// DyeColor.byFireworkColor: each dye's firework colour, in DyeColor order
+const FIREWORK_DYES = { 15790320: 'white', 15435844: 'orange', 12801229: 'magenta', 6719955: 'light_blue', 14602026: 'yellow', 4312372: 'lime',
+  14188952: 'pink', 4408131: 'gray', 11250603: 'light_gray', 2651799: 'cyan', 8073150: 'purple', 2437522: 'blue', 5320730: 'brown',
+  3887386: 'green', 11743532: 'red', 1973019: 'black' };
+const FIREWORK_SHAPES = ['small_ball', 'large_ball', 'star', 'creeper', 'burst'];
+const fireworkInts = (a) => Array.isArray(a) || ArrayBuffer.isView(a) ? [...a].map(Number) : [];
+
+// FireworkStarItem.appendHoverText(CompoundTag): shape (out-of-range types read as small_ball), colours, fade, trail, twinkle
+function fireworkStarLines(ex, t) {
+  const out = [], type = Number(ex.Type) << 24 >> 24;
+  out.push(t('item.minecraft.firework_star.shape.' + (FIREWORK_SHAPES[type] ?? 'small_ball')));
+  const names = (list) => list.map((c) => t(FIREWORK_DYES[c] ? 'item.minecraft.firework_star.' + FIREWORK_DYES[c] : 'item.minecraft.firework_star.custom_color')).join(', ');
+  const colors = fireworkInts(ex.Colors), fades = fireworkInts(ex.FadeColors);
+  if (colors.length) out.push(names(colors));
+  if (fades.length) out.push(t('item.minecraft.firework_star.fade_to') + ' ' + names(fades));
+  if (Number(ex.Trail)) out.push(t('item.minecraft.firework_star.trail'));
+  if (Number(ex.Flicker)) out.push(t('item.minecraft.firework_star.flicker'));
+  return out;
+}
+
+// FireworkRocketItem.appendHoverText: flight duration, then each explosion with its detail lines indented by two spaces
+function fireworkRocketLines(fw, lines, t) {
+  if (fw.Flight !== undefined) lines.push('§7' + t('item.minecraft.firework_rocket.flight') + ' ' + (Number(fw.Flight) << 24 >> 24));
+  for (const ex of Array.isArray(fw.Explosions) ? fw.Explosions : []) {
+    fireworkStarLines(ex, t).forEach((line, i) => lines.push('§7' + (i ? '  ' : '') + line));
+  }
+}
