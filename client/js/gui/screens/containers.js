@@ -562,7 +562,9 @@ class EnchantScreen extends SimpleScreen {
       const n = rand.nextInt(2) + 3;
       const words = [];
       for (let i = 0; i < n; i++) words.push(NAME_PARTS[rand.nextInt(NAME_PARTS.length)]);
-      const clue = sga.wrap(words.join(' '), w).slice(0, 2).join(' ');
+      // EnchantmentNames.getRandomName: StringSplitter.headByWidth keeps the characters that fit the width (one line)
+      const full = words.join(' ');let end = 0;while (end < full.length && sga.width(full.slice(0, end + 1)) <= w) end++;
+      const clue = full.slice(0, end);
       let color = 6839882;
       if (!((lapisCount >= l + 1 && g.xpLevel >= cost) || g.player.creative)) {
         gui.blit(this.tex, x, y, 0, 185, 108, 19);
@@ -593,7 +595,8 @@ class EnchantScreen extends SimpleScreen {
       const lvl = p[i] || 0, ench = p[4 + i], clue = p[7 + i];
       const x = this.guiLeft + 60, y = this.guiTop + 14 + 19 * i;
       if (!(mx >= x - 1 && mx < x + 108 + 1 && my >= y - 1 && my < y + 17 + 1) || lvl <= 0 || clue === undefined || clue < 0 || ench === undefined || ench < 0) continue;
-      const lines = ['§f§o' + tr('container.enchant.clue', g.items.enchantmentName(ench, clue))];
+      // container.enchant.clue in white; Enchantment.getFullname is gray (red for curses)
+      const name = g.items.enchantmentName(ench, clue), lines = ['§f' + tr('container.enchant.clue', (name.startsWith('§c') ? name : '§7' + name) + '§f')];
       if (!g.player.creative) {
         lines.push('');
         const k = i + 1;

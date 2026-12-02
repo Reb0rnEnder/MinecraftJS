@@ -1,3 +1,4 @@
+import { stackable } from '../../game/container.js';
 import {WORKSTATIONS_754} from '../../game/workstations-1.16.5.js';
 import {WORKSTATIONS_498,LOOM_PATTERNS,stonecutterRecipes,tradeCost} from '../../game/workstations-1.14.4.js';
 import {C} from '../../net/packets.js';
@@ -123,6 +124,28 @@ export function createWorkstationScreen(game,win,SimpleScreen,ContainerScreen) {
       constructor(){super(game,win);this.xSize=276;this.index=0;this.row=0;this.scrolling=false;this.slotPos=[[0,136,37],[1,162,37],[2,220,37]];
         for(let i=0;i<27;i++)this.slotPos.push([3+i,108+i%9*18,84+Math.floor(i/9)*18]);
         for(let i=0;i<9;i++)this.slotPos.push([30+i,108+i*18,142]);}
+      // MerchantMenu.tryMoveItems (postButtonClick, client side too): payment items go back to the inventory, then
+      // matching stacks are pulled from the inventory (slots 3-38) into empty payment slots, up to a full stack
+      tryMoveItems(i){
+        const trades=win.tradeData?.trades||[];if(i<0||i>=trades.length)return;
+        for(const slot of [0,1]){const it=win.get(slot);if(!it)continue;if(!win.mergeItemStack(it,3,39,true))return;win.put(slot,it.count>0?it:null);}
+        if(win.get(0)||win.get(1))return;
+        const t=trades[i],matches=(cost,it)=>it.id===cost.id&&(!(cost.nbt||cost.components)||stackable(cost,it));
+        const fill=(slot,cost)=>{
+          for(let j=3;j<39;j++){
+            const it=win.get(j);if(!it||!matches(cost,it))continue;const cur=win.get(slot);if(cur&&!stackable(it,cur))continue;
+            const max=win.maxStack(it),n=Math.min(max-(cur?cur.count:0),it.count),out={...it,count:(cur?cur.count:0)+n};
+            it.count-=n;win.put(j,it.count>0?it:null);win.put(slot,out);if(out.count>=max)break;
+          }
+        };
+        fill(0,t.a);if(t.b)fill(1,t.b);
+      }
+      // MerchantContainer.getFutureXp: the XP of the offer the payment slots currently satisfy (0 without a result)
+      futureXp(trades){
+        if(!win.get?.(2))return 0;const a=win.get(0),b=win.get(1),ok=(cost,have)=>have&&have.id===cost.id&&have.count>=cost.count;
+        const sel=trades[this.index];if(sel&&!sel.disabled&&ok(tradeCost(sel,game.items.maxStack(sel.a.id)),a)&&(!sel.b||ok(sel.b,b)))return sel.xp||0;
+        const any=trades.find(t=>!t.disabled&&ok(tradeCost(t,game.items.maxStack(t.a.id)),a)&&(!t.b||ok(t.b,b)));return any?.xp||0;
+      }
       onTradeList(data){this.index=clamp(this.index,0,Math.max(0,data.trades.length-1));win.selectedTrade=this.index;this.row=clamp(this.row,0,Math.max(0,data.trades.length-7));}
       drawBackground(gui,mx,my){
         const tex='gui/container/villager2.png',x=this.guiLeft,y=this.guiTop,data=win.tradeData,trades=data?.trades||[];
@@ -143,33 +166,42 @@ export function createWorkstationScreen(game,win,SimpleScreen,ContainerScreen) {
         }
         const level=data?.villagerLevel||0;
         if(data?.isRegularVillager&&level>0&&level<5){
-          const thresholds=[0,0,10,70,150,250],lo=thresholds[level],hi=thresholds[level+1],amount=clamp(Math.floor((data.experience-lo)*100/(hi-lo)),0,100);
+          // renderProgressBar: nothing past the background below the level's minimum; the pending part is the future XP
+          const thresholds=[0,0,10,70,150,250],lo=thresholds[level],hi=thresholds[level+1];
           gui.blit(tex,x+136,y+16,0,186,102,5,512,256);
-          gui.blit(tex,x+136,y+16,0,191,amount+1,5,512,256);
-          const xp=trades[this.index]?.xp||0,pending=Math.min(Math.ceil(xp*100/(hi-lo)),100-amount);
-          if(pending>0)gui.blit(tex,x+137+amount,y+17,2,182,pending,3,512,256);
+          if(data.experience>=lo){
+            const per=Math.fround(100/(hi-lo)),amount=Math.min(Math.floor(Math.fround(per*(data.experience-lo))),100);
+            gui.blit(tex,x+136,y+16,0,191,amount+1,5,512,256);
+            const xp=this.futureXp(trades),pending=Math.min(Math.floor(Math.fround(xp*per)),100-amount);
+            if(xp>0&&pending>0)gui.blit(tex,x+137+amount,y+17,2,182,pending,3,512,256);
+          }
         }
       }
       drawForeground(gui){
         const data=win.tradeData,level=data?.villagerLevel,title=win.title+(data?.isRegularVillager&&level?' - '+game.assets.translate('merchant.level.'+level):'');
-        this.title(gui,title,187-gui.textWidth(title)/2,6);
-        const label=game.assets.translate('merchant.trades');this.title(gui,label,53-gui.textWidth(label)/2,6);
+        this.title(gui,title,187-Math.floor(gui.textWidth(title)/2),6);
+        const label=game.assets.translate('merchant.trades');this.title(gui,label,53-Math.floor(gui.textWidth(label)/2),6);
         this.title(gui,game.assets.translate('container.inventory'),107,72);
       }
       extraMouseDown(mx,my,button){
         if(button!==0)return false;
         const x=mx-this.guiLeft,y=my-this.guiTop,trades=win.tradeData?.trades||[];
-        if(inside(x,y,5,18,89,140)){const index=this.row+Math.floor((y-18)/20);if(index<trades.length){this.index=index;win.selectedTrade=index;game.send(C.selectTrade(index));}return true;}
+        if(inside(x,y,5,18,89,140)){const index=this.row+Math.floor((y-18)/20);if(index<trades.length){game.sound.playUi('ui.button.click',1);this.index=index;win.selectedTrade=index;this.tryMoveItems(index);game.send(C.selectTrade(index));}return true;}
         if(inside(x,y,94,18,6,139)&&trades.length>7){this.scrolling=true;this.mouseMove(mx,my);return true;}return false;
       }
-      mouseMove(mx,my){if(this.scrolling){this.row=Math.round(clamp((my-this.guiTop-18-13.5)/112,0,1)*Math.max(0,(win.tradeData?.trades.length||0)-7));return;}super.mouseMove(mx,my);}
+      // mouseDragged: (int)(((y - top - 18 - 13.5) / 112) * max + 0.5), clamped after
+      mouseMove(mx,my){if(this.scrolling){const max=Math.max(0,(win.tradeData?.trades.length||0)-7);this.row=clamp(Math.trunc((my-this.guiTop-18-13.5)/112*max+0.5),0,max);return;}super.mouseMove(mx,my);}
       mouseUp(...args){this.scrolling=false;super.mouseUp(...args);}
       wheel(delta){this.row=clamp(this.row+delta,0,Math.max(0,(win.tradeData?.trades.length||0)-7));}
       renderExtraTooltip(gui,mx,my){
         if(game.inventory.cursor)return;
-        const x=mx-this.guiLeft,y=my-this.guiTop;if(!inside(x,y,5,18,89,140))return;
-        const t=win.tradeData?.trades[this.row+Math.floor((y-18)/20)];if(!t)return;
-        const item=x<35?tradeCost(t,game.items.maxStack(t.a.id)):x<60?t.b:t.out;
+        const x=mx-this.guiLeft,y=my-this.guiTop,data=win.tradeData,trades=data?.trades||[];
+        // MerchantScreen.render: an out-of-stock trade that can restock explains itself over the result arrow
+        if(trades[this.index]?.disabled&&data?.canRestock&&inside(x,y,186,35,22,21)){gui.tooltip([game.assets.translate('merchant.deprecated')],mx,my);return;}
+        if(!inside(x,y,5,18,89,140))return;
+        const t=trades[this.row+Math.floor((y-18)/20)];if(!t)return;
+        // TradeOfferButton.renderToolTip: cost A left of x+20, cost B between x+30 and x+50, the result right of x+65
+        const bx=x-5,item=bx<20?tradeCost(t,game.items.maxStack(t.a.id)):bx>30&&bx<50?t.b:bx>65?t.out:null;
         if(item)gui.tooltip(game.items.tooltip(item,game.settings.advancedItemTooltips),mx,my);
       }
     }
