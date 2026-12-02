@@ -1,3 +1,6 @@
+import { DEFAULT_MAX_HEALTH } from './default-max-health.js';
+import { vehicleRideOffset, riderRideOffset } from './ride-offsets.js';
+import { HORSES as HORSE_NAMES } from './entity-types.js';
 import { tickProjectile766 } from './projectile-physics.js';
 import {applyNativeSymbols} from './metadata-symbols.js';
 import{applyWolfMetadata}from'./wolf.js';
@@ -164,8 +167,8 @@ export class EntityManager {
     const fam = MOB_FAMILIES[e.entityName];
     e.type = fam ? fam[0] : e.entityName || `unknown:${p.type}`;
     if (fam && fam[1]) Object.assign(e, fam[1]);
-    if (e.type === 99) e.health = e.maxHealth = 100;
-    if (e.type === 64) e.health = e.maxHealth = 300; // DefaultAttributes: the wither's max health is not re-sent while unchanged
+    // DefaultAttributes: the server never re-sends an untouched max health
+    { const base = DEFAULT_MAX_HEALTH[e.entityName]; if (base !== undefined) e.health = e.maxHealth = base; }
     e.kind = e.entityName === 'armor_stand' ? 'armorstand' : def && def.mob ? 'mob' : 'unknown_mob';
     e.typeName = MOB_NAMES[e.type] || e.entityName || 'Unknown entity';
     e.headYaw = e.prevHeadYaw = p.headPitch; // packet's "headPitch" is the head yaw
@@ -716,29 +719,51 @@ export class EntityManager {
   // (EntityBoat.updatePassenger) seat two riders apart: the first 0.2 forward, the second 0.6 back (animals 0.2 further
   // forward), along Vec3d(f, 0, 0).rotateYaw(-yaw - 90 degrees)
   riderPos(v, riderId, riderKind) {
-    const y = v.y + this.mountedOffset(v) + (riderKind === 'player' ? -0.35 : 0);
-    if (v.kind !== 'boat') return [v.x, y, v.z];
-    const list = this.passengersOf(v.id);
-    if (list.length < 2 && !v.chestBoat) return [v.x, y, v.z];
-    let f = v.chestBoat ? Math.fround(0.15) : list.indexOf(riderId) === 0 ? Math.fround(0.2) : Math.fround(-0.6);
-    const r = this.map.get(riderId);
-    if (r && r.kind === 'mob' && ANIMALS.has(r.entityName)) f = Math.fround(f + 0.2);
-    const a = Math.fround(Math.fround(-v.yaw * Math.fround(Math.PI / 180)) - Math.fround(Math.PI / 2));
-    return [v.x + f * mcCos(a), y, v.z - f * mcSin(a)];
+    const rider = riderId === this.game?.entityId ? null : this.map.get(riderId);
+    // Entity.positionRider / updatePassenger (1.19.4): the vehicle's riding offset plus the rider's own
+    const off = riderRideOffset(rider ?? (riderKind === 'player' ? null : { kind: riderKind }), v);
+    if (v.kind === 'mob') {
+      const by = ((v.bodyYaw ?? v.yaw) || 0) * Math.PI / 180, sin = Math.sin(by), cos = Math.cos(by);
+      if (v.entityName === 'camel') {
+        // Camel.positionRider: getBodyAnchorAnimationYOffset (the sit / stand animation) + the rider's offset, 0.5 forward
+        // for the first rider (-0.7 for the second, +0.2 for animals), turned with the camel's body
+        const list = this.passengersOf(v.id), first = Math.max(list.indexOf(riderId), 0) === 0, scale = v.child ? 0.45 : 1;
+        const last = Number(v.lastPoseChangeTick ?? 0), sitting = last < 0, poseTime = (this.game?.world?.worldAge ?? 0) - Math.abs(last);
+        const a = scale * 1.43, b = a - scale * 0.2, c = a - b, total = sitting ? 40 : 52, transition = poseTime < total;
+        let y = vehicleRideOffset(v);
+        if (transition) {
+          const split = sitting ? 28 : (first ? 24 : 32), k = sitting ? (first ? 0.5 : 0.1) : (first ? 0.6 : 0.35);
+          const t = Math.min(total, Math.max(0, poseTime)), early = t < split, f = early ? t / split : (t - split) / (total - split);
+          const m = a - k * b, lerp = (x, y0, y1) => y0 + x * (y1 - y0);
+          y += sitting ? lerp(f, early ? a : m, early ? m : c) : lerp(f, early ? c - a : c - m, early ? c - m : 0);
+        }
+        if (sitting && !transition) y += c;
+        let fwd = 0.5;
+        if (list.length > 1) { if (!first) fwd = -0.7; if (rider?.kind === 'mob' && ANIMALS.has(rider.entityName)) fwd += 0.2; }
+        return [v.x - sin * fwd, v.y + y + off, v.z + cos * fwd];
+      }
+      // Chicken: 0.1 forward, at half its height
+      if (v.entityName === 'chicken') return [v.x + 0.1 * sin, v.y + (v.height || 0) * 0.5 + off, v.z - 0.1 * cos];
+      // Llama: 0.3 forward
+      if ((v.entityName === 'llama' || v.entityName === 'trader_llama')) return [v.x + 0.3 * sin, v.y + vehicleRideOffset(v) + off, v.z - 0.3 * cos];
+      // AbstractHorse: a rearing horse lifts its rider 0.15 and moves it 0.7 forward (prevRearingAmount / standAnimO)
+      const st = HORSE_NAMES.has(v.entityName) && v.entityName !== 'llama' && v.entityName !== 'trader_llama' && v.entityName !== 'camel' ? (v.standAnimO || 0) : 0;
+      if (st > 0) return [v.x + 0.7 * st * sin, v.y + vehicleRideOffset(v) + off + 0.15 * st, v.z - 0.7 * st * cos];
+    }
+    const y = v.y + vehicleRideOffset(v) + off;
+    if (v.kind === 'boat') {
+      const list = this.passengersOf(v.id);
+      if (list.length < 2 && !v.chestBoat) return [v.x, y, v.z];
+      let f = v.chestBoat ? Math.fround(0.15) : list.indexOf(riderId) === 0 ? Math.fround(0.2) : Math.fround(-0.6);
+      const r = this.map.get(riderId);
+      if (r && r.kind === 'mob' && ANIMALS.has(r.entityName)) f = Math.fround(f + 0.2);
+      const a = Math.fround(Math.fround(-v.yaw * Math.fround(Math.PI / 180)) - Math.fround(Math.PI / 2));
+      return [v.x + f * mcCos(a), y, v.z - f * mcSin(a)];
+    }
+    return [v.x, y, v.z];
   }
 
-  mountedOffset(v) {
-    if (v.kind === 'boat') return v.boatType===8?0.3:-0.1; // native 1.19.4 bamboo raft offset
-    if (v.kind === 'minecart') return 0;    // EntityMinecart.getMountedYOffset (1.9+)
-    if (v.kind === 'mob') {
-      if(v.entityName==='strider')return v.height-.19+.24*Math.cos((v.limbSwing||0)*1.5)*Math.min(.25,v.limbSwingAmount||0);
-      if (v.type === 90) return 0.9 * 0.75 - 0.3;
-      if (v.type === 100) return v.height * 0.75 - 0.25;
-      if (v.type === 52 || v.type === 59) return v.height * 0.5 - 0.15;
-      return v.height * 0.75 - 0.35;
-    }
-    return v.height * 0.75;
-  }
+  mountedOffset(v) { return vehicleRideOffset(v); }
 
   isInteractive(e, held) {
     if (e.kind === 'mob') {
@@ -981,6 +1006,22 @@ export class EntityManager {
       if (e.id !== g.entityId) g.particles?.sprint?.(e);
       if(e.entityName==='goat') e.goatRammingTicks = Math.max(0, Math.min(20, (e.goatRammingTicks || 0) + (e.goatRamming ? 1 : -2)));
       if(e.entityName==='glow_squid'&&e.darkTicks>0)e.darkTicks--;
+      // Camel.setupAnimationStates (client): idle restarts every 80-119 ticks; sitting down, the sit pose, standing up and
+      // the dash run from the tick they start, decided by LAST_POSE_CHANGE_TICK against the level's game time
+      if (e.entityName === 'camel') {
+        const st = e.camelAnim ||= { idle: null, sit: null, sitPose: null, sitUp: null, dash: null }, t = e.ticks;
+        if ((e.camelIdleTimeout ?? 0) <= 0) { e.camelIdleTimeout = Math.floor(Math.random() * 40) + 80; st.idle = t; } else e.camelIdleTimeout--;
+        const last = Number(e.lastPoseChangeTick ?? 0), sitting = last < 0, poseTime = (g.world?.worldAge ?? 0) - Math.abs(last);
+        const transition = poseTime < (sitting ? 40 : 52);
+        if ((poseTime < 0) !== sitting) {
+          st.sitUp = st.dash = null;
+          if (sitting && poseTime < 40 && poseTime >= 0) { st.sit ??= t; st.sitPose = null; } else { st.sit = null; st.sitPose ??= t; }
+        } else {
+          st.sit = st.sitPose = null;
+          st.dash = e.dashing ? (st.dash ?? t) : null;
+          st.sitUp = transition && poseTime >= 0 ? (st.sitUp ?? t) : null;
+        }
+      }
       // Allay.tick (client): holding-item and dance-spin animation counters
       if (e.entityName === 'allay') {
         e.allayHoldO = e.allayHold || 0; e.allayHold = Math.min(5, Math.max(0, e.allayHoldO + (e.equipment?.[0] ? 1 : -1)));
@@ -1095,7 +1136,10 @@ export class EntityManager {
     for (const e of this.map.values()) {
       if (e.riding < 0) continue;
       const v = this.map.get(e.riding);
-      if (v) [e.x, e.y, e.z] = this.riderPos(v, e.id, e.kind);
+      if (!v) continue;
+      [e.x, e.y, e.z] = this.riderPos(v, e.id, e.kind);
+      // Chicken (and a rearing horse) turn their rider's body with their own
+      if (e.kind !== 'boat' && e.kind !== 'minecart' && (v.entityName === 'chicken' || (v.standAnimO || 0) > 0)) e.bodyYaw = v.bodyYaw;
     }
   }
 
