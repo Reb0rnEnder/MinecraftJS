@@ -3,7 +3,8 @@
 import { Node, material } from '../gfx/scene.js';
 import { FORMAT, colorParams } from '../gfx/device.js';
 import { mat4, D2R } from '../gfx/math.js';
-import {leashEndpoints,leashGeometry} from './leash.js';
+import {leashGeometry,leashBounds} from './leash-native.js';
+const LEASH_FULL_BRIGHT = new Set(['blaze','magma_cube','vex','wither','wither_skull','dragon_fireball','shulker_bullet']); // renderers whose getBlockLightLevel is 15
 import { JavaRandom } from '../util/jrandom.js';
 
 const TAU = Math.PI * 2;
@@ -129,8 +130,9 @@ export class EntityEffects {
     for(const e of entities.all()) {
       const age=(e.ticks||0)+partial,p=entities.interp(e,partial);
       if(Number.isInteger(e.leashHolder)&&e.leashHolder>=0&&!e.dead){
-        const holder=e.leashHolder===g.entityId?{...g.player,eyeHeight:typeof g.player.eyeHeight==='function'?g.player.eyeHeight():(g.player.sleeping?.2:g.player.sneaking?1.54:1.62)}:entities.get(e.leashHolder);
-        if(holder&&!holder.dead){const rope=leashEndpoints(e,holder,partial);if(visible(rope.start,rope.end,2))this._set('leash:'+e.id,e.id,leashGeometry(rope),null,{blend:'none',cull:false},1,1);}
+        // the local player holds leads with its own body yaw and current eye height
+        const self=entities.get(g.entityId),holder=e.leashHolder===g.entityId?{...g.player,id:g.entityId,kind:'player',eyeHeightNow:typeof g.player.eyeHeight==='function'?g.player.eyeHeight():1.62,bodyYaw:self?.bodyYaw??g.player.yaw,prevBodyYaw:self?.prevBodyYaw??g.player.prevYaw,height:g.player.height,sneaking:!!g.player.crouching||!!g.player.sneaking,visuallySwimming:g.player.pose==='swimming',elytraFlying:!!g.player.elytraFlying,riptide:!!g.player.riptide}:entities.get(e.leashHolder);
+        if(holder&&!holder.dead){const [a,b]=leashBounds(g,e,holder,partial);if(visible(a,b,2))this._set('leash:'+e.id,e.id,leashGeometry(g,e,holder,partial,x=>LEASH_FULL_BRIGHT.has(x?.entityName)),null,{blend:'none',cull:false},1,1);}
       }
       if(isDragon(e)) {
         const c=entities.get(e.healingCrystal);

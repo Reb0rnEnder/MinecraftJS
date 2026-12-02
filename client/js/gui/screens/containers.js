@@ -591,7 +591,8 @@ class EnchantScreen extends SimpleScreen {
       const lvl = p[i] || 0, ench = p[4 + i], clue = p[7 + i];
       const x = this.guiLeft + 60, y = this.guiTop + 14 + 19 * i;
       if (!(mx >= x - 1 && mx < x + 108 + 1 && my >= y - 1 && my < y + 17 + 1) || lvl <= 0 || clue === undefined || clue < 0 || ench === undefined || ench < 0) continue;
-      const lines = ['§f§o' + tr('container.enchant.clue', g.items.enchantmentName(ench, clue))];
+      // white italic, then getFullname().getColoredString(): gray (red for curses) ending in a reset
+      const name = g.items.enchantmentName(ench, clue), lines = ['§f§o' + tr('container.enchant.clue', (name.startsWith('§c') ? name : '§7' + name) + '§r')];
       if (!g.player.creative) {
         lines.push('');
         const k = i + 1;
