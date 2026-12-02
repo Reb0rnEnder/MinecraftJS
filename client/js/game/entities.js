@@ -1109,6 +1109,22 @@ export class EntityManager {
       if(e.entityName==='armadillo')tickArmadillo766(e);
       if(e.entityName==='wolf')tickWolf766(e,this._wetAt(e),(dx,dz)=>g.particles?.splash?.(e.x+dx,e.y+0.8,e.z+dz,e.motionX||0,e.motionY||0,e.motionZ||0));
       if(e.entityName==='bat')tickBat766(e);
+      // Camel.setupAnimationStates (client): idle restarts every 80-119 ticks; sitting down, the sit pose, standing up and
+      // the dash run from the tick they start, decided by LAST_POSE_CHANGE_TICK against the level's game time
+      if (e.entityName === 'camel') {
+        const st = e.camelAnim ||= { idle: null, sit: null, sitPose: null, sitUp: null, dash: null }, t = e.ticks;
+        if ((e.camelIdleTimeout ?? 0) <= 0) { e.camelIdleTimeout = Math.floor(Math.random() * 40) + 80; st.idle = t; } else e.camelIdleTimeout--;
+        const last = Number(e.lastPoseChangeTick ?? 0), sitting = last < 0, poseTime = (g.world?.worldAge ?? 0) - Math.abs(last);
+        const transition = poseTime < (sitting ? 40 : 52);
+        if ((poseTime < 0) !== sitting) {
+          st.sitUp = st.dash = null;
+          if (sitting && poseTime < 40 && poseTime >= 0) { st.sit ??= t; st.sitPose = null; } else { st.sit = null; st.sitPose ??= t; }
+        } else {
+          st.sit = st.sitPose = null;
+          st.dash = e.dashing ? (st.dash ?? t) : null;
+          st.sitUp = transition && poseTime >= 0 ? (st.sitUp ?? t) : null;
+        }
+      }
       // Allay.tick (client): holding-item and dance-spin animation counters
       if (e.entityName === 'allay') {
         e.allayHoldO = e.allayHold || 0; e.allayHold = Math.min(5, Math.max(0, e.allayHoldO + (e.equipment?.[0] ? 1 : -1)));

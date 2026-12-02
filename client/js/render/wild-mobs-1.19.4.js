@@ -25,10 +25,18 @@ export function animateWildMob(model,a){
   if(e.pose===6)play('FROG_JUMP');if(e.pose===8)play('FROG_CROAK');if(e.pose===9)play('FROG_TONGUE');if(a.inWater&&!a.moving)play('FROG_IDLE_WATER');p.croaking_body.visible=e.pose===8;return;
  }
  if(name==='camel'){
-  p.head.ry=Math.max(-30,Math.min(30,a.yaw))*D;p.head.rx=Math.max(-25,Math.min(45,a.pitch))*D;
+  // CamelModel.setupAnim: head clamped (tilted up while the dash recharges), walk, then each animation state from the
+  // tick it started (Camel.setupAnimationStates)
+  let pitch=Math.max(-25,Math.min(45,a.pitch));const cooldown=e.dashCooldown||0;
+  if(cooldown>0)pitch=Math.max(-25,Math.min(70,pitch+45*(cooldown-(a.partial??0))/55));
+  p.head.ry=Math.max(-30,Math.min(30,a.yaw))*D;p.head.rx=pitch*D;
   play('CAMEL_WALK',a.ls*100,Math.min(a.lsa*2.5,1));
-  if(e.pose===10)play('CAMEL_SIT_POSE');else if(e.dashing)play('CAMEL_DASH');
-  if(!a.moving)play('CAMEL_IDLE');return;
+  // toggleInvisibleParts: saddle and bridle only when saddled, reins only when saddled and ridden
+  const saddled=!!((e.horseFlags||0)&4);if(p.saddle)p.saddle.visible=saddled;if(p.bridle)p.bridle.visible=saddled;if(p.reins)p.reins.visible=saddled&&!!a.hasRider;
+  const st=e.camelAnim||{};
+  for(const [key,clip] of [['sit','CAMEL_SIT'],['sitPose','CAMEL_SIT_POSE'],['sitUp','CAMEL_STANDUP'],['idle','CAMEL_IDLE'],['dash','CAMEL_DASH']])
+   if(st[key]!=null)play(clip,(a.age-st[key])*50);
+  return;
  }
  if(name==='sniffer'){
   if(a.moving)play('SNIFFER_WALK',a.age*50,Math.min(1,Math.hypot(e.motionX||0,e.motionZ||0)**2*9000));
