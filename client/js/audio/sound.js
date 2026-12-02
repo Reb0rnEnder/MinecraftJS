@@ -89,6 +89,18 @@ export class SoundManager {
     await this.ready;const files=new Set(),seen=new Set();const visit=name=>{if(seen.has(name))return;seen.add(name);for(const raw of this.defs?.[name]?.sounds||[]){const item=typeof raw==='string'?{name:raw}:raw;if(item.type==='event')visit(item.name);else if(!item.stream)files.add(item.name);}};for(const name of names)visit(name);await Promise.all([...files].slice(0,64).map(file=>this._buffer(file)));return files.size;
   }
 
+  // SoundEngine.updateCategoryVolume: a slider change reaches every playing sound at once (master through the
+  // listener gain); sounds whose category falls to 0 stop
+  updateCategoryVolume(cat) {
+    const settings = this.game.settings;
+    for (const h of [...this.playing]) {
+      if (cat !== 'master' && h.category !== cat) continue;
+      const gain = h.gain ?? 1, level = h.category === 'master' ? 1 : (settings.soundVolumes[h.category] ?? 1);
+      if (cat !== 'master' && Math.min(1, gain * level) <= 0) { h.voice?.stop(); this.playing.delete(h); continue; }
+      h.voice?.setVolume?.(soundGain(gain, h.category, settings));
+    }
+  }
+
   volumeFor(cat) {
     const s = this.game.settings;
     const v = cat === 'master' ? 1 : (s.soundVolumes[cat] !== undefined ? s.soundVolumes[cat] : 1);
@@ -140,12 +152,13 @@ export class SoundManager {
     const def = this._pick(name);
     if (!def) return null;
     const cat = def.category || CATEGORY_OF(name);
-    const catVol = this.volumeFor(cat);
-    if (catVol <= 0) return null;
+    // SoundEngine.play skips a sound only when its category volume is 0; master is the listener gain
+    const catLevel = cat === 'master' ? 1 : (this.game.settings.soundVolumes[cat] ?? 1);
+    if (Math.min(1, volume * catLevel) <= 0) return null;
     const generation = this.generation;
     const buf = await this._buffer(def.file);
     if (!buf || generation !== this.generation) return null;
-    const handle = { name, onEnd: null };
+    const handle = { name, category: cat, onEnd: null, gain: volume*def.volume };
     const voice = this.audio.play(buf, {
       volume: soundGain(volume*def.volume,cat,this.game.settings),
       pitch: Math.max(0.5, Math.min(2, pitch * def.pitch)),
@@ -212,7 +225,7 @@ export class SoundManager {
     const base = def.volume * this.volumeFor(cat);
     const voice = this.audio.play(buf, { volume: 0, pitch: def.pitch, pos: opts.global ? null : [x, y, z], maxDistance: sampleAttenuation(1,def), loop: true });
     if (!voice) return null;
-    const handle = { voice, base, stop: () => { voice.stop(); this.playing.delete(handle); }, setVolume: (v) => voice.setVolume && voice.setVolume(soundGain(v*def.volume,cat,this.game.settings)), setPosition: (p) => voice.setPosition && voice.setPosition(p), setPitch: (v) => voice.setPitch?.(Math.max(0.5, Math.min(2, v * def.pitch))) };
+    const handle = { category: cat, voice, base, gain: 0, stop: () => { voice.stop(); this.playing.delete(handle); }, setVolume: (v) => { handle.gain = v*def.volume; if (voice.setVolume) voice.setVolume(soundGain(v*def.volume,cat,this.game.settings)); }, setPosition: (p) => voice.setPosition && voice.setPosition(p), setPitch: (v) => voice.setPitch?.(Math.max(0.5, Math.min(2, v * def.pitch))) };
     this.playing.add(handle);
     return handle;
   }

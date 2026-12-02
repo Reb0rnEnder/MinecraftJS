@@ -706,8 +706,13 @@ class VillagerScreen extends SimpleScreen {
   }
   init() {
     super.init();
-    this.next = new Button(1, this.guiLeft + 120 + 27, this.guiTop + 24 - 1, 12, 19, '>', () => this.select(this.index + 1));
-    this.prev = new Button(2, this.guiLeft + 36 - 19, this.guiTop + 24 - 1, 12, 19, '<', () => this.select(this.index - 1));
+    this.next = new Button(1, this.guiLeft + 120 + 27, this.guiTop + 24 - 1, 12, 19, '', () => this.select(this.index + 1));
+    this.prev = new Button(2, this.guiLeft + 36 - 19, this.guiTop + 24 - 1, 12, 19, '', () => this.select(this.index - 1));
+    // GuiMerchant.MerchantButton: villager.png arrows at u 176 (+12 hovered, +24 disabled), v 0 forward / 19 back
+    for (const [b, forward] of [[this.next, true], [this.prev, false]]) b.render = (gui, mx, my) => {
+      if (!b.visible) return;
+      gui.blit(this.tex, b.x, b.y, 176 + (!b.enabled ? 24 : b.hovered(mx, my) ? 12 : 0), forward ? 0 : 19, 12, 19);
+    };
     this.buttons.push(this.next, this.prev);
   }
   onTradeList(data) {
@@ -745,9 +750,18 @@ class VillagerScreen extends SimpleScreen {
     const t = this.trades[this.index];
     if (!t) return;
     const ir = this.game.itemRenderer;
-    ir.drawItem(gui, t.a, 36, 24);
-    if (t.b) ir.drawItem(gui, t.b, 62, 24);
-    ir.drawItem(gui, t.out, 120, 24);
+    // renderItemAndEffectIntoGUI + renderItemOverlays (counts) for both costs and the result
+    for (const [it, x] of [[t.a, 36], [t.b, 62], [t.out, 120]]) if (it) ir.drawItem(gui, it, x, 24);
+  }
+
+  // GuiMerchant.drawScreen: tooltips for the shown costs and result, else the out-of-stock explanation over either X
+  renderExtraTooltip(gui, mx, my) {
+    const t = this.trades[this.index];
+    if (!t || this.game.inventory.cursor) return;
+    const at = (x, y, w, h) => mx >= this.guiLeft + x - 1 && mx < this.guiLeft + x + w + 1 && my >= this.guiTop + y - 1 && my < this.guiTop + y + h + 1;
+    const item = at(36, 24, 16, 16) ? t.a : t.b && at(62, 24, 16, 16) ? t.b : t.out && at(120, 24, 16, 16) ? t.out : null;
+    if (item) gui.tooltip(this.game.items.tooltip(item, this.game.settings.advancedItemTooltips), mx, my);
+    else if (t.disabled && (at(83, 21, 28, 21) || at(83, 51, 28, 21))) gui.tooltip([this.game.assets.translate('merchant.deprecated')], mx, my);
   }
 }
 
