@@ -166,20 +166,26 @@ export class Renderer {
     this.outlineMesh = this.device.createMesh(FORMAT.color, new Float32Array(24 * 9), { dynamic: true });
   }
 
-  setOutline(box) {
-    const key = box ? box.join(',') : null;
+  // box: one AABB (12 edges); edges: a shape's native forAllEdges lines in world space (key identifies them)
+  setOutline(box, edges = null, edgeKey = null) {
+    const key = edges ? 'e' + edgeKey : box ? box.join(',') : null;
     if (key === this._outlineKey) return;
     this._outlineKey = key;
-    this.outlineBox = box;
-    if (!box) return;
+    this.outlineBox = box || (edges ? edges.reduce((m, l) => [Math.min(m[0], l[0], l[3]), Math.min(m[1], l[1], l[4]), Math.min(m[2], l[2], l[5]), Math.max(m[3], l[0], l[3]), Math.max(m[4], l[1], l[4]), Math.max(m[5], l[2], l[5])], [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity]) : null);
+    if (!box && !edges) return;
+    if (edges) { this._outlineLines = edges; this._outlineCam = null; return; }
+    this._outlineLines = null;
+    let lines;
+    {
     const e = 0.002;
     const [x0, y0, z0, x1, y1, z1] = [box[0] - e, box[1] - e, box[2] - e, box[3] + e, box[4] + e, box[5] + e];
-    const lines = [
+    lines = [
       [x0, y0, z0, x1, y0, z0], [x1, y0, z0, x1, y0, z1], [x1, y0, z1, x0, y0, z1], [x0, y0, z1, x0, y0, z0],
       [x0, y1, z0, x1, y1, z0], [x1, y1, z0, x1, y1, z1], [x1, y1, z1, x0, y1, z1], [x0, y1, z1, x0, y1, z0],
       [x0, y0, z0, x0, y1, z0], [x1, y0, z0, x1, y1, z0], [x1, y0, z1, x1, y1, z1], [x0, y0, z1, x0, y1, z1],
     ];
-    const data = new Float32Array(24 * 9);
+    }
+    const data = new Float32Array(lines.length * 2 * 9);
     let o = 0;
     for (const l of lines) {
       data.set([l[0], l[1], l[2], 0, 0, 0, 0, 0, 0.4], o); o += 9;
@@ -505,6 +511,16 @@ export class Renderer {
     else drawTree(d, this.entityRoot, { camRot: this.camRot });
     // Selection outline + break progress
     P.endStart('outline');
+    // RenderType.lines with VIEW_OFFSET_Z_LAYERING: shape edges scaled 0.99975 toward the camera, rebuilt as it moves
+    if (this._outlineLines && this.outlineBox) {
+      const c = this.camPos, k = c.join(',');
+      if (k !== this._outlineCam) {
+        this._outlineCam = k;
+        const data = new Float32Array(this._outlineLines.length * 2 * 9);let o = 0;
+        for (const l of this._outlineLines) for (const j of [0, 3]) { data.set([c[0] + (l[j] - c[0]) * 0.99975, c[1] + (l[j + 1] - c[1]) * 0.99975, c[2] + (l[j + 2] - c[2]) * 0.99975, 0, 0, 0, 0, 0, 0.4], o); o += 9; }
+        this.device.updateMesh(this.outlineMesh, data);
+      }
+    }
     if (this.outlineBox) d.draw({ mesh: this.outlineMesh, pipeline: 'color', params: P_WHITE, primitive: 'lines', state: { blend: 'alpha', depthWrite: false } });
     for (const breaking of this.breakStates || []) {
       const t = this.assets.texture(breaking.tex,{wrap:'repeat'});

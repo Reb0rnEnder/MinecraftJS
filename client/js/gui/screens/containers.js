@@ -539,8 +539,7 @@ class EnchantScreen extends SimpleScreen {
     this.flip += this.flipA;
   }
 
-  // GuiEnchantment.drawGuiContainerBackgroundLayer: ModelBook through its own 320 x 240 viewport and
-  // gluPerspective(90, 4 / 3, 9, 80), here folded into one matrix into GUI space
+  // EnchantmentScreen.renderBook: BookModel drawn straight into the GUI
   _drawBook(gui, partial) {
     if (!this.book) {
       const parts = blockModel('book', ['coverRight', 'coverLeft', 'pagesRight', 'pagesLeft', 'flipRight', 'flipLeft', 'spine']);
@@ -559,19 +558,14 @@ class EnchantScreen extends SimpleScreen {
     P.flipRight.ry = f - f * 2 * f4; P.flipLeft.ry = f - f * 2 * f5;
     P.pagesRight.px = P.pagesLeft.px = P.flipRight.px = P.flipLeft.px = Math.sin(f);
     for (const p of Object.values(P)) p.sync();
-    const W = this.width, H = this.height;
-    const vx = Math.trunc((W - 320) / 2), vy = H - Math.trunc((H - 240) / 2) - 240; // the GL viewport, from the top
+    // EnchantmentScreen.renderBook (1.20+): orthographic in the GUI, translate(left + 33, top + 31, 100), scale(-40, 40, 40),
+    // 25 degrees about X, the open offset, -(1 - open) * 90 - 90 about Y, then 180 about X. The outermost depth scale only
+    // spreads GUI depth so the covers sort in front of the pages 0.01 inside them
     const m = mat4.create();
-    // NDC -> GUI pixels; depth spread over +-20000 GUI units (nearer = higher) so the closed book's covers stay in
-    // front of the pages 0.01 inside them (the GUI depth range is +-400000)
-    mat4.translate(m, m, vx + 160, vy + 120, 100);
-    mat4.scale(m, m, 160, -120, -20000);
-    mat4.translate(m, m, -0.34, 0.23, 0);
-    mat4.multiply(m, m, mat4.perspective(mat4.create(), 90 * D2R, 4 / 3, 9, 80));
-    mat4.translate(m, m, 0, 3.3, -16);
-    mat4.scale(m, m, 5, 5, 5);
-    mat4.rotateZ(m, m, Math.PI);
-    mat4.rotateX(m, m, 20 * D2R);
+    mat4.translate(m, m, this.guiLeft + 33, this.guiTop + 31, 100);
+    mat4.scale(m, m, 1, 1, 500);
+    mat4.scale(m, m, -40, 40, 40);
+    mat4.rotateX(m, m, 25 * D2R);
     mat4.translate(m, m, (1 - f3) * 0.2, (1 - f3) * 0.1, (1 - f3) * 0.25);
     mat4.rotateY(m, m, (-(1 - f3) * 90 - 90) * D2R);
     mat4.rotateX(m, m, Math.PI);
@@ -597,7 +591,9 @@ class EnchantScreen extends SimpleScreen {
       const n = rand.nextInt(2) + 3;
       const words = [];
       for (let i = 0; i < n; i++) words.push(NAME_PARTS[rand.nextInt(NAME_PARTS.length)]);
-      const clue = sga.wrap(words.join(' '), w).slice(0, 2).join(' ');
+      // EnchantmentNames.getRandomName: StringSplitter.headByWidth keeps the characters that fit the width (one line)
+      const full = words.join(' ');let end = 0;while (end < full.length && sga.width(full.slice(0, end + 1)) <= w) end++;
+      const clue = full.slice(0, end);
       let color = 6839882;
       if (!((lapisCount >= l + 1 && g.xpLevel >= cost) || g.player.creative)) {
         gui.blit(this.tex, x, y, 0, 185, 108, 19);
@@ -628,7 +624,8 @@ class EnchantScreen extends SimpleScreen {
       const lvl = p[i] || 0, ench = p[4 + i], clue = p[7 + i];
       const x = this.guiLeft + 60, y = this.guiTop + 14 + 19 * i;
       if (!(mx >= x - 1 && mx < x + 108 + 1 && my >= y - 1 && my < y + 17 + 1) || lvl <= 0 || clue === undefined || clue < 0 || ench === undefined || ench < 0) continue;
-      const lines = ['§f§o' + tr('container.enchant.clue', g.items.enchantmentName(ench, clue))];
+      // container.enchant.clue in white; Enchantment.getFullname is gray (red for curses)
+      const name = g.items.enchantmentName(ench, clue), lines = ['§f' + tr('container.enchant.clue', (name.startsWith('§c') ? name : '§7' + name) + '§f')];
       if (!g.player.creative) {
         lines.push('');
         const k = i + 1;

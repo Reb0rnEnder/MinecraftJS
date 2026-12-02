@@ -208,6 +208,14 @@ export function jarSelectionBox(state,x=0,y=0,z=0) {
   return box&&delta?box.map((v,i)=>v+delta[i%3]):box;
 }
 
+// BlockState.getShape (1.13+ outlines): every box (picking) and VoxelShape.forAllEdges line (the selection outline),
+// moved with the block's model offset like the selection box. Undefined when the target has no outline data.
+export function jarOutline(state,x=0,y=0,z=0){
+  const outline=shapesData?.outline;if(!outline)return undefined;const shape=outline.shapes[outline.states[state]];if(!shape)return shape===null?null:undefined;
+  const delta=shapeOffsetDelta(getBlock(state),'selection',x,y,z);if(!delta)return shape;
+  return {boxes:shape.boxes.map(b=>b.map((v,i)=>v+delta[i%3])),edges:shape.edges.map(e=>e.map((v,i)=>v+delta[i%3]))};
+}
+
 const NO_MODEL_OFFSET=Object.freeze([0,0,0]);
 // Native Block/BlockBehaviour offsets. null retains the older renderer fallback
 // only when a target has no extracted policy at all.

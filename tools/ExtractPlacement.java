@@ -38,6 +38,8 @@ public class ExtractPlacement {
   String[] key=id.split(":",2);String name="data/"+key[0]+"/tags/blocks/"+key[1]+".json";
   InputStream resource=ExtractPlacement.class.getClassLoader().getResourceAsStream(name);
   if(resource==null)resource=ExtractPlacement.class.getClassLoader().getResourceAsStream("data/minecraft/datapacks/update_1_20/"+name);
+  if(resource==null)resource=ExtractPlacement.class.getClassLoader().getResourceAsStream("data/minecraft/datapacks/update_1_21/"+name);
+  if(resource==null)return values; // a tag no loaded pack defines is empty
   try(InputStream input=resource){
    if(input==null)throw new FileNotFoundException(name);JsonObject definition=new JsonParser().parse(new InputStreamReader(input,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
    for(JsonElement el:definition.getAsJsonArray("values")){String value=el.isJsonObject()?el.getAsJsonObject().get("id").getAsString():el.getAsString();if(value.startsWith("#"))values.addAll(blockTag(value.substring(1),registry,memo));else values.add(m(c("net.minecraft.core.Registry"),"get",c("net.minecraft.resources.ResourceLocation")).invoke(registry,c("net.minecraft.resources.ResourceLocation").getConstructor(String.class).newInstance(value)));}
@@ -56,8 +58,10 @@ public class ExtractPlacement {
    Map<Object,List<Object>> bindings=new LinkedHashMap<>();for(Field tf:c("net.minecraft.tags.BlockTags").getDeclaredFields())if(Modifier.isStatic(tf.getModifiers())&&tf.getType()==c("net.minecraft.tags.TagKey")){tf.setAccessible(true);Object key=tf.get(null);String name=m(c("net.minecraft.tags.TagKey"),"location").invoke(key).toString();List<Object> holders=new ArrayList<>();for(Object value:blockTag(name,registry,tags)){int id=(int)m(c("net.minecraft.core.Registry"),"getId",Object.class).invoke(registry,value);holders.add(((Optional<?>)m(c("net.minecraft.core.Registry"),"getHolder",int.class).invoke(registry,id)).orElseThrow());}bindings.put(key,holders);}m(c("net.minecraft.core.Registry"),"bindTags",Map.class).invoke(registry,bindings);
   }
   int count=Integer.parseInt(args[2]);List<Object> rigid=new ArrayList<>(),replaceable=new ArrayList<>();List<Object> soilStates=new ArrayList<>();
-  Method canRigid=m(block,"canSupportRigidBlock",access,pos),material=m(state,"getMaterial"),replace=m(c("net.minecraft.world.level.material.Material"),"isReplaceable");
-  for(int id=0;id<count;id++){Object st=m(block,"stateById",int.class).invoke(null,id);soilStates.add(st);current[0]=st;rigid.add(canRigid.invoke(null,world,origin));replaceable.add(replace.invoke(material.invoke(st)));}
+  Method canRigid=m(block,"canSupportRigidBlock",access,pos);Method material=null,replace=null,canBeReplaced=null;
+  // 1.20 removed Material: BlockStateBase.canBeReplaced() carries the replaceable property itself
+  try{material=m(state,"getMaterial");replace=m(c("net.minecraft.world.level.material.Material"),"isReplaceable");}catch(Throwable t){canBeReplaced=m(state,"canBeReplaced");}
+  for(int id=0;id<count;id++){Object st=m(block,"stateById",int.class).invoke(null,id);soilStates.add(st);current[0]=st;rigid.add(canRigid.invoke(null,world,origin));replaceable.add(canBeReplaced!=null?canBeReplaced.invoke(st):replace.invoke(material.invoke(st)));}
   Map<String,Object> rules=new LinkedHashMap<>(),unreviewed=new TreeMap<>();List<Object> patterns=new ArrayList<>();Map<String,Integer> patternKeys=new HashMap<>();
   Class<?> bush=c("net.minecraft.world.level.block.BushBlock"),doublePlant=c("net.minecraft.world.level.block.DoublePlantBlock");Method survive=m(block,"canSurvive",state,reader,pos),below=m(bush,"mayPlaceOn",state,access,pos);
   // canSurvive is declared on Block in early targets, BlockBehaviour later.

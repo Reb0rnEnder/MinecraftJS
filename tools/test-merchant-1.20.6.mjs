@@ -13,7 +13,7 @@ function fixture(trades,data={}){
   const gui={width:427,height:240,blit:(...a)=>calls.push(['blit',...a]),sprite:(...a)=>calls.push(['sprite',...a]),spriteRegion:(...a)=>calls.push(['region',...a]),button:(...a)=>calls.push(['button',...a]),text(){},textWidth:s=>s.length*6};
   const game={gui,assets:{translate:k=>k},items:{maxStack:()=>64},itemRenderer:{drawItem:(...a)=>calls.push(['item',...a]),drawOverlay:(...a)=>overlays.push(a)},inventory:{cursor:null},send(){},screens:{}};
   const win={type:'minecraft:villager',title:'Villager',tradeData:{trades,villagerLevel:1,experience:5,isRegularVillager:true,...data}};
-  const s=createWorkstationScreen(game,win,null,ContainerScreen);s.guiLeft=0;s.guiTop=0;return {s,gui,calls,overlays};
+  const s=createWorkstationScreen(game,win,null,ContainerScreen);s.guiLeft=0;s.guiTop=0;return {s,gui,calls,overlays,win,trades};
 }
 test('background, trade arrows, offer buttons and the scroller use native sprites and sizes',()=>{
   const {s,gui,calls}=fixture([trade(0),trade(1,{disabled:true})]);s.drawBackground(gui,-1,-1);
@@ -29,7 +29,10 @@ test('a discount draws the base count, the cost count 14 to the right and the st
   assert.ok(calls.some(c=>c[0]==='sprite'&&c[1]==='container/villager/discount_strikethrough'&&c[2]===17&&c[3]===31));
 });
 test('experience bar: current and pending XP as regions of the 102x5 bar; scroller steps natively',()=>{
-  const {s,gui,calls}=fixture([trade(0,{xp:3})]);s.drawBackground(gui,-1,-1);
+  // MerchantContainer.getFutureXp: the pending part only shows while the payment slots produce a result
+  const f=fixture([trade(0,{xp:3})]),{s,gui,calls}=f;s.drawBackground(gui,-1,-1);
+  assert.equal(calls.filter(c=>c[0]==='region').length,1,'no result yet: only the current XP');calls.length=0;
+  const t=f.trades[0],slots=[{...t.a},null,{...t.out}];f.win.get=i=>slots[i]||null;s.drawBackground(gui,-1,-1);
   const regions=calls.filter(c=>c[0]==='region');
   assert.deepEqual(regions.map(r=>[r[1],r[6],r[8]]),[['container/villager/experience_bar_current',136,51],['container/villager/experience_bar_result',187,30]]);
   const many=fixture(Array.from({length:12},(_,i)=>trade(i)));many.s.row=2;many.s.drawBackground(many.gui,-1,-1);

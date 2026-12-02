@@ -559,14 +559,16 @@ export class World {
         if (b.isLiquid) {
           if (hitLiquids && Number(getStateProperties(state).level || 0) === 0) box = [0, 0, 0, 1, 0.875, 1];
         } else if(!collider) box = this.selectionBox(state, x, y, z);
-        let boxes = collider ? staticCollisionBoxes(state,x,y,z) : box ? [box] : [];
+        // the outline shape's own boxes (a hopper's funnel, a stair's steps) when the target has them
+        const shape = !collider && box && !b.isLiquid ? this.selectionShapeProvider?.(state, x, y, z) : null;
+        let boxes = collider ? staticCollisionBoxes(state,x,y,z) : shape ? shape.boxes : box ? [box] : [];
         if (hitLiquids === 'any' && getFluidState(state)) boxes=[...boxes,[0,0,0,1,fluidHeightAt(this,x,y,z),1]];
         let nearest = null, hitBox = null;
         for (const candidate of boxes) {
           const r = rayBox(ox, oy, oz, dx, dy, dz, x + candidate[0], y + candidate[1], z + candidate[2], x + candidate[3], y + candidate[4], z + candidate[5]);
           if (r && r.t <= maxDist && (!nearest || r.t < nearest.t)) { nearest = r; hitBox = candidate; }
         }
-        if (nearest) return { x,y,z,face:nearest.face,hit:[ox+dx*nearest.t,oy+dy*nearest.t,oz+dz*nearest.t],state,dist:nearest.t,box:hitBox };
+        if (nearest) return { x,y,z,face:nearest.face,hit:[ox+dx*nearest.t,oy+dy*nearest.t,oz+dz*nearest.t],state,dist:nearest.t,box:hitBox,shape:shape||null };
       }
       if (tMaxX < tMaxY && tMaxX < tMaxZ) {
         if (tMaxX > maxDist) break;
