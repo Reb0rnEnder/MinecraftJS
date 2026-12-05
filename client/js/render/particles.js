@@ -666,8 +666,14 @@ export class Particles {
 
   // EntityFireworkRocket (status 17): the explosion from the rocket's item
   fireworkExplode(e) {
-    const tag = e.item ? this.game.items.nbt(e.item) : null;
-    this.fireworks(e.x, e.y, e.z, e.motionX || 0, e.motionY || 0, e.motionZ || 0, tag && tag.Fireworks);
+    // 1.20.5+: the rocket's minecraft:fireworks component (FireworkExplosion shape/colors/fade_colors/has_trail/has_twinkle)
+    const comp = e.item ? this.game.items.component?.(e.item, 'fireworks') : null;
+    const SHAPES = ['small_ball', 'large_ball', 'star', 'creeper', 'burst'];
+    const fw = comp ? { Explosions: (comp.explosions || []).map((ex) => ({
+      Type: typeof ex.shape === 'number' ? ex.shape : Math.max(0, SHAPES.indexOf(String(ex.shape).replace(/^minecraft:/, ''))),
+      Colors: ex.colors || [], FadeColors: ex.fadeColors ?? ex.fade_colors ?? [],
+      Trail: !!(ex.hasTrail ?? ex.has_trail), Flicker: !!(ex.hasTwinkle ?? ex.has_twinkle) })) } : null;
+    this.fireworks(e.x, e.y, e.z, e.motionX || 0, e.motionY || 0, e.motionZ || 0, fw);
   }
 
   hugeExplode(x, y, z) {

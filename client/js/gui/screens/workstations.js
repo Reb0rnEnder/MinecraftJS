@@ -48,8 +48,8 @@ export function createWorkstationScreen(game,win,SimpleScreen,ContainerScreen) {
         if((win.get(0)||win.get(1))&&!win.get(2))gui.blit(this.tex,x+92,y+31,176,0,28,21);
       }else if(win.type==='minecraft:cartography'){
         const second=win.get(1),name=second?game.items.name(second.id):'',input=win.get(0);
-        const tag=input?game.items.nbt(input):null,map=tag?.map,texture=game.entityRenderer.mapTexture(map);
-        const locked=tag?.map_locked || game.items.maps.get(map)?.locked;
+        const map=input?game.items.mapId(input):undefined,texture=game.entityRenderer.mapTexture(map);
+        const locked=game.items.maps.get(map)?.locked;
         const invalid=locked&&['paper','glass_pane'].includes(name)||name==='paper'&&game.items.maps.get(map)?.scale>=4;
         if(invalid)gui.blit(this.tex,x+35,y+31,226,132,28,21);
         const drawMap=(dx,dy,size)=>{if(texture)gui.blit(texture,x+dx,y+dy,0,0,128,128,128,128,size,size);};

@@ -173,7 +173,7 @@ export class HandRenderer {
       const m = mat4.create();
       let key;
       if (!stack) key = hand === 0 && !pl.invisible ? 'arm' + side : null;
-      else if (g.items.name(stack.id) === 'filled_map') {const mapId=g.items.nbt(stack)?.map??0;key = hand === 0 && !stacks[1] ? 'map2:' + mapId : 'mapside' + side + ':' + mapId;}
+      else if (g.items.name(stack.id) === 'filled_map') {const mapId=g.items.mapId(stack);key = hand === 0 && !stacks[1] ? 'map2:' + mapId : 'mapside' + side + ':' + mapId;}
       else key = 'item' + side + ':' + g.itemRenderer.iconKey(stack, true);
       if (key !== h.key) this._buildHand(h, key, stack, side);
       if (!stack) {
@@ -205,7 +205,7 @@ export class HandRenderer {
     if (!key) return;
     if (!stack) { h.node.add(this._armFor(side)); return; }
     if (this.game.items.name(stack.id) === 'filled_map') {
-      const map = this._mapNodes(this.game.items.nbt(stack)?.map??0);
+      const map = this._mapNodes(this.game.items.mapId(stack));
       if (key.startsWith('map2')) {
         const right = new Node(); right.add(this._armFor(1));
         const left = new Node(); left.add(this._armFor(-1));

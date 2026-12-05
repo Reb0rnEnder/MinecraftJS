@@ -606,7 +606,8 @@ export class ContainerWindow extends ContainerBase {
         else slot.valid=it=>i===0?itemName(it,this.items)==='filled_map':['paper','map','glass_pane'].includes(itemName(it,this.items)); break;
       case 'minecraft:grindstone':
         if(i===2){slot.output=true;slot.valid=()=>false;}
-        else slot.valid=it=>this.items.def(it.id)?.maxDurability>0 || itemName(it,this.items)==='enchanted_book' || !!this.items.nbt(it)?.Enchantments?.length; break;
+        else // GrindstoneMenu: isDamageableItem() || EnchantmentHelper.hasAnyEnchantments (enchantments or stored_enchantments)
+        slot.valid=it=>(this.items.isDamageable?this.items.isDamageable(it):this.items.def(it.id)?.maxDurability>0)||(this.items.enchantments?.(it,false)?.length||0)>0||(this.items.enchantments?.(it,true)?.length||0)>0; break;
       case 'minecraft:lectern': slot.valid=()=>false;slot.canTake=()=>false; break;
       case 'minecraft:anvil': if (i === 2) { slot.output = true; slot.valid = () => false; } break;
       case 'minecraft:villager': if (i === 2) { slot.output = true; slot.valid = () => false; } break;

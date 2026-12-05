@@ -5,7 +5,9 @@ function wobble(state,tick,target){
  return state.rotation||0;
 }
 export function compassProperty(game,item,holder,state,seed=0){
- const tag=game.items.nbt(item),lodestone=tag&&(Object.hasOwn(tag,'LodestonePos')||Object.hasOwn(tag,'LodestoneDimension')),worldName=game.worldName||({0:'minecraft:overworld',[-1]:'minecraft:the_nether',1:'minecraft:the_end'}[game.dimension]);
+ // 1.20.5+ CompassItemPropertyFunction: a minecraft:lodestone_tracker component points at its target (none: spins)
+ const tracker=game.items.component?.(item,'lodestone_tracker'),target=tracker?.globalPosition??tracker?.target??null;
+ const tag=tracker!==undefined?{LodestoneDimension:target?.dimension,LodestonePos:target?.position??target?.pos}:game.items.nbt(item),lodestone=tracker!==undefined||tag&&(Object.hasOwn(tag,'LodestonePos')||Object.hasOwn(tag,'LodestoneDimension')),worldName=game.worldName||({0:'minecraft:overworld',[-1]:'minecraft:the_nether',1:'minecraft:the_end'}[game.dimension]);
  const recovery=game.items.name?.(item.id)==='recovery_compass';
  const position=recovery?(game.lastDeathLocation?.dimensionName===worldName?game.lastDeathLocation.location:null):lodestone?(tag.LodestoneDimension===worldName?tag.LodestonePos:null):((game.dimensionData?.natural??game.dimension===0)?game.spawnPos:null),entity=holder||game.player,tick=game.world?.worldAge??game.ticks??0;
  const x=position?.X??position?.x,z=position?.Z??position?.z;

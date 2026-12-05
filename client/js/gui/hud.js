@@ -3,6 +3,7 @@ import{textBackgroundColor}from'./text-background.js';
 import {EFFECT_766,compareEffects766} from '../game/effects-1.20.6.js';
 import { SYSTEM_CHAT_TAG } from './chat-tags.js';
 import { fillToastSlots, drawMultilineToast } from './system-toast.js';
+const RECIPE_TOAST_SYMBOL = { smelting: 'furnace', blasting: 'blast_furnace', smoking: 'smoker', campfire_cooking: 'campfire', stonecutting: 'stonecutter', smithing: 'smithing_table', smithing_transform: 'smithing_table', smithing_trim: 'smithing_table' };
 import{renderBlockOverlay}from'../render/block-overlay.js';
 import {DEFAULT_SKIN} from '../render/default-skins.js';
 import { frozenFraction } from '../world/powder-snow.js';
@@ -224,7 +225,8 @@ export class Hud {
       const vis = () => { let f = Math.max(0, Math.min(1, (now - t.animationTime) / 600)); f *= f; return t.visibility === 'hide' ? 1 - f : f; };
       gui.pushMatrix();
       gui.translate(gui.width - (t.toast.width||160) * vis(), slot * 32, 500 + slot);
-      const v = this._drawToast(gui, t.toast, (now - t.visibleTime)/(this.game.settings.notificationDisplayTime||1));
+      // ToastComponent.getNotificationDisplayTimeMultiplier scales each toast's display time, not the elapsed time
+      const v = this._drawToast(gui, t.toast, now - t.visibleTime, this.game.settings.notificationDisplayTime || 1);
       gui.popMatrix();
       if (v !== t.visibility) {
         t.animationTime = now - Math.floor((1 - vis()) * 600);
@@ -250,32 +252,33 @@ export class Hud {
   }
 
   // SystemToast.draw: yellow title (and white subtitle) for 5 seconds from the last update
-  _drawSystemToast(gui, toast, delta) {
+  _drawSystemToast(gui, toast, delta, mult = 1) {
     if (toast.hasNew) { toast.firstDraw = delta; toast.hasNew = false; }
-    if(toast.lines){drawMultilineToast(gui,toast);return delta-(toast.firstDraw||0)<(toast.duration||5000)?'show':'hide';}
+    if(toast.lines){drawMultilineToast(gui,toast);return delta-(toast.firstDraw||0)<(toast.duration||5000)*mult?'show':'hide';}
     gui.blit('gui/toasts.png', 0, 0, 0, 64, 160, 32);
     if (toast.subtitle == null) gui.text(toast.title, 18, 12, 0xffff00, false);
     else { gui.text(toast.title, 18, 7, 0xffff00, false); gui.text(toast.subtitle, 18, 18, 0xffffff, false); }
-    return delta - (toast.firstDraw || 0) < 5000 ? 'show' : 'hide';
+    return delta - (toast.firstDraw || 0) < 5000 * mult ? 'show' : 'hide';
   }
 
   // RecipeToast.draw: crafting table icon behind the recipe outputs, cycling through them
-  _drawRecipeToast(gui, toast, delta) {
+  _drawRecipeToast(gui, toast, delta, mult = 1) {
     if (toast.hasNew) { toast.firstDraw = delta; toast.hasNew = false; }
     gui.blit('gui/toasts.png', 0, 0, 0, 32, 160, 32);
     gui.text(tr('recipe.toast.title'), 30, 7, 0x500050, false);
     gui.text(tr('recipe.toast.description'), 30, 18, 0x000000, false);
-    const r = toast.recipes[Math.floor(delta / (5000 / toast.recipes.length)) % toast.recipes.length];
-    const craftingTable=this.game.items.byName.get('crafting_table');
-    gui.pushMatrix(); gui.scaleBy(0.6, 0.6); if(craftingTable)this.game.itemRenderer.drawItem(gui, { id: craftingTable.id, damage: 0, count: 1 }, 3, 3, false); gui.popMatrix();
+    const r = toast.recipes[Math.floor(delta / Math.max(1, 5000 * mult / toast.recipes.length)) % toast.recipes.length];
+    // Recipe.getToastSymbol: the recipe type's workstation (crafting table by default)
+    const symbol=this.game.items.byName.get(RECIPE_TOAST_SYMBOL[String(r.type||'').replace(/^minecraft:/,'')]||'crafting_table');
+    gui.pushMatrix(); gui.scaleBy(0.6, 0.6); if(symbol)this.game.itemRenderer.drawItem(gui, { id: symbol.id, damage: 0, count: 1 }, 3, 3, false); gui.popMatrix();
     this.game.itemRenderer.drawItem(gui, { id: r.result.id, damage: r.result.data === 32767 ? 0 : r.result.data, count: 1 }, 8, 8, false);
-    return delta - (toast.firstDraw || 0) >= 5000 ? 'hide' : 'show';
+    return delta - (toast.firstDraw || 0) >= 5000 * mult ? 'hide' : 'show';
   }
 
   // AdvancementToast.draw: frame label then title, the item icon; challenges play their sound
-  _drawToast(gui, toast, delta) {
-    if (toast.type === 'recipe') return this._drawRecipeToast(gui, toast, delta);
-    if (toast.type === 'system') return this._drawSystemToast(gui, toast, delta);
+  _drawToast(gui, toast, delta, mult = 1) {
+    if (toast.type === 'recipe') return this._drawRecipeToast(gui, toast, delta, mult);
+    if (toast.type === 'system') return this._drawSystemToast(gui, toast, delta, mult);
     if (toast.type === 'tutorial') return toast.draw(gui, delta);
     gui.blit('gui/toasts.png', 0, 0, 0, 0, 160, 32);
     const d = toast.advancement.display;
@@ -297,7 +300,7 @@ export class Hud {
     }
     if (!toast.played && delta > 0) { toast.played = true; if (d.frame === 1) this.game.sound.play('ui.toast.challenge_complete', 0, 0, 0, 1, 1, { global: true, category: 'record' }); }
     if (d.icon) this.game.itemRenderer.drawItem(gui, d.icon, 8, 8, false);
-    return delta >= 5000 ? 'hide' : 'show';
+    return delta >= 5000 * mult ? 'hide' : 'show';
   }
 
   // Returns the chat component under the mouse (when chat is open)

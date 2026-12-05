@@ -2106,7 +2106,7 @@ export class EntityRenderer {
     v.root.rotation.set(f === 0 ? -Math.PI / 2 : f === 1 ? Math.PI / 2 : 0,
       [0, 0, 0, Math.PI, Math.PI / 2, -Math.PI / 2][f] || 0, 0);
     const isMap = e.item && this.game.items.name(e.item.id) === 'filled_map';
-    const mapId = isMap ? (this.game.items.nbt(e.item)?.map ?? 0) : -1;
+    const mapId = isMap ? this.game.items.mapId(e.item) : -1;
     const mapObj = isMap ? this.game.items.maps.get(mapId) : null;
     const mapVer = mapObj ? mapObj.version : -1;
     const key = e.item ? this.game.itemRenderer.iconKey(e.item) + ':' + (e.rotation || 0) + ':' + mapId + ':' + mapVer : null;

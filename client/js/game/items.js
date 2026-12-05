@@ -37,6 +37,8 @@ export class Items {
 
   components(item) {return itemComponentValues766(item);}
   component(item,type) {return this.components(item)[type];}
+  // 1.20.5+: filled maps carry their id in minecraft:map_id (no legacy tag.map)
+  mapId(item) {return this.component(item,'map_id')??this.nbt(item)?.map??0;}
   maxStack(item) {return this.component(item,'max_stack_size')??1;}
   maxDurability(item) {return this.component(item,'max_damage')??0;}
   isDamageable(item) {const c=this.components(item);return !!item&&c.max_damage!==undefined&&c.damage!==undefined&&c.unbreakable===undefined;}
