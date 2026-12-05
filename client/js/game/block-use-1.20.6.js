@@ -1,7 +1,7 @@
 // 1.20.5+ MultiPlayerGameMode.performUseItemOn on the client: BlockState.useItemOn with the hand's stack first; only
 // PASS_TO_DEFAULT_BLOCK_INTERACTION on the main hand goes on to useWithoutItem. Returns whether the block consumed the
 // click (SUCCESS / CONSUME on the client), so the item is not used. Each case follows the block's 1.20.6 methods.
-import { getStateProperties, blocksByName } from '../world/blocks.js';
+import { getStateProperties, blocksByName, getBlock, blockFaceSupports, staticCollisionBoxes } from '../world/blocks.js';
 import { cavesBlockUse } from './block-use-1.17.1.js';
 
 // ComposterBlock.COMPOSTABLES
@@ -41,7 +41,10 @@ function useItemOn(g, b, n, p, item, stack, hand, t, fy, mayBuild, place) {
     case 'powder_snow_cauldron': return ['water_bucket', 'lava_bucket', 'powder_snow_bucket'].includes(item) || (item === 'bucket' && Number(p.level) === 3);
     case 'beehive': case 'bee_nest': return Number(p.honey_level) >= 5 && (item === 'shears' || item === 'glass_bottle') ? true : false;
     case 'cake': return /candle$/.test(item || '') && Number(p.bites) === 0 ? true : false;
-    case 'campfire': case 'soul_campfire': return CAMPFIRE_FOOD.has(item) ? true : false; // CONSUME on the client
+    case 'campfire': case 'soul_campfire': { // getCookableRecipe is empty once all four slots hold food
+      const items = g.tileRenderer?.tiles.get(t.x + ',' + t.y + ',' + t.z)?.data?.Items || [];
+      return CAMPFIRE_FOOD.has(item) && items.filter((e) => e && (e.id || e.Item)).length < 4 ? true : false; // CONSUME
+    }
     case 'composter': return Number(p.level) < 8 && COMPOSTABLES.has(item) ? true : false;
     case 'flower_pot': return !!item && !!blocksByName['potted_' + item] ? true : false; // planted, or CONSUME
     case 'lectern':
@@ -78,7 +81,11 @@ function useWithoutItem(g, b, n, p, t, fy, mayBuild, item) {
     case 'redstone_wire': {
       if (!mayBuild) return false;
       const sides = ['north', 'south', 'east', 'west'].map((d) => p[d] || 'none');
-      return sides.every((s) => s === 'none') || sides.every((s) => s !== 'none'); // isDot / isCross (the shape must change)
+      const dot = sides.every((s) => s === 'none'), cross = sides.every((s) => s !== 'none');
+      if (!dot && !cross) return false;
+      // the toggled state passes through getConnectionState and only counts when it differs from the current one
+      const next = wireConnectionState(g.world, t.x, t.y, t.z, !cross);
+      return next.some((s, i) => s !== sides[i]);
     }
     case 'respawn_anchor': return Number(p.charges) > 0;
     case 'sweet_berry_bush': return Number(p.age) > 1;
@@ -90,6 +97,44 @@ function useWithoutItem(g, b, n, p, t, fy, mayBuild, item) {
     }
   }
   return false;
+}
+
+// RedStoneWireBlock.getConnectionState for the toggled state (fromDot: the toggled state is the dot)
+const SIGNAL_SOURCE = /_button$|_pressure_plate$|^(redstone_torch|redstone_wall_torch|lever|tripwire_hook|trapped_chest|daylight_detector|comparator|redstone_block|target|detector_rail|lectern|sculk_sensor|calibrated_sculk_sensor|lightning_rod)$/;
+const NEVER_CONDUCTOR = /leaves$|glass$|copper_grate$|copper_bulb$|^(moving_piston|piston|sticky_piston|tnt|ice|frosted_ice|glowstone|beacon|redstone_block|sea_lantern|chorus_flower|observer|bamboo|scaffolding|powder_snow|pointed_dripstone)$/;
+function conductor(st) {
+  const n = getBlock(st)?.name || '';
+  if (n === 'soul_sand' || n === 'mud') return true;
+  if (NEVER_CONDUCTOR.test(n)) return false;
+  const boxes = staticCollisionBoxes(st); // isCollisionShapeFullBlock
+  return boxes.length === 1 && boxes[0].every((v, i) => v === (i < 3 ? 0 : 1));
+}
+function connects(st, dir) { // shouldConnectTo; dir: north/south/east/west or null
+  const b = getBlock(st), n = b?.name, p = getStateProperties(st) || {};
+  if (n === 'redstone_wire') return true;
+  if (n === 'repeater') return !!dir && (p.facing === dir || p.facing === OPP[dir]);
+  if (n === 'observer') return p.facing === dir;
+  return !!dir && SIGNAL_SOURCE.test(n || '');
+}
+const OPP = { north: 'south', south: 'north', east: 'west', west: 'east' };
+const H = { north: [0, -1, 2], south: [0, 1, 3], east: [1, 0, 5], west: [-1, 0, 4] };
+export function wireConnectionState(w, x, y, z, fromDot) {
+  const at = (dx, dy, dz) => w.getState(x + dx, y + dy, z + dz);
+  const openAbove = !conductor(at(0, 1, 0));
+  const side = (d) => {
+    const [dx, dz, face] = H[d], rel = at(dx, 0, dz), relB = getBlock(rel);
+    if (openAbove && (/_trapdoor$/.test(relB?.name || '') || blockFaceSupports(rel, 1) || relB?.name === 'hopper') && connects(at(dx, 1, dz), null))
+      return blockFaceSupports(rel, face ^ 1) ? 'up' : 'side';
+    return connects(rel, d) || !conductor(rel) && connects(at(dx, -1, dz), null) ? 'side' : 'none';
+  };
+  const s = ['north', 'south', 'east', 'west'].map(side);
+  if (fromDot && s.every((v) => v === 'none')) return s;
+  const [n, so, e, wv] = s.map((v) => v !== 'none'), ns = !n && !so, ew = !e && !wv;
+  if (!wv && ns) s[3] = 'side';
+  if (!e && ns) s[2] = 'side';
+  if (!n && ew) s[0] = 'side';
+  if (!so && ew) s[1] = 'side';
+  return s;
 }
 
 // held: the stack in this hand (or null); place(): whether a held block item could be placed here (BlockPlaceContext.canPlace)
