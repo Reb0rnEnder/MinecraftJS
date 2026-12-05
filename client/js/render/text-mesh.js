@@ -32,8 +32,9 @@ export function buildTextMeshes(device, font, items, rects = [], z = 0) {
     }
     let i = 0;
     for (const q of quads) {
-      // shadow glyphs sit slightly behind the text to avoid z-fighting
-      const zz = z - (i++ < quads.length / 2 && it.shadow ? 0 : 0.005);
+      // The glyphs sit in front (+z faces the viewer) of their shadow and 8x outline, like Font's
+      // SHADOW_OFFSET and drawInBatch8xOutline's polygon offset, so neither covers the text
+      const zz = z + (i++ < quads.length / 2 && it.shadow ? 0 : 0.005);
       push(q.tex || null, q.x0, q.y0, q.x1, q.y1, q.u0 || 0, q.v0 || 0, q.u1 || 1, q.v1 || 1, q.color, q.skew, zz, q.skewOrigin);
     }
   }
