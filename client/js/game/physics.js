@@ -510,6 +510,8 @@ export class LocalPlayer {
         // 1.9+: the swim sound in water, else the step sound
         if (this.inWater) {
           if (this.onSwim) this.onSwim(Math.min(1, Math.sqrt(this.motionX * this.motionX * 0.20000000298023224 + this.motionY * this.motionY + this.motionZ * this.motionZ * 0.20000000298023224) * 0.35));
+          // Player.playStepSound in water (standing, not swimming): also the muffled step of the block below
+          if (this.onGround && !this.swimming && this.onMuffledStep) this.onMuffledStep(bx, by, bz, st);
         } else if (this.onStep) this.onStep(bx, by, bz, st);
       }
     }

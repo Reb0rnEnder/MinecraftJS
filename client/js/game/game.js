@@ -205,6 +205,7 @@ export class Game {
     this.cameraEye = new CameraEye();
     this.player.onPowderSnow = (...args) => this.particles.nativeParticle('snowflake', ...args);
     this.player.onStep = (x, y, z, state) => this.sound.playStep(x, y, z, state, [this.player.x, this.player.y, this.player.z]);
+    this.player.onMuffledStep = (x, y, z, state) => this.sound.playMuffledStep(x, y, z, state, [this.player.x, this.player.y, this.player.z]);
     this.player.onFall = (dmg, state) => this.sound.playFall(dmg, this.player.x, this.player.y, this.player.z, state);
     this.player.onWaterEnter = () => this._waterSplash();
     this.player.onSwim = (vol) => this.sound.playAtPlayer('entity.player.swim', vol, 1 + (Math.random() - Math.random()) * 0.4);
@@ -297,7 +298,7 @@ export class Game {
     if (this.inventory) this.inventory.reset();
     if (this.player) {
       const p = new LocalPlayer();
-      p.onStep = this.player.onStep;
+      p.onStep = this.player.onStep; p.onMuffledStep = this.player.onMuffledStep;
       p.onPowderSnow = this.player.onPowderSnow;
       p.onWaterEnter = this.player.onWaterEnter;
       p.onFall = this.player.onFall;

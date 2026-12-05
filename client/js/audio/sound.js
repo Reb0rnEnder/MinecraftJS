@@ -304,14 +304,36 @@ export class SoundManager {
 
   // Footsteps (Entity.playStepSound)
   // Entity.playStepSound: block below (snow layer on top wins), volume * 0.15, played at the entity's feet
+  _blockTag(b, name) { return !!b && !!this.game.tags?.contains?.('blocks', 'minecraft:' + name, b.id); }
+  // Entity.playAmethystStepSound: a chime at most once a second on crystal_sound_blocks, its intensity decaying over time
+  _amethystStep(b, p) {
+    if (!this._blockTag(b, 'crystal_sound_blocks')) return;
+    const c = this._crystal || (this._crystal = { intensity: 0, last: -1e9 }), tick = this.game.player?.ticks ?? this.game.ticks ?? 0;
+    if (tick < c.last + 20) return;
+    c.intensity = Math.fround(c.intensity * Math.pow(0.997, tick - c.last));
+    c.intensity = Math.min(1, Math.fround(c.intensity + 0.07));
+    const pitch = 0.5 + c.intensity * Math.random() * 1.2, vol = 0.1 + c.intensity * 1.2;
+    this.play('block.amethyst_block.chime', p[0], p[1], p[2], vol, pitch, { category: this._entityCategory() });
+    c.last = tick;
+  }
+  // Player.playStepSound (1.20): a block above tagged inside_step_sound_blocks or combination_step_sound_blocks is the
+  // primary step; combination blocks also play the block below muffled (0.05 volume, 0.8 pitch); then the amethyst chime
   playStep(x, y, z, state, at = null) {
-    let b = getBlock(state);
+    const b = getBlock(state);
+    if (!b || b.id === 0) return;
+    const p = at || [x + 0.5, y + 0.5, z + 0.5], cat = { category: this._entityCategory() };
     const above = getBlock(this.game.world.getState(x, y + 1, z));
-    if (above && (above.name === 'snow_layer')) b = above;
-    if (!b || b.id === 0 || b.isLiquid) return;
-    const st = soundTypeOf(b);
-    const p = at || [x + 0.5, y + 0.5, z + 0.5];
-    this.play(st[0], p[0], p[1], p[2], st[3] * 0.15, st[4], { category: this._entityCategory() });
+    const play = (blk, vol, pitch) => { const st = soundTypeOf(blk); this.play(st[0], p[0], p[1], p[2], st[3] * vol, st[4] * pitch, cat); };
+    if (this._blockTag(above, 'combination_step_sound_blocks')) { play(above, 0.15, 1); play(b, 0.05, 0.8); }
+    else play(this._blockTag(above, 'inside_step_sound_blocks') ? above : b, 0.15, 1);
+    this._amethystStep(b, p);
+  }
+  // Player.playStepSound in water: the swim sound (played by the caller) and the block below muffled
+  playMuffledStep(x, y, z, state, at = null) {
+    const b = getBlock(state);
+    if (!b || b.id === 0) return;
+    const p = at || [x + 0.5, y + 0.5, z + 0.5], st = soundTypeOf(b);
+    this.play(st[0], p[0], p[1], p[2], st[3] * 0.05, st[4] * 0.8, { category: this._entityCategory() });
   }
 
   // Entity.getSoundCategory of the local player
