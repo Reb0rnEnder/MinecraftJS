@@ -1,3 +1,4 @@
+import { platform } from '../../platform/platform.js';
 import { navigate, changeFocus, clearFocus, setInitialFocus, inputTypeForKey, children, INPUT, setLastInputType } from '../focus-navigation.js';
 // Screen stack (GuiScreen equivalent): routes input and rendering to the active screen.
 
@@ -72,7 +73,7 @@ export class ScreenManager {
       screen.buttons = []; screen.fields = [];
       screen.init();
       setInitialFocus(screen);
-      if (g.input.locked) { this.ignoreUnlock = true; g.input.unlock(); }
+      if (g.input.locked) { this.ignoreUnlock = true; g.input.unlock(); } else platform().cancelLock?.();
     } else if (g.inWorld) {
       g.input.lock();
     }
