@@ -1,6 +1,7 @@
 import{firstPersonBlockLight}from'./dynamic-lights.js';
 import{EMPTY_DYNAMIC_LIGHTS}from'../gfx/dynamic-lighting.js';
 // First-person hand/item rendering (port of vanilla 1.12 ItemRenderer.renderItemInFirstPerson, both hands).
+import { MAP_MARGIN } from './map-decorations.js';
 import { playerModel } from './entity-models.js';
 import { applyTransform } from './item-renderer.js';
 import { entityMaterial } from './boxmodel.js';
@@ -62,7 +63,7 @@ export class HandRenderer {
       x0, y0, z, 0, 0, 0, 0, -1, 1, 1, 1,
     ]), { quads: true });
     this._mapBg = quad(-7, -7, 135, 135, 0);
-    this._mapFg = quad(0, 0, 128, 128, -0.01);
+    this._mapFg = quad(-MAP_MARGIN, -MAP_MARGIN, 128 + MAP_MARGIN, 128 + MAP_MARGIN, -0.01); // texture includes the decoration margin
     this.mapParams = new EntityParams().setNoLighting(true).setAlphaTest(0.01);
   }
 
@@ -93,6 +94,8 @@ export class HandRenderer {
     const n = new Node();
     n.addDrawable(this._mapBg, material('entity', 'map/map_background.png', this.mapParams.p, { cull: false }));
     n.addDrawable(this._mapFg, material('entity', () => g.entityRenderer.mapTexture(mapId), this.mapParams.p, { blend: 'alpha', cull: false, polygonOffset: true }), { order: 1 });
+    const labels = g.entityRenderer.mapLabelNode?.(mapId, false, 0, 0, -0.03);
+    if (labels) n.add(labels);
     return n;
   }
 
@@ -170,7 +173,7 @@ export class HandRenderer {
       const m = mat4.create();
       let key;
       if (!stack) key = hand === 0 && !pl.invisible ? 'arm' + side : null;
-      else if (g.items.name(stack.id)==='filled_map'){const id=g.items.nbt(stack)?.map??0;key=hand===0&&!stacks[1]?'map2:'+id:'mapside'+side+':'+id;}
+      else if (g.items.name(stack.id)==='filled_map'){const id=g.items.nbt(stack)?.map??0;key=(hand===0&&!stacks[1]?'map2:'+id:'mapside'+side+':'+id)+':'+(g.entityRenderer.mapLabelKey?.(id)||'');}
       else key = 'item' + side + ':' + g.itemRenderer.iconKey(stack, true);
       if (key !== h.key) this._buildHand(h, key, stack, side);
       if (!stack) {
