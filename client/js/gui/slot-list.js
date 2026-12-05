@@ -136,7 +136,12 @@ export class SlotList {
   }
   mouseUp() { this.initialClickY = -1; }
   get dragging() { return this.initialClickY >= 0; }
-  wheel(d) { this.amountScrolled += d * this.slotHeight / 2; this.clamp(); }
+  // Only the list under the mouse scrolls (GuiSlot.handleMouseInput / ContainerEventHandler.getChildAt)
+  wheel(d) {
+    const m = this.screen?.game?.screens?._mouse?.();
+    if (m && !this.inside(m[1], m[0])) return false;
+    this.amountScrolled += d * this.slotHeight / 2; this.clamp(); return true;
+  }
 }
 
 // A SlotList driven by callbacks (GuiListExtended-style screens):
