@@ -69,7 +69,7 @@ const DEFAULTS = {
   forceUnicodeFont: false,
   keys: { ...DEFAULT_KEYS },
   lastServer: { host: 'localhost', port: 25565 },
-  username: 'WebPlayer',
+  username: '', // Main: --username defaults to "Player" + Util.getMillis() % 1000
   servers: [{ name: 'Local Server', host: 'localhost', port: 25565 }],
   proxies: null, // [{ name, url }]; null until first use, then filled from config.json (net/proxies.js)
   proxy: 0,      // selected proxy
@@ -88,6 +88,9 @@ function configServers(list) {
   return out;
 }
 
+// Main.main: OptionParser "username" defaults to "Player" + Util.getMillis() % 1000
+export function defaultUsername() { return 'Player' + (Date.now() % 1000); }
+
 export class Settings {
   // config: site configuration (config.json); its servers and proxies are the defaults for new players
   constructor(config = {}) {
@@ -101,6 +104,8 @@ export class Settings {
     if (typeof config.skinProxyHttp === 'boolean') defaults.skinProxyHttp = config.skinProxyHttp;
     if (Array.isArray(config.dnsServers) && config.dnsServers.length) defaults.dnsServers = config.dnsServers.map(String);
     Object.assign(this, defaults, saved);
+    // native default name ("Player" and the launch time's milliseconds mod 1000); the old fixed default counts as unset
+    if (!this.username || this.username === 'WebPlayer') this.username = defaultUsername();
     // Function-key chords used to be on by default and held every F press until release (no instant or repeated
     // swap-hands, as native F does); settings saved before then start with them off once
     if (!saved.functionKeyChordsReset) { this.functionKeyChords = false; this.functionKeyChordsReset = 1; }
