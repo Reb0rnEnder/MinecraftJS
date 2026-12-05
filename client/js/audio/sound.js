@@ -1,3 +1,4 @@
+import { NATIVE_BLOCK_SOUNDS } from './block-sounds-native.js';
 import {sampleAttenuation} from './sample-attenuation.js';
 import {soundGain} from './sound-gain.js';
 import { tr } from '../gui/i18n.js';
@@ -15,6 +16,9 @@ const SOUND_TYPES = {
 
 function soundTypeOf(b) {
   if (!b) return SOUND_TYPES.stone;
+  // The version's own SoundType for every block (extracted); the name rules below only cover unknown blocks
+  const native = NATIVE_BLOCK_SOUNDS[b.name] || NATIVE_BLOCK_SOUNDS[b.name.replace(/^light_gray_(shulker_box|glazed_terracotta)$/, 'silver_$1')];
+  if (native) return native;
   const n = b.name;
   if (n === 'slime') return SOUND_TYPES.slime;
   if (n === 'anvil') return SOUND_TYPES.anvil;

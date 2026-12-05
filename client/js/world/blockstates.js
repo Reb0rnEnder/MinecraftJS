@@ -101,7 +101,9 @@ function redstoneConn(get, x, y, z, dir) {
       return f === d || f === OPP[d];
     }
     const def = bDef(s);
-    if (/redstone_torch|lever|button|pressure_plate|redstone_block|daylight_detector|comparator|tripwire_hook|detector_rail|trapped_chest|observer/.test(n)) return true;
+    // BlockRedstoneWire.canConnectTo: an observer only connects on the side its FACING points to (its output is behind it)
+    if (n === 'observer') return ['down', 'up', 'north', 'south', 'west', 'east'][s & 7] === d;
+    if (/redstone_torch|lever|button|pressure_plate|redstone_block|daylight_detector|comparator|tripwire_hook|detector_rail|trapped_chest/.test(n)) return true;
     return false;
   };
   const above = get(x, y + 1, z);
