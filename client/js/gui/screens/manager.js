@@ -1,3 +1,4 @@
+import { platform } from '../../platform/platform.js';
 // Screen stack (GuiScreen equivalent): routes input and rendering to the active screen.
 
 import { tabFocus } from '../focus-tab.js';
@@ -64,7 +65,7 @@ export class ScreenManager {
     if (screen) {
       screen.buttons = []; screen.fields = [];
       screen.init();
-      if (g.input.locked) { this.ignoreUnlock = true; g.input.unlock(); }
+      if (g.input.locked) { this.ignoreUnlock = true; g.input.unlock(); } else platform().cancelLock?.();
     } else if (g.inWorld) {
       g.input.lock();
     }
