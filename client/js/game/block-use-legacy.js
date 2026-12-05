@@ -1,7 +1,8 @@
 // Block.use / onBlockActivated on the client (1.13-1.19): whether right-clicking the block with this hand's stack
 // consumes the click (true / SUCCESS / CONSUME), so the item is not used. Every hand asks the block (the off hand only
 // after the main hand passed). Each case follows the version's native method; VERSION is this branch's release.
-import { getStateProperties, blocksByName } from '../world/blocks.js';
+import * as blocks from '../world/blocks.js';
+const { getStateProperties, blocksByName, getBlock } = blocks;
 const VERSION = '1.18.2';
 const V = VERSION.split('.').map(Number), at = (a, b = 0) => V[1] > a || V[1] === a && V[2] >= b;
 
@@ -46,6 +47,44 @@ function cauldron(g, n, p, item, stack) {
 }
 
 // place(): a held block item could be placed here (BlockPlaceContext.canPlace)
+// RedStoneWireBlock.getConnectionState (1.16+) for the toggled state (fromDot: the toggled state is the dot)
+const SIGNAL_SOURCE = /_button$|_pressure_plate$|^(redstone_torch|redstone_wall_torch|lever|tripwire_hook|trapped_chest|daylight_detector|comparator|redstone_block|target|detector_rail|lectern|sculk_sensor|lightning_rod)$/;
+const NEVER_CONDUCTOR = /glass$|^(moving_piston|piston|sticky_piston|beacon|redstone_block|observer)$/;
+function conductor(st) {
+  const n = getBlock(st)?.name || '';
+  if (n === 'soul_sand' || n === 'mud') return true;
+  if (NEVER_CONDUCTOR.test(n)) return false;
+  const boxes = blocks.staticCollisionBoxes(st); // isCollisionShapeFullBlock
+  return boxes.length === 1 && boxes[0].every((v, i) => v === (i < 3 ? 0 : 1));
+}
+const OPP = { north: 'south', south: 'north', east: 'west', west: 'east' };
+function connects(st, dir) { // shouldConnectTo; dir: north/south/east/west or null
+  const n = getBlock(st)?.name, p = getStateProperties(st) || {};
+  if (n === 'redstone_wire') return true;
+  if (n === 'repeater') return !!dir && (p.facing === dir || p.facing === OPP[dir]);
+  if (n === 'observer') return p.facing === dir;
+  return !!dir && SIGNAL_SOURCE.test(n || '');
+}
+const H = { north: [0, -1, 2], south: [0, 1, 3], east: [1, 0, 5], west: [-1, 0, 4] };
+export function wireConnectionState(w, x, y, z, fromDot) {
+  const at = (dx, dy, dz) => w.getState(x + dx, y + dy, z + dz);
+  const openAbove = !conductor(at(0, 1, 0));
+  const side = (d) => {
+    const [dx, dz, face] = H[d], rel = at(dx, 0, dz);
+    if (openAbove && (blocks.blockFaceSupports(rel, 1) || getBlock(rel)?.name === 'hopper') && connects(at(dx, 1, dz), null))
+      return blocks.blockFaceSupports(rel, face ^ 1) ? 'up' : 'side';
+    return connects(rel, d) || !conductor(rel) && connects(at(dx, -1, dz), null) ? 'side' : 'none';
+  };
+  const s = ['north', 'south', 'east', 'west'].map(side);
+  if (fromDot && s.every((v) => v === 'none')) return s;
+  const [n, so, e, wv] = s.map((v) => v !== 'none'), ns = !n && !so, ew = !e && !wv;
+  if (!wv && ns) s[3] = 'side';
+  if (!e && ns) s[2] = 'side';
+  if (!n && ew) s[0] = 'side';
+  if (!so && ew) s[1] = 'side';
+  return s;
+}
+
 export function blockUseLegacy(g, t, b, st, held, hand, fy, place) {
   const n = b.name, p = getStateProperties(st) || {}, item = held ? g.items.name(held.id) : null;
   const mayBuild = g.gameMode === 0 || g.gameMode === 1;
@@ -63,7 +102,10 @@ export function blockUseLegacy(g, t, b, st, held, hand, fy, place) {
     case 'redstone_ore': case 'deepslate_redstone_ore': return at(16) ? !place() : at(15);
     case 'lectern': return ON(p.has_book) || !!item && item !== 'writable_book' && item !== 'written_book';
     case 'composter': return Number(p.level) < 8 && COMPOSTABLES.has(item) || Number(p.level) === 8;
-    case 'campfire': case 'soul_campfire': return CAMPFIRE_FOOD.has(item);
+    case 'campfire': case 'soul_campfire': { // getCookableRecipe is empty once all four slots hold food
+      const items = g.tileRenderer?.tiles.get(t.x + ',' + t.y + ',' + t.z)?.data?.Items || [];
+      return CAMPFIRE_FOOD.has(item) && items.filter((e) => e && (e.id || e.Item)).length < 4;
+    }
     case 'sweet_berry_bush': return !(Number(p.age) !== 3 && item === 'bone_meal') && Number(p.age) > 1;
     case 'beehive': case 'bee_nest': return Number(p.honey_level) >= 5 && (item === 'shears' || item === 'glass_bottle');
     case 'respawn_anchor': {
@@ -75,7 +117,10 @@ export function blockUseLegacy(g, t, b, st, held, hand, fy, place) {
     case 'redstone_wire': {
       if (!at(16) || !mayBuild) return false;
       const sides = ['north', 'south', 'east', 'west'].map((d) => p[d] || 'none');
-      return sides.every((s) => s === 'none') || sides.every((s) => s !== 'none');
+      const dot = sides.every((s) => s === 'none'), cross = sides.every((s) => s !== 'none');
+      if (!dot && !cross) return false;
+      // the toggled state passes through getConnectionState and only counts when it differs from the current one
+      return wireConnectionState(g.world, t.x, t.y, t.z, !cross).some((s, i) => s !== sides[i]);
     }
     case 'bell': {
       if (t.face < 2 || fy > 0.8124) return false;
