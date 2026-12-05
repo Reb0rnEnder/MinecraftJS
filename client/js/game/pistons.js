@@ -2,6 +2,7 @@
 // the moved blocks into piston_extension blocks that carry a TileEntityPiston (state, direction, extending, head).
 // Those slide over two ticks (progress += 0.5 per tick, interpolated when drawn) and then become their block again;
 // the server's block changes agree with the result. Drawing is in TileEntityRenderer (TileEntityPistonRenderer).
+import { PUSH_DESTROY, PUSH_BLOCK, PUSH_PUSH_ONLY, HAS_BLOCK_ENTITY } from './piston-push-native.js';
 import { blocks, blocksByName, getBlock, getBlockById, getStateProperties, findState } from '../world/blocks.js';
 
 // EnumFacing index order: down, up, north, south, west, east
@@ -11,31 +12,12 @@ const pistonState=(name,facing,sticky=false,extended=false)=>findState(name,name
 const OPPOSITE = [1, 0, 3, 2, 5, 4];
 const AXIS = [1, 1, 2, 2, 0, 0];
 
-// IBlockState.getMobilityFlag (Material flags plus block overrides)
-const DESTROY = new Set([
-  'water', 'flowing_water', 'lava', 'flowing_lava', 'leaves', 'leaves2', 'sapling', 'tallgrass', 'deadbush', 'yellow_flower',
-  'red_flower', 'brown_mushroom', 'red_mushroom', 'wheat', 'reeds', 'pumpkin_stem', 'melon_stem', 'waterlily', 'nether_wart',
-  'cocoa', 'carrots', 'potatoes', 'beetroots', 'vine', 'double_plant', 'chorus_plant', 'chorus_flower', 'torch', 'redstone_wire',
-  'lever', 'unlit_redstone_torch', 'redstone_torch', 'stone_button', 'wooden_button', 'unpowered_repeater', 'powered_repeater',
-  'unpowered_comparator', 'powered_comparator', 'tripwire_hook', 'tripwire', 'golden_rail', 'detector_rail', 'rail',
-  'activator_rail', 'flower_pot', 'skull', 'ladder', 'end_rod', 'stone_pressure_plate', 'wooden_pressure_plate',
-  'light_weighted_pressure_plate', 'heavy_weighted_pressure_plate', 'wooden_door', 'iron_door', 'spruce_door', 'birch_door',
-  'jungle_door', 'acacia_door', 'dark_oak_door', 'bed', 'snow_layer', 'cactus', 'pumpkin', 'lit_pumpkin', 'melon_block',
-  'dragon_egg', 'cake', 'web', 'fire', 'structure_void',
-]);
-const BLOCK = new Set(['obsidian', 'barrier', 'nether_portal', 'piston_head', 'moving_piston', 'end_portal', 'end_gateway']);
-// Block.hasTileEntity
-const TILE = new Set([
-  'chest', 'trapped_chest', 'furnace', 'lit_furnace', 'dispenser', 'dropper', 'hopper', 'beacon', 'brewing_stand',
-  'enchanting_table', 'ender_chest', 'standing_sign', 'wall_sign', 'mob_spawner', 'noteblock', 'jukebox', 'standing_banner',
-  'wall_banner', 'skull', 'flower_pot', 'unpowered_comparator', 'powered_comparator', 'daylight_detector',
-  'daylight_detector_inverted', 'command_block', 'repeating_command_block', 'chain_command_block', 'structure_block',
-  'end_gateway', 'end_portal', 'bed', 'moving_piston', 'bee_nest', 'beehive',
-]);
+// Native push reactions and block entities (piston-push-native.js); these are never pushable whatever their reaction
+const UNPUSHABLE = new Set(['obsidian']);
 
 const name = (st) => getBlock(st).name;
 const isAir = (st) => st === 0;
-const mobility = (n) => (n.endsWith('_shulker_box') || DESTROY.has(n) ? 'destroy' : BLOCK.has(n) ? 'block' : n.endsWith('_glazed_terracotta') ? 'push_only' : 'normal');
+const mobility = (n) => (PUSH_DESTROY.has(n) ? 'destroy' : PUSH_BLOCK.has(n) ? 'block' : PUSH_PUSH_ONLY.has(n) ? 'push_only' : 'normal');
 const isStickyBlock = (n) => n === 'slime_block' || n === 'honey_block';
 const canStick = (a, b) => !isStickyBlock(a) || !isStickyBlock(b) || a === b;
 const isPiston = (n) => n === 'piston' || n === 'sticky_piston';
@@ -45,10 +27,11 @@ const off = (p, f, n = 1) => [p[0] + FACING[f][0] * n, p[1] + FACING[f][1] * n, 
 // BlockPistonBase.canPush
 function canPush(world, st, p, facing, destroyBlocks, f2) {
   const n = name(st), b = getBlock(st);
-  if (n === 'obsidian') return false;
-  if (Math.abs(p[0]) >= 29999984 || Math.abs(p[2]) >= 29999984) return false; // world border
-  if (p[1] < 0 || (facing === 0 && p[1] === 0)) return false;
-  if (p[1] > 255 || (facing === 1 && p[1] === 255)) return false;
+  const minY = world.minY ?? 0, maxY = (world.maxY ?? 256) - 1;
+  if (p[1] < minY || p[1] > maxY || Math.abs(p[0]) >= 29999984 || Math.abs(p[2]) >= 29999984) return false; // build height, world border
+  if (b?.isAir) return true;
+  if (UNPUSHABLE.has(n)) return false;
+  if ((facing === 0 && p[1] === minY) || (facing === 1 && p[1] === maxY)) return false;
   if (!isPiston(n)) {
     if (!b || b.hardness === null || b.hardness < 0) return false;
     switch (mobility(n)) {
@@ -58,7 +41,7 @@ function canPush(world, st, p, facing, destroyBlocks, f2) {
       default: break;
     }
   } else if (getStateProperties(st).extended === 'true') return false; // extended
-  return !(TILE.has(n) || n.endsWith('_shulker_box'));
+  return !HAS_BLOCK_ENTITY.has(n);
 }
 
 // BlockPistonStructureHelper
