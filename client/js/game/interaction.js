@@ -1,3 +1,4 @@
+import { blockUseLegacy } from './block-use-legacy.js';
 import { boneMealWorks } from './bone-meal.js';
 import { useOnNative, useNative } from './item-use.js';
 import{bookshelfUse762,bookshelfEnabled762}from'./bookshelf-1.19.4.js';
@@ -587,7 +588,8 @@ export class Interaction {
       const mainAndOffEmpty = !g.inventory.held() && !g.inventory.offhand;
       if(shelfDisabled)activated=true;
       else if((!this.player.sneaking||mainAndOffEmpty)&&b?.name==='chiseled_bookshelf'){shelfResult=bookshelfUse762(g,t,getStateProperties(g.world.getState(t.x,t.y,t.z)),held);if(shelfResult!==null)activated=true;}
-      if ((!this.player.sneaking || mainAndOffEmpty) && b && (INTERACTIVE.has(b.name) || b.isDoor || b.isFenceGate || b.name.endsWith('_trapdoor') || b.name.endsWith('_button') || b.name.endsWith('_bed') || b.name.endsWith('_sign') || ['repeater','comparator','note_block','daylight_detector','shulker_box','light_gray_shulker_box'].includes(b.name)) && b.name !== 'iron_door' && b.name !== 'iron_trapdoor') activated = true;
+      // Block.use with this hand's stack (block-use-legacy.js)
+      if ((!this.player.sneaking || mainAndOffEmpty) && b && blockUseLegacy(g, t, b, g.world.getState(t.x, t.y, t.z), held, hand, fy, () => this._itemBlock(held) && this._canPlaceBlockOnSide(t, held))) activated = true;
       if ((!this.player.sneaking || mainAndOffEmpty) && b && cavesBlockUse(b.name, getStateProperties(g.world.getState(t.x,t.y,t.z)), held ? g.items.name(held.id) : null, g.gameMode === 0 || g.gameMode === 1, g.food < 20, fy)) activated = true;
       // BlockCommandBlock.onBlockActivated: only for players who can use command blocks, who get GuiCommandBlock
       // (TileEntityStructure.usedBy too: GuiEditStructure)
