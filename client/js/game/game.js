@@ -1,3 +1,4 @@
+import { wantsTextInput } from '../gui/text-input-focus.js';
 import { EntityOutline } from '../render/entity-outline.js';
 import { setDnsServers } from '../net/dns.js';
 import {bindingResolver} from './keybind-components.js';
@@ -199,6 +200,7 @@ export class Game {
     this.showHitboxes = false;
     this.showProfiler = false;
     this.showLagometer = false;
+    platform().textInputQuery = () => wantsTextInput(this); // on-screen keyboard for text boxes (touch devices)
     platform().on('blur', () => {
       // GameSettings.pauseOnLostFocus (F3+P)
       if (this.settings.pauseOnLostFocus !== false && this.inWorld && !this.screens.current) this.screens.open(new PauseScreen(this));
@@ -1898,6 +1900,7 @@ export class Game {
     P.endFrame();
 
     this.frames++;
+    platform().syncTextInput?.();
     if (now - this.fpsTimer >= 1000) {
       this.fps = this.frames;
       this.processedFps = this.processedFrames || 0; this.processedFrames = 0;
