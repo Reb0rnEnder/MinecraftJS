@@ -509,6 +509,9 @@ class EnchantScreen extends SimpleScreen {
   }
 
   // GuiEnchantment.tickBook: a new item flips some pages; the book opens while there is something to enchant
+  // EnchantmentMenu lapis slot getNoItemIcon: item/empty_slot_lapis_lazuli while empty (the item slot has none)
+  drawEmptySlot(gui, i, x, y) { if (i === 1 && this.game.assets.atlas.entries.get('item/empty_slot_lapis_lazuli')) this.game.itemRenderer.drawSprite(gui, 'item/empty_slot_lapis_lazuli', x, y); }
+
   tick() {
     super.tick();
     const it = this.container.get(0);
