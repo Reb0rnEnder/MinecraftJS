@@ -1,6 +1,7 @@
 import{firstPersonBlockLight}from'./dynamic-lights.js';
 import{EMPTY_DYNAMIC_LIGHTS}from'../gfx/dynamic-lighting.js';
 // First-person hand/item rendering (port of vanilla ItemRenderer.renderItemInFirstPerson).
+import { MAP_MARGIN } from './map-decorations.js';
 import { playerModel } from './entity-models.js';
 import { applyTransform } from './item-renderer.js';
 import { entityMaterial } from './boxmodel.js';
@@ -107,7 +108,7 @@ export class HandRenderer {
       x0, y0, z, 0, 0, 0, 0, -1, 1, 1, 1,
     ]), { quads: true });
     this._mapBg = quad(-7, -7, 135, 135, 0);
-    this._mapFg = quad(0, 0, 128, 128, -0.01);
+    this._mapFg = quad(-MAP_MARGIN, -MAP_MARGIN, 128 + MAP_MARGIN, 128 + MAP_MARGIN, -0.01); // texture includes the decoration margin
     this.mapParams = new EntityParams().setNoLighting(true).setAlphaTest(0.01);
   }
 

@@ -1,3 +1,4 @@
+import { NATIVE_BLOCK_SOUNDS } from './block-sounds-native.js';
 import {sampleAttenuation} from './sample-attenuation.js';
 import {soundGain} from './sound-gain.js';
 // Sound engine: vanilla sounds.json (+ resource packs), played through the platform audio interface.
@@ -23,6 +24,9 @@ const SOUND_TYPES = {
 
 function soundTypeOf(b) {
   if (!b) return SOUND_TYPES.stone;
+  // The version's own SoundType for every block (extracted); the name rules below only cover unknown blocks
+  const native = NATIVE_BLOCK_SOUNDS[b.name];
+  if (native) return native;
   const n = b.name;
   if (n === 'slime') return SOUND_TYPES.slime;
   if (n === 'anvil') return SOUND_TYPES.anvil;
