@@ -1,3 +1,4 @@
+import { blockUseLegacy } from './block-use-legacy.js';
 import { boneMealWorks } from './bone-meal.js';
 import { useOnNative, useNative } from './item-use.js';
 import {adventureAllows} from './adventure.js';
@@ -566,7 +567,8 @@ export class Interaction {
     let activated = false;
     if (g.gameMode !== 3) {
       const mainAndOffEmpty = !g.inventory.held() && !g.inventory.offhand;
-      if ((!this.player.sneaking || mainAndOffEmpty) && b && (INTERACTIVE.has(b.name) || b.isDoor || b.isFenceGate || b.name.endsWith('_trapdoor') || b.name.endsWith('_button') || b.name.endsWith('_bed') || b.name.endsWith('_sign') || ['repeater','comparator','note_block','daylight_detector','shulker_box','light_gray_shulker_box'].includes(b.name)) && b.name !== 'iron_door' && b.name !== 'iron_trapdoor') activated = true;
+      // Block.use with this hand's stack (block-use-legacy.js)
+      if ((!this.player.sneaking || mainAndOffEmpty) && b && blockUseLegacy(g, t, b, g.world.getState(t.x, t.y, t.z), held, hand, fy, () => this._itemBlock(held) && this._canPlaceBlockOnSide(t, held))) activated = true;
       // BlockCommandBlock.onBlockActivated: only for players who can use command blocks, who get GuiCommandBlock
       // (TileEntityStructure.usedBy too: GuiEditStructure)
       if (activated && (COMMAND_BLOCKS.has(b.name) || b.name === 'structure_block' || b.name==='jigsaw') && !g.canUseCommandBlock()) activated = false;
