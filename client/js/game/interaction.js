@@ -1,3 +1,4 @@
+import { boneMealWorks } from './bone-meal.js';
 import { ITEM_DATA_766 } from './item-data-1.20.6.js';
 import { useOn766, use766 } from './item-use-1.20.6.js';
 import{bookshelfUse766}from'./bookshelf-1.20.6.js';
@@ -778,8 +779,10 @@ export class Interaction {
       case 'firework_rocket': return !!this.player.elytraFlying;
       case 'painting': case 'item_frame': case 'glow_item_frame': return t.face >= 2;
       case 'wooden_hoe': case 'stone_hoe': case 'iron_hoe': case 'diamond_hoe': case 'golden_hoe': case 'netherite_hoe':
-        return t.face !== 0 && air(above(t.y + 1)) && !!(b && (b.name === 'grass' || b.name === 'dirt'));
-      case 'bone_meal': return !!(b && /^(sapling|wheat|carrots|potatoes|pumpkin_stem|melon_stem|grass|tallgrass|double_plant|brown_mushroom|red_mushroom|cocoa)$/.test(b.name));
+        // HoeItem TILLABLES: rooted_dirt always; the others not from below and only with air above
+        if (b?.name === 'rooted_dirt') return true;
+        return t.face !== 0 && !!(b && /^(grass_block|dirt_path|dirt|coarse_dirt)$/.test(b.name)) && (air(above(t.y + 1)) || !!above(t.y + 1)?.isAir);
+      case 'bone_meal': return boneMealWorks(w, t); // BoneMealItem.useOn: isValidBonemealTarget or growWaterPlant
       case 'ender_eye': return !!(b && b.name === 'end_portal_frame' && !getStateProperties(st).eye);
       default: return false;
     }
