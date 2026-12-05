@@ -303,14 +303,30 @@ export class SoundManager {
 
   // Footsteps (Entity.playStepSound)
   // Entity.playStepSound: block below (snow layer on top wins), volume * 0.15, played at the entity's feet
+  _blockTag(b, name) { return !!b && !!this.game.tags?.contains?.('blocks', 'minecraft:' + name, b.id); }
+  // Entity.playAmethystStepSound: a chime at most once a second on crystal_sound_blocks, its intensity decaying over time
+  _amethystStep(b, p) {
+    if (!this._blockTag(b, 'crystal_sound_blocks')) return;
+    const c = this._crystal || (this._crystal = { intensity: 0, last: -1e9 }), tick = this.game.player?.ticks ?? this.game.ticks ?? 0;
+    if (tick < c.last + 20) return;
+    c.intensity = Math.fround(c.intensity * Math.pow(0.997, tick - c.last));
+    c.intensity = Math.min(1, Math.fround(c.intensity + 0.07));
+    const pitch = 0.5 + c.intensity * Math.random() * 1.2, vol = 0.1 + c.intensity * 1.2;
+    this.play('block.amethyst_block.chime', p[0], p[1], p[2], vol, pitch, { category: this._entityCategory() });
+    c.last = tick;
+  }
+  // Entity.playStepSound (1.19): a block tagged inside_step_sound_blocks above plays instead (even over liquids); else nothing on liquids, then the amethyst chime for the block walked on
   playStep(x, y, z, state, at = null) {
     let b = getBlock(state);
-    const above = getBlock(this.game.world.getState(x, y + 1, z));
-    if (above && (above.name === 'snow_layer')) b = above;
-    if (!b || b.id === 0 || b.isLiquid) return;
-    const st = soundTypeOf(b);
+    const ground = b;
+    if (!b || b.id === 0) return;
+    const above = getBlock(this.game.world.getState(x, y + 1, z)), inside = this._blockTag(above, 'inside_step_sound_blocks');
+    if (!inside && b.isLiquid) return;
+    if (inside) b = above;
     const p = at || [x + 0.5, y + 0.5, z + 0.5];
+    const st = soundTypeOf(b);
     this.play(st[0], p[0], p[1], p[2], st[3] * 0.15, st[4], { category: this._entityCategory() });
+    this._amethystStep(ground, p);
   }
 
   // Entity.getSoundCategory of the local player
