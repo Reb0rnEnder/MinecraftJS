@@ -273,7 +273,7 @@ test('all six frame orientations match picking bounds and native filled maps upd
   g.items.updateMap({ itemDamage: 42, scale: 0, columns: 1, rows: 1, x: 0, y: 0, data: new Uint8Array([5]), icons: [] });
   frame(g);
   assert.notEqual(v.itemKey, before, 'late map packet replaces generic item picture');
-  assert.ok(commands.some(c => c.textures?.some(tex => tex.width === 128 && tex.height === 128)), 'actual map texture submitted');
+  assert.ok(commands.some(c => c.textures?.some(tex => tex.width === 576 && tex.height === 576)), 'actual map texture submitted');
   g.entities.setMetadata(e.id, { 6: stack(g, 'diamond') }); frame(g);
   assert.equal(v.frameModel, 'false');
 });
