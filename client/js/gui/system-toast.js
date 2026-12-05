@@ -6,8 +6,9 @@ export function multilineToast(gui,kind,title,message,duration=5000){
 export function fillToastSlots(toasts,queue){
  const occupied=Array(5).fill(false);
  for(let i=0;i<toasts.length;i++)if(toasts[i])for(let j=0;j<Math.ceil((toasts[i].toast.height||32)/32)&&i+j<5;j++)occupied[i+j]=true;
- while(queue.length){const slots=Math.ceil((queue[0].height||32)/32);let found=-1;for(let i=0;i+slots<=5;i++)if(occupied.slice(i,i+slots).every(v=>!v)){found=i;break;}if(found<0)break;
-  toasts[found]={toast:queue.shift(),animationTime:-1,visibleTime:-1,visibility:'show'};for(let j=0;j<slots;j++)occupied[found+j]=true;
+ // ToastComponent.render: every queued toast that fits takes the first free run of slots; the rest wait
+ for(let q=0;q<queue.length;){const slots=Math.ceil((queue[q].height||32)/32);let found=-1;for(let i=0;i+slots<=5;i++)if(occupied.slice(i,i+slots).every(v=>!v)){found=i;break;}if(found<0){q++;continue;}
+  toasts[found]={toast:queue.splice(q,1)[0],animationTime:-1,visibleTime:-1,visibility:'show'};for(let j=0;j<slots;j++)occupied[found+j]=true;
  }
 }
 export function drawMultilineToast(gui,toast){

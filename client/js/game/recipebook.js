@@ -112,8 +112,8 @@ export class RecipeBook {
       for (const id of p.recipesToHighlight || []) this.fresh.add(id);
     } else if (p.action === 1) {
       const added = [];
-      for (const id of p.recipes) { this.known.add(id); this.fresh.add(id); const r = this.recipe(id); if (r) added.push(r); }
-      // RecipeToast.addOrUpdate
+      for (const id of p.recipes) { this.known.add(id); this.fresh.add(id); const r = this.recipe(id); if (r && r.showNotification !== false) added.push(r); }
+      // RecipeToast.addOrUpdate, for recipes whose showNotification is set (shaped show_notification, true elsewhere)
       if (added.length) this.game.hud.addRecipeToast(added);
     }
     const scr = this.game.screens.current;
