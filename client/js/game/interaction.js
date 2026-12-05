@@ -1,3 +1,4 @@
+import { boneMealWorks } from './bone-meal.js';
 import { useOnNative, useNative } from './item-use.js';
 import {adventureAllows} from './adventure.js';
 import {entityPickRadius} from './entity-pick-radius.js';
@@ -732,8 +733,9 @@ export class Interaction {
       case 'firework_rocket': return !!this.player.elytraFlying;
       case 'painting': case 'item_frame': case 'glow_item_frame': return t.face >= 2;
       case 'wooden_hoe': case 'stone_hoe': case 'iron_hoe': case 'diamond_hoe': case 'golden_hoe':
-        return t.face !== 0 && air(above(t.y + 1)) && !!(b && (b.name === 'grass' || b.name === 'dirt'));
-      case 'bone_meal': return !!(b && /^(sapling|wheat|carrots|potatoes|pumpkin_stem|melon_stem|grass|tallgrass|double_plant|brown_mushroom|red_mushroom|cocoa)$/.test(b.name));
+        // HoeItem TILLABLES: not from below, only with air above
+        return t.face !== 0 && !!(b && /^(grass_block|grass_path|dirt|coarse_dirt)$/.test(b.name)) && (air(above(t.y + 1)) || !!above(t.y + 1)?.isAir);
+      case 'bone_meal': return boneMealWorks(w, t); // BoneMealItem.useOn: isValidBonemealTarget or growWaterPlant
       case 'ender_eye': return !!(b && b.name === 'end_portal_frame' && !getStateProperties(st).eye);
       default: return false;
     }
