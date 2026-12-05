@@ -299,13 +299,14 @@ export class SoundManager {
 
   // Footsteps (Entity.playStepSound)
   // Entity.playStepSound: block below (snow layer on top wins), volume * 0.15, played at the entity's feet
+  // Entity.playStepSound (1.13-1.16): nothing on liquids; a snow layer on top of the block plays instead of it
   playStep(x, y, z, state, at = null) {
     let b = getBlock(state);
-    const above = getBlock(this.game.world.getState(x, y + 1, z));
-    if (above && (above.name === 'snow_layer')) b = above;
     if (!b || b.id === 0 || b.isLiquid) return;
-    const st = soundTypeOf(b);
+    const above = getBlock(this.game.world.getState(x, y + 1, z));
+    if (above && above.name === 'snow') b = above;
     const p = at || [x + 0.5, y + 0.5, z + 0.5];
+    const st = soundTypeOf(b);
     this.play(st[0], p[0], p[1], p[2], st[3] * 0.15, st[4], { category: this._entityCategory() });
   }
 
