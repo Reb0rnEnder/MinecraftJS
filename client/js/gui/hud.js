@@ -21,6 +21,7 @@ import { stripCodes } from './font.js';
 import { chatToLegacy, chatSegments, wrapChatSegments } from './chat.js';
 import { FORMAT, colorParams } from '../gfx/device.js';
 import { mat4 } from '../gfx/math.js';
+const RECIPE_TOAST_SYMBOL = { smelting: 'furnace', blasting: 'blast_furnace', smoking: 'smoker', campfire_cooking: 'campfire', stonecutting: 'stonecutter', smithing: 'smithing_table', smithing_transform: 'smithing_table', smithing_trim: 'smithing_table' };
 
 const ICONS = 'gui/icons.png';
 const WIDGETS = 'gui/widgets.png';
@@ -220,8 +221,9 @@ export class Hud {
     gui.text(tr('recipe.toast.title'), 30, 7, 0x500050, false);
     gui.text(tr('recipe.toast.description'), 30, 18, 0x000000, false);
     const r = toast.recipes[Math.floor(delta / (5000 / toast.recipes.length)) % toast.recipes.length];
-    const craftingTable=this.game.items.byName.get('crafting_table');
-    gui.pushMatrix(); gui.scaleBy(0.6, 0.6); if(craftingTable)this.game.itemRenderer.drawItem(gui, { id: craftingTable.id, damage: 0, count: 1 }, 3, 3, false); gui.popMatrix();
+    // Recipe.getToastSymbol: the recipe type's workstation (crafting table by default)
+    const symbol=this.game.items.byName.get(RECIPE_TOAST_SYMBOL[String(r.type||'').replace(/^minecraft:/,'')]||'crafting_table');
+    gui.pushMatrix(); gui.scaleBy(0.6, 0.6); if(symbol)this.game.itemRenderer.drawItem(gui, { id: symbol.id, damage: 0, count: 1 }, 3, 3, false); gui.popMatrix();
     this.game.itemRenderer.drawItem(gui, { id: r.result.id, damage: r.result.data === 32767 ? 0 : r.result.data, count: 1 }, 8, 8, false);
     return delta - (toast.firstDraw || 0) >= 5000 ? 'hide' : 'show';
   }
