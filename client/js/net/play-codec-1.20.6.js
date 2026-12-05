@@ -252,6 +252,8 @@ const GAME_STATE_REASON = Object.freeze({
 function metadataValue(entry) {
   if (entry.type === "component") return componentFromNbt(entry.value);
   if (entry.type === "optional_component") return entry.value ? componentFromNbt(entry.value) : null;
+  // EntityDataSerializers.OPTIONAL_UNSIGNED_INT (firework DATA_ATTACHED_TO_TARGET): 0 is empty, else id + 1
+  if (entry.type === "optional_unsigned_int") return entry.value === 0 ? null : entry.value - 1;
   return entry.value;
 }
 

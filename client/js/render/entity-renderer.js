@@ -31,6 +31,10 @@ const M_dragon = () => M.dragonParts();
 import { entityMaterial, entityMesh, modelDevice } from './boxmodel.js';
 import { applyTransform } from './item-renderer.js';
 import { buildTextMeshes, destroyTextMeshes } from './text-mesh.js';
+import { MAP_MARGIN, MAP_TEX_SIZE, mapDecorationStyle, bakeMapTexture, mapDecorationLabels } from './map-decorations.js';
+import { chatToLegacy as mapChatToLegacy } from '../gui/chat.js';
+const MAP_DECOR_STYLE = mapDecorationStyle('1.20.5');
+const mapLabelText = (json) => { try { return mapChatToLegacy(json); } catch (e) { return String(json); } };
 import { buildDisplay, renderDisplay, displayVisible, destroyDisplay } from './display-renderer.js';
 import { getBlock, findState, getStateProperties } from '../world/blocks.js';
 import { isPointInFluid } from '../world/fluids.js';
@@ -2127,7 +2131,9 @@ export class EntityRenderer {
         h.position.set(0, 0, 0.4375);
         h.rotation.set(0, 0, ((e.rotation || 0) % 4) * 2 * Math.PI / 4 + Math.PI);
         h.scale.set(1 / 128, 1 / 128, 1 / 128);
-        h.addDrawable(this.mapQuadMesh(), material('color', () => this.mapTexture(mapId), colorParams(1, 1, 1, 1, 0.01, 0), { blend: 'alpha', polygonOffset: true, cull: false }));
+        h.addDrawable(this.mapQuadMesh(), material('color', () => this.mapTexture(mapId, true), colorParams(1, 1, 1, 1, 0.01, 0), { blend: 'alpha', polygonOffset: true, cull: false }));
+        const labels = this.mapLabelNode(mapId, true, -64, -64, -1.03);
+        if (labels) h.add(labels);
         v.itemGroup.add(h);
       } else if (e.item) {
         const io = this._itemObject(e.item, v.atlasMat);
@@ -2149,14 +2155,15 @@ export class EntityRenderer {
   }
 
   // MapItemRenderer: one 128x128 texture per map id, refreshed when new map data arrives
-  mapTexture(mapId) {
+  // frame: item frames and the cartography preview, which skip decorations that are not renderOnFrame
+  mapTexture(mapId, frame = false) {
     const m = this.game.items.maps.get(mapId);
     if (!m) return null;
     this.mapTextures = this.mapTextures || new Map();
-    let t = this.mapTextures.get(mapId);
-    if (!t) { t = { tex: this.device.createTexture({ width: 128, height: 128, data: new Uint8Array(128 * 128 * 4), filter: 'nearest' }), ver: -1 }; this.mapTextures.set(mapId, t); }
+    const key = frame ? mapId + ':frame' : mapId;
+    let t = this.mapTextures.get(key);
+    if (!t) { t = { tex: this.device.createTexture({ width: MAP_TEX_SIZE, height: MAP_TEX_SIZE, data: new Uint8Array(MAP_TEX_SIZE * MAP_TEX_SIZE * 4), filter: 'nearest' }), ver: -1 }; this.mapTextures.set(key, t); }
     if (t.ver !== m.version) {
-      t.ver = m.version;
       const rgba = new Uint8Array(128 * 128 * 4);
       for (let i = 0; i < 128 * 128; i++) {
         const c = m.colors[i];
@@ -2169,19 +2176,58 @@ export class EntityRenderer {
         rgba[i * 4 + 2] = (col[2] * mul / 255) | 0;
         rgba[i * 4 + 3] = 255;
       }
-      this.device.updateTexture(t.tex, rgba);
+      // MapRenderer decorations on top (retried until their icon textures have loaded)
+      const baked = bakeMapTexture(rgba, m.icons, frame, MAP_DECOR_STYLE, this.game.assets);
+      t.ver = baked.ready ? m.version : -1;
+      this.device.updateTexture(t.tex, baked.data);
     }
     return t.tex;
+  }
+
+  // MapRenderer decoration names (1.13+): text nodes in map pixels (ox/oy shift the 0..128 map origin), in front
+  // of the map at z (negative is towards the viewer in the map's space); null when there are none
+  mapLabels(mapId, frame = false) {
+    const m = this.game.items.maps.get(mapId);
+    return m ? mapDecorationLabels(m.icons, frame, MAP_DECOR_STYLE, this.game.gui.font, mapLabelText) : [];
+  }
+  mapLabelKey(mapId, frame = false) {
+    const m = this.game.items.maps.get(mapId);
+    return m ? mapDecorationLabels(m.icons, frame, MAP_DECOR_STYLE, this.game.gui.font, mapLabelText).map((l) => l.text + '@' + l.x + ',' + l.y).join('|') : '';
+  }
+  mapLabelNode(mapId, frame = false, ox = 0, oy = 0, z = -0.03) {
+    const m = this.game.items.maps.get(mapId);
+    if (!m) return null;
+    const font = this.game.gui.font, white = this.game.gui.white;
+    const labels = mapDecorationLabels(m.icons, frame, MAP_DECOR_STYLE, font, mapLabelText);
+    if (!labels.length) return null;
+    this._mapLabelMeshes = this._mapLabelMeshes || new Map();
+    const node = new Node();
+    for (const l of labels) {
+      const key = l.text + '|' + l.bottom;
+      let ms = this._mapLabelMeshes.get(key);
+      if (!ms) {
+        ms = { bg: buildTextMeshes(this.device, font, [], [{ x0: -1, y0: -1, x1: l.width, y1: l.bottom, color: [0, 0, 0, 0.5] }]), fg: buildTextMeshes(this.device, font, [{ text: l.text, x: 0, y: 0, color: 0xffffff }]) };
+        this._mapLabelMeshes.set(key, ms);
+      }
+      const n = new Node();
+      n.position.set(l.x + ox, l.y + oy, z);
+      n.scale.set(l.k, l.k, 1);
+      for (const mm of ms.bg) n.addDrawable(mm.mesh, material('color', white, colorParams(1, 1, 1, 1, 0, 0), { blend: 'alpha', depthWrite: false, cull: false }), { order: 2 });
+      for (const mm of ms.fg) n.addDrawable(mm.mesh, material('color', mm.tex || white, colorParams(1, 1, 1, 1, 0.004, 0), { blend: 'alpha', depthWrite: false, cull: false }), { order: 3 });
+      node.add(n);
+    }
+    return node;
   }
 
   // The map quad in MapItemRenderer space (0..128 pixels, translated by -64 and z -1)
   mapQuadMesh() {
     if (!this._mapQuad) {
       this._mapQuad = this.device.createMesh(FORMAT.color, new Float32Array([
-        -64, 64, -1, 0, 1, 1, 1, 1, 1,
-        64, 64, -1, 1, 1, 1, 1, 1, 1,
-        64, -64, -1, 1, 0, 1, 1, 1, 1,
-        -64, -64, -1, 0, 0, 1, 1, 1, 1,
+        // the map texture includes MAP_MARGIN pixels around the map for decorations past its edge
+        -64 - MAP_MARGIN, 64 + MAP_MARGIN, -1, 0, 1, 1, 1, 1, 1,
+        64 + MAP_MARGIN, 64 + MAP_MARGIN, -1, 1, 1, 1, 1, 1, 1,
+        64 + MAP_MARGIN, -64 - MAP_MARGIN, -1, 1, 0, 1, 1, 1, 1,
+        -64 - MAP_MARGIN, -64 - MAP_MARGIN, -1, 0, 0, 1, 1, 1, 1,
       ]), { quads: true });
     }
     return this._mapQuad;

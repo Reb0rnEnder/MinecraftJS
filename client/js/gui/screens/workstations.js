@@ -1,3 +1,4 @@
+import { MAP_MARGIN } from '../../render/map-decorations.js';
 import { stackable } from '../../game/container.js';
 import {createSmithingScreen766} from './smithing-1.20.6.js';
 import{itemBannerLayers766,bannerLayers766,loomPatterns766}from'../../render/banner-1.20.6.js';
@@ -48,11 +49,14 @@ export function createWorkstationScreen(game,win,SimpleScreen,ContainerScreen) {
         if((win.get(0)||win.get(1))&&!win.get(2))gui.blit(this.tex,x+92,y+31,176,0,28,21);
       }else if(win.type==='minecraft:cartography'){
         const second=win.get(1),name=second?game.items.name(second.id):'',input=win.get(0);
-        const map=input?game.items.mapId(input):undefined,texture=game.entityRenderer.mapTexture(map);
+        const map=input?game.items.mapId(input):undefined,texture=game.entityRenderer.mapTexture(map,true);
         const locked=game.items.maps.get(map)?.locked;
         const invalid=locked&&['paper','glass_pane'].includes(name)||name==='paper'&&game.items.maps.get(map)?.scale>=4;
         if(invalid)gui.blit(this.tex,x+35,y+31,226,132,28,21);
-        const drawMap=(dx,dy,size)=>{if(texture)gui.blit(texture,x+dx,y+dy,0,0,128,128,128,128,size,size);};
+        // CartographyTableScreen.renderMap: MapRenderer in item-frame mode at the preview scale; the texture
+        // carries MAP_MARGIN pixels around the map for edge decorations, and names are drawn over it
+        const drawMap=(dx,dy,size)=>{if(!texture)return;const s=size/128,m=MAP_MARGIN*s;gui.blit(texture,x+dx-m,y+dy-m,0,0,128,128,128,128,size+2*m,size+2*m);
+          for(const l of game.entityRenderer.mapLabels?.(map,true)||[]){gui.pushMatrix();gui.translate(x+dx+l.x*s,y+dy+l.y*s);gui.scaleBy(l.k*s,l.k*s);gui.rect(-1,-1,l.width,l.bottom,0x80000000);gui.text(l.text,0,0,0xffffff,false);gui.popMatrix();}};
         if(name==='paper'&&!invalid){gui.blit(this.tex,x+67,y+13,176,66,66,66);drawMap(85,31,128*.226);}
         else if(name==='map'){
           gui.blit(this.tex,x+83,y+13,176,132,50,66);drawMap(86,16,128*.34);
