@@ -16,7 +16,7 @@ import { cavesBlockUse } from './block-use-1.17.1.js';
 import {placementIntersects} from './placement-collision.js';
 // Player interaction (port of PlayerControllerMP + Minecraft.clickMouse/rightClickMouse).
 import { C } from '../net/packets.js';
-import { blocks, blocksByName, findState, getBlock, getStateProperties, staticCollisionBoxes, nativeReplaceable } from '../world/blocks.js';
+import { blocks, blocksByName, findState, getBlock, getStateProperties, staticCollisionBoxes, nativeReplaceable, nativeNeighbourSurvives } from '../world/blocks.js';
 import { isPointInFluid, getFluidState } from '../world/fluids.js';
 import { rayBox } from '../world/world.js';
 import { armorType, copy, stackable } from './container.js';
@@ -676,6 +676,7 @@ export class Interaction {
     if (!nb) return false;
     const { p, face } = this._placementPos(t, held);
     const family=familyCanSurvive(w,nb.name,p);if(family===false)return false;
+    const neighbour=family===null?nativeNeighbourSurvives(w,nb.name,p):null;if(neighbour===false)return false;
     if(growingPlantSurvives(w,nb.name,p.x,p.y,p.z)===false)return false;
     if(dripleafCanSurvive(w,nb.name,p.x,p.y,p.z)===false)return false;
     if(nb.name==='small_dripleaf'&&(p.y+1>=(w.maxY??256)||!this._replaceable(w.getState(p.x,p.y+1,p.z))))return false;
@@ -694,7 +695,7 @@ export class Interaction {
         if (hit([e.x - hw, e.y, e.z - hw, e.x + hw, e.y + (e.height || 0), e.z + hw])) return false;
       }
     }
-    if(family===true)return true;
+    if(family===true||neighbour===true)return true;
     // support for blocks that need something under them / beside them
     const below = getBlock(w.getState(p.x, p.y - 1, p.z));
     const solidBelow = !!(below && below.opaque);
