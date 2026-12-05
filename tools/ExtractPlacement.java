@@ -38,6 +38,8 @@ public class ExtractPlacement {
   String[] key=id.split(":",2);String name="data/"+key[0]+"/tags/blocks/"+key[1]+".json";
   InputStream resource=ExtractPlacement.class.getClassLoader().getResourceAsStream(name);
   if(resource==null)resource=ExtractPlacement.class.getClassLoader().getResourceAsStream("data/minecraft/datapacks/update_1_20/"+name);
+  if(resource==null)resource=ExtractPlacement.class.getClassLoader().getResourceAsStream("data/minecraft/datapacks/update_1_21/"+name);
+  if(resource==null)return values; // a tag no loaded pack defines is empty
   try(InputStream input=resource){
    if(input==null)throw new FileNotFoundException(name);JsonObject definition=new JsonParser().parse(new InputStreamReader(input,java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
    for(JsonElement el:definition.getAsJsonArray("values")){String value=el.isJsonObject()?el.getAsJsonObject().get("id").getAsString():el.getAsString();if(value.startsWith("#"))values.addAll(blockTag(value.substring(1),registry,memo));else values.add(m(c("net.minecraft.core.Registry"),"get",c("net.minecraft.resources.ResourceLocation")).invoke(registry,c("net.minecraft.resources.ResourceLocation").getConstructor(String.class).newInstance(value)));}
@@ -56,8 +58,10 @@ public class ExtractPlacement {
    Map<Object,List<Object>> bindings=new LinkedHashMap<>();for(Field tf:c("net.minecraft.tags.BlockTags").getDeclaredFields())if(Modifier.isStatic(tf.getModifiers())&&tf.getType()==c("net.minecraft.tags.TagKey")){tf.setAccessible(true);Object key=tf.get(null);String name=m(c("net.minecraft.tags.TagKey"),"location").invoke(key).toString();List<Object> holders=new ArrayList<>();for(Object value:blockTag(name,registry,tags)){int id=(int)m(c("net.minecraft.core.Registry"),"getId",Object.class).invoke(registry,value);holders.add(((Optional<?>)m(c("net.minecraft.core.Registry"),"getHolder",int.class).invoke(registry,id)).orElseThrow());}bindings.put(key,holders);}m(c("net.minecraft.core.Registry"),"bindTags",Map.class).invoke(registry,bindings);
   }
   int count=Integer.parseInt(args[2]);List<Object> rigid=new ArrayList<>(),replaceable=new ArrayList<>();List<Object> soilStates=new ArrayList<>();
-  Method canRigid=m(block,"canSupportRigidBlock",access,pos),material=m(state,"getMaterial"),replace=m(c("net.minecraft.world.level.material.Material"),"isReplaceable");
-  for(int id=0;id<count;id++){Object st=m(block,"stateById",int.class).invoke(null,id);soilStates.add(st);current[0]=st;rigid.add(canRigid.invoke(null,world,origin));replaceable.add(replace.invoke(material.invoke(st)));}
+  Method canRigid=m(block,"canSupportRigidBlock",access,pos);Method material=null,replace=null,canBeReplaced=null;
+  // 1.20 removed Material: BlockStateBase.canBeReplaced() carries the replaceable property itself
+  try{material=m(state,"getMaterial");replace=m(c("net.minecraft.world.level.material.Material"),"isReplaceable");}catch(Throwable t){canBeReplaced=m(state,"canBeReplaced");}
+  for(int id=0;id<count;id++){Object st=m(block,"stateById",int.class).invoke(null,id);soilStates.add(st);current[0]=st;rigid.add(canRigid.invoke(null,world,origin));replaceable.add(canBeReplaced!=null?canBeReplaced.invoke(st):replace.invoke(material.invoke(st)));}
   Map<String,Object> rules=new LinkedHashMap<>(),unreviewed=new TreeMap<>();List<Object> patterns=new ArrayList<>();Map<String,Integer> patternKeys=new HashMap<>();
   Class<?> bush=c("net.minecraft.world.level.block.BushBlock"),doublePlant=c("net.minecraft.world.level.block.DoublePlantBlock");Method survive=m(block,"canSurvive",state,reader,pos),below=m(bush,"mayPlaceOn",state,access,pos);
   // canSurvive is declared on Block in early targets, BlockBehaviour later.
@@ -71,6 +75,33 @@ public class ExtractPlacement {
    }
    if(kind!=null)rules.put(name,Map.of("kind",kind));else if(!declared.endsWith(".Block")&&!declared.endsWith(".BlockBehaviour"))unreviewed.put(name,declared);
   }
-  Files.writeString(Path.of(args[0]),new Gson().toJson(Map.of("rules",rules,"soilPatterns",patterns,"rigidTop",rigid,"replaceable",replaceable,"otherSurvivalClasses",unreviewed)));System.out.println("Native placement rule families: "+rules.size()+", state predicates: "+count);
+  // Single-neighbour survival tables for the blocks with their own canSurvive: every placement variant (facing, face,
+  // attachment, half, hanging) is asked with one neighbour set to each state in turn and air everywhere else.
+  // Directions follow Direction.values(): down, up, north, south, west, east.
+  Class<?> fluidCls=c("net.minecraft.world.level.material.FluidState"),dirCls=c("net.minecraft.core.Direction");Method fluidOf=m(state,"getFluidState"),isAirM=m(state,"isAir");int[][] offs={{0,-1,0},{0,1,0},{0,0,-1},{0,0,1},{-1,0,0},{1,0,0}};
+  final Object[] nbPos={null},nbState={air};final int[] light={0};
+  Object world2=Proxy.newProxyInstance(reader.getClassLoader(),new Class[]{reader},(o,method,a)->{Object st=air;if(a!=null&&a.length>0&&pos.isInstance(a[0])){if(origin.equals(a[0]))st=current[0];else if(a[0].equals(nbPos[0]))st=nbState[0];}
+   Class<?> rt=method.getReturnType();if(rt==state)return st;if(rt==fluidCls)return fluidOf.invoke(st);if(rt==boolean.class)return a!=null&&a.length==1&&pos.isInstance(a[0])?isAirM.invoke(st):false;if(rt==int.class)return light[0];return null;});
+  // asked in darkness and in full light: crops need light, mushrooms off their soil need darkness
+  java.util.function.BiPredicate<Object,Object> lives=(blk,st)->{for(int l:new int[]{0,15}){light[0]=l;try{if((boolean)survive.invoke(blk,st,world2,origin)){light[0]=0;return true;}}catch(Throwable t){}}light[0]=0;return false;};
+  Set<String> keep=Set.of("facing","face","attachment","half","hanging");Map<String,Object> neighbour=new TreeMap<>();List<Object> allStates=soilStates;
+  Map<String,Object> defaults=new LinkedHashMap<>();for(Object value:(Iterable<?>)registry)defaults.put(m(c("net.minecraft.core.Registry"),"getKey",Object.class).invoke(registry,value).toString(),m(block,"defaultBlockState").invoke(value));
+  for(Object value:(Iterable<?>)registry){String name=m(c("net.minecraft.core.Registry"),"getKey",Object.class).invoke(registry,value).toString().replace("minecraft:","");if(!unreviewed.containsKey(name))continue;
+   Map<String,Object> variants=new LinkedHashMap<>();
+   for(Object st:allStates){if(m(state,"getBlock").invoke(st)!=value)continue;String str=st.toString();int b0=str.indexOf('[');StringBuilder key=new StringBuilder();
+    if(b0>=0)for(String kv:str.substring(b0+1,str.length()-1).split(",")){String k=kv.substring(0,kv.indexOf('='));if(keep.contains(k))key.append(key.length()>0?",":"").append(kv);}
+    variants.putIfAbsent(key.toString(),st);}
+   Map<String,Object> out=new LinkedHashMap<>();
+   for(Map.Entry<String,Object> v:variants.entrySet()){Object st=v.getValue();current[0]=st;nbPos[0]=null;boolean base=lives.test(value,st);
+    if(base){out.put(v.getKey(),true);continue;}Map<String,Object> per=new LinkedHashMap<>();
+    for(int d=0;d<6;d++){nbPos[0]=pos.getConstructor(int.class,int.class,int.class).newInstance(offs[d][0],offs[d][1],offs[d][2]);boolean any=false;
+     for(Object probe:defaults.values()){nbState[0]=probe;if(lives.test(value,st)){any=true;break;}}
+     if(!any)continue;List<Object> ranges=new ArrayList<>();int start=-1;
+     for(int id=0;id<count;id++){nbState[0]=allStates.get(id);boolean ok=lives.test(value,st);if(ok&&start<0)start=id;if(start>=0&&(!ok||id==count-1)){ranges.add(Arrays.asList(start,ok?id:id-1));start=-1;}}
+     if(ranges.isEmpty())continue;String k=new Gson().toJson(ranges);Integer pattern=patternKeys.get(k);if(pattern==null){pattern=patterns.size();patternKeys.put(k,pattern);patterns.add(ranges);}per.put(String.valueOf(d),pattern);}
+    out.put(v.getKey(),per);}
+   neighbour.put(name,out);}
+  current[0]=air;
+  Files.writeString(Path.of(args[0]),new Gson().toJson(Map.of("rules",rules,"soilPatterns",patterns,"rigidTop",rigid,"replaceable",replaceable,"otherSurvivalClasses",unreviewed,"neighbour",neighbour)));System.out.println("Native placement rule families: "+rules.size()+", state predicates: "+count);
  }
 }

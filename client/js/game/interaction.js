@@ -12,7 +12,7 @@ import {predictDoorPair,reconcileDoorPair} from './door-prediction.js';
 import {placementIntersects} from './placement-collision.js';
 // Player interaction (port of PlayerControllerMP + Minecraft.clickMouse/rightClickMouse).
 import { C } from '../net/packets.js';
-import { blocks, blocksByName, findState, getBlock, getStateProperties, staticCollisionBoxes, nativeReplaceable } from '../world/blocks.js';
+import { blocks, blocksByName, findState, getBlock, getStateProperties, staticCollisionBoxes, nativeReplaceable, nativeNeighbourSurvives } from '../world/blocks.js';
 import { isPointInFluid, getFluidState } from '../world/fluids.js';
 import { rayBox } from '../world/world.js';
 import { armorType, copy, stackable } from './container.js';
@@ -652,6 +652,7 @@ export class Interaction {
     if (!nb) return false;
     const { p, face } = this._placementPos(t, held);
     const family=familyCanSurvive(w,nb.name,p);if(family===false)return false;
+    const neighbour=family===null?nativeNeighbourSurvives(w,nb.name,p):null;if(neighbour===false)return false;
     if (p.y < 0 || p.y > 255) return false;
     if (!this._stackingProperty(t,held) && !canMergeSlab(w,nb,p) && !this._replaceable(w.getState(p.x, p.y, p.z), held)) return false;
     // entities in the way of a block with a collision box (EntityLivingBase, boats, minecarts, TNT, falling blocks)
@@ -667,7 +668,7 @@ export class Interaction {
         if (hit([e.x - hw, e.y, e.z - hw, e.x + hw, e.y + (e.height || 0), e.z + hw])) return false;
       }
     }
-    if(family===true)return true;
+    if(family===true||neighbour===true)return true;
     // support for blocks that need something under them / beside them
     const below = getBlock(w.getState(p.x, p.y - 1, p.z));
     const solidBelow = !!(below && below.opaque);
