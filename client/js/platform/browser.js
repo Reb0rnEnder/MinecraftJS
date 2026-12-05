@@ -228,11 +228,29 @@ export class BrowserPlatform extends Emitter {
   _bindInput() {
     document.addEventListener('pointerlockchange', () => {
       this.locked = document.pointerLockElement === this.canvas;
+      if (this.locked) this._lockPending = false;
+      else if (!this._lockPending) this.wantLock = false; // the user left the lock (Escape)
       this.emit('pointerlock', this.locked);
     });
+    // A refused lock request (Chrome refuses for about a second after Escape) is retried on the next gesture
+    document.addEventListener('pointerlockerror', () => {
+      this._lockPending = false;
+      // retry once the browser's post-Escape cooldown is over (the click's activation is still valid then)
+      clearTimeout(this._lockRetry);
+      if (this.wantLock && !this._lockRetried) this._lockRetried = true, this._lockRetry = setTimeout(() => { if (this.wantLock && !this.locked) this._requestLock(); }, 1100);
+    });
+    const retryLock = () => { this._lockRetried = false; if (this.wantLock && !this.locked) this._requestLock(); };
+    window.addEventListener('pointerup', retryLock);
+    window.addEventListener('touchend', () => this.syncTextInput());
     window.addEventListener('mousemove', (e) => this.emit('mousemove', { x: e.clientX * (this.pxScale || this.dpr), y: e.clientY * (this.pxScale || this.dpr), dx: e.movementX || 0, dy: e.movementY || 0 }));
-    window.addEventListener('mousedown', (e) => { this._userGesture(); this.emit('mousedown', { button: e.button, x: e.clientX * (this.pxScale || this.dpr), y: e.clientY * (this.pxScale || this.dpr), shift: e.shiftKey }); });
-    window.addEventListener('mouseup', (e) => this.emit('mouseup', { button: e.button, x: e.clientX * (this.pxScale || this.dpr), y: e.clientY * (this.pxScale || this.dpr), shift: e.shiftKey }));
+    window.addEventListener('mousedown', (e) => {
+      this._userGesture();
+      if (this.wantLock && !this.locked) this._requestLock();
+      this.emit('mousedown', { button: e.button, x: e.clientX * (this.pxScale || this.dpr), y: e.clientY * (this.pxScale || this.dpr), shift: e.shiftKey });
+      // keep the on-screen keyboard's input focused when the tap went to a text box (the canvas would take focus)
+      if (this.syncTextInput()) e.preventDefault();
+    });
+    window.addEventListener('mouseup', (e) => { this.emit('mouseup', { button: e.button, x: e.clientX * (this.pxScale || this.dpr), y: e.clientY * (this.pxScale || this.dpr), shift: e.shiftKey }); this.syncTextInput(); });
     window.addEventListener('wheel', (e) => {
       e.preventDefault();
       if (e.deltaY) this.emit('wheel', Math.sign(e.deltaY));
@@ -240,6 +258,16 @@ export class BrowserPlatform extends Emitter {
     window.addEventListener('contextmenu', (e) => e.preventDefault());
     window.addEventListener('keydown', (e) => {
       this._userGesture();
+      if (this.wantLock && !this.locked && e.code !== 'Escape') this._requestLock();
+      if (e.target === this._textEl) {
+        // the hidden input for the on-screen keyboard: text arrives through its input events; IME/virtual-keyboard
+        // placeholders (keyCode 229) carry nothing, named keys (Backspace, Enter, arrows) go through as usual
+        if (e.key === 'Unidentified' || e.key === 'Process' || e.keyCode === 229) return;
+        if (e.key.length === 1 && !e.ctrlKey && !e.metaKey) { this.emit('keydown', { code: e.code, key: e.key, repeat: e.repeat, ctrl: false, shift: e.shiftKey, alt: e.altKey }); return; }
+        if (!((e.ctrlKey || e.metaKey) && e.code === 'KeyV')) e.preventDefault(); // let a paste through
+        this.emit('keydown', { code: e.code, key: e.key, repeat: e.repeat, ctrl: e.ctrlKey || e.metaKey, shift: e.shiftKey, alt: e.altKey });
+        return;
+      }
       const block = ['Tab', 'F1', 'F2', 'F3', 'F5', 'F11', 'Space', 'Slash', 'Quote', 'Backspace', 'Escape', 'ArrowUp', 'ArrowDown'];
       if (block.includes(e.code) || (e.ctrlKey && ['KeyW', 'KeyS', 'KeyD', 'KeyF', 'Equal', 'Minus', 'NumpadAdd', 'NumpadSubtract', 'Digit0'].includes(e.code))) e.preventDefault();
       if ((e.ctrlKey || e.metaKey) && ['KeyC','KeyX'].includes(e.code)) e.preventDefault();
@@ -252,17 +280,24 @@ export class BrowserPlatform extends Emitter {
       e.preventDefault();
       e.returnValue = '';
     });
-    document.addEventListener('paste', (e) => { const t = e.clipboardData && e.clipboardData.getData('text'); if (t) this.emit('char', t); });
+    document.addEventListener('paste', (e) => { if (e.target === this._textEl) e.preventDefault(); const t = e.clipboardData && e.clipboardData.getData('text'); if (t) this.emit('char', t); });
   }
 
-  _userGesture() { if (this.audio) this.audio.resume(); }
+  _userGesture() { this._lockRetried = false; if (this.audio) this.audio.resume(); }
 
   lockPointer() {
+    this.wantLock = true;
     if (this.locked) return;
+    this._requestLock();
+  }
+  _requestLock() {
+    if (this._lockPending && performance.now() - this._lockPendingAt < 250) return;
+    this._lockPending = true; this._lockPendingAt = performance.now();
     try {
       const p = this.canvas.requestPointerLock({ unadjustedMovement: true });
       if (p && p.catch) {
-        p.catch(() => {
+        p.catch((err) => {
+          if (err?.name !== 'NotSupportedError') return; // refused: the pointerlockerror retry handles it
           try { const p2 = this.canvas.requestPointerLock(); if (p2 && p2.catch) p2.catch(() => {}); } catch (e) {}
         });
       }
@@ -270,7 +305,50 @@ export class BrowserPlatform extends Emitter {
       try { this.canvas.requestPointerLock(); } catch (err) {}
     }
   }
-  unlockPointer() { if (document.pointerLockElement) document.exitPointerLock(); }
+  unlockPointer() { this.cancelLock(); if (document.pointerLockElement) document.exitPointerLock(); }
+  // a screen opened before a pending lock went through: drop it
+  cancelLock() { this.wantLock = false; this._lockPending = false; clearTimeout(this._lockRetry); }
+
+  // On-screen keyboard: a hidden input is focused while the game takes typed text (textInputQuery), its edits are
+  // diffed into char / Backspace events. Returns whether it is focused.
+  syncTextInput() {
+    this._touch ??= this.hasTouchscreen;
+    const want = this._touch && !!this.textInputQuery?.();
+    if (!want && !this._textEl) return false;
+    const el = want ? this._textInput() : this._textEl;
+    if (!el) return false;
+    if (want && document.activeElement !== el) { this._resetText(); el.focus({ preventScroll: true }); }
+    else if (!want && document.activeElement === el) el.blur();
+    return want;
+  }
+  _textInput() {
+    if (this._textEl) return this._textEl;
+    const el = this._textEl = document.createElement('input');
+    el.type = 'text';
+    for (const [k, v] of [['autocomplete', 'off'], ['autocorrect', 'off'], ['autocapitalize', 'off'], ['spellcheck', 'false'], ['enterkeyhint', 'send'], ['aria-hidden', 'true']]) el.setAttribute(k, v);
+    // 16px text keeps iOS from zooming in; the box sits off to the side, transparent
+    el.style.cssText = 'position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;font-size:16px;border:0;padding:0;margin:0;pointer-events:none;';
+    document.body.appendChild(el);
+    const BASE = '\u200b\u200b';
+    this._resetText = () => { el.value = BASE; this._textPrev = BASE; try { el.setSelectionRange(BASE.length, BASE.length); } catch (e) {} };
+    el.addEventListener('input', () => {
+      const prev = this._textPrev, v = el.value;
+      let p = 0; while (p < prev.length && p < v.length && prev[p] === v[p]) p++;
+      for (let i = p; i < prev.length; i++) { this.emit('keydown', { code: 'Backspace', key: 'Backspace', repeat: false, ctrl: false, shift: false, alt: false }); this.emit('keyup', { code: 'Backspace', key: 'Backspace' }); }
+      const added = v.slice(p).replace(/\u200b/g, '');
+      for (const ch of added) {
+        if (ch === '\n') { this.emit('keydown', { code: 'Enter', key: 'Enter', repeat: false, ctrl: false, shift: false, alt: false }); this.emit('keyup', { code: 'Enter', key: 'Enter' }); }
+        else this.emit('char', ch);
+      }
+      this._textPrev = v;
+      if (!this._composing) this._resetText();
+    });
+    el.addEventListener('compositionstart', () => { this._composing = true; });
+    el.addEventListener('compositionend', () => { this._composing = false; setTimeout(() => { if (!this._composing) this._resetText(); }, 0); });
+    el.addEventListener('blur', () => { this._composing = false; });
+    this._resetText();
+    return el;
+  }
   isPointerLocked() { return this.locked; }
 
   toggleFullscreen() {
