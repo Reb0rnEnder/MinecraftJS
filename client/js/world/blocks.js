@@ -239,6 +239,28 @@ export function blockFaceSupports(state,face,center=false){
  return !!(native[center?0:1]&(1<<face));
 }
 
+// Native canSurvive of blocks with their own rule, as single-neighbour tables (tools/ExtractPlacement.java): a placement
+// variant survives on its own (true) or when the neighbour on one side is in that side's state pattern. Survival is
+// asked over every variant, the way placement tries each look direction; null when the block has no table. A wall
+// variant (signs, banners, coral fans) counts for its standing item. Sugar cane needs soil and water together, which
+// single-neighbour tables cannot express: it keeps its own rule.
+const WALL_VARIANT=[[/_hanging_sign$/,'_wall_hanging_sign'],[/_sign$/,'_wall_sign'],[/_banner$/,'_wall_banner'],[/_coral_fan$/,'_coral_wall_fan'],[/torch$/,'wall_torch']];
+function neighbourTable(world,name,p){
+ const data=shapesData?.placementRules,table=data?.neighbour?.[name];if(!table)return null;
+ // no variant survives next to any single neighbour (multiface blocks need their faces set): not modelled
+ if(Object.values(table).every(per=>per!==true&&!Object.keys(per).length))return null;
+ for(const per of Object.values(table)){
+  if(per===true)return true;
+  for(const [d,pattern] of Object.entries(per)){const o=DIR_OFFSETS[d],st=world.getState(p.x+o[0],p.y+o[1],p.z+o[2]);if(data.soilPatterns[pattern].some(([a,b])=>st>=a&&st<=b))return true;}
+ }
+ return false;
+}
+export function nativeNeighbourSurvives(world,name,p){
+ if(name==='sugar_cane')return null;
+ const own=neighbourTable(world,name,p);if(own!==false)return own;
+ for(const [re,suffix] of WALL_VARIANT)if(re.test(name)&&!/wall_/.test(name))return neighbourTable(world,name.replace(re,suffix),p);
+ return false;
+}
 export function nativePlacementRule(name){return shapesData?.placementRules?.rules[name]||null;}
 export function nativeReplaceable(state){return shapesData?.placementRules?.replaceable[state];}
 export function nativeRigidTop(state){return shapesData?.placementRules?.rigidTop[state]===true;}
