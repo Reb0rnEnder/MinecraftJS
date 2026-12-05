@@ -15,7 +15,7 @@ import{attachmentPlacement}from'./attachment-placement.js';
 import {growingPlantSurvives} from '../world/growing-plant-placement.js';
 import {predictDoorPair,reconcileDoorPair} from './door-prediction.js';
 import {dripleafCanSurvive} from './dripleaf-placement.js';
-import { cavesBlockUse } from './block-use-1.17.1.js';
+import { blockUse766 } from './block-use-1.20.6.js';
 import {placementIntersects} from './placement-collision.js';
 // Player interaction (port of PlayerControllerMP + Minecraft.clickMouse/rightClickMouse).
 import { C } from '../net/packets.js';
@@ -589,10 +589,10 @@ export class Interaction {
     let activated = false,shelfResult=null;
     if (g.gameMode !== 3) {
       const mainAndOffEmpty = !g.inventory.held() && !g.inventory.offhand;
-      if ((!this.player.sneaking || mainAndOffEmpty) && b && (INTERACTIVE.has(b.name) || b.isDoor || b.isFenceGate || b.name.endsWith('_trapdoor') || b.name.endsWith('_button') || b.name.endsWith('_bed') || b.name.endsWith('_sign') || ['repeater','comparator','note_block','daylight_detector','shulker_box','light_gray_shulker_box'].includes(b.name)) && b.name !== 'iron_door' && b.name !== 'iron_trapdoor') activated = true;
+      // MultiPlayerGameMode.performUseItemOn: useItemOn, then useWithoutItem for the main hand (block-use-1.20.6.js)
+      if ((!this.player.sneaking || mainAndOffEmpty) && b && blockUse766(g, t, b, g.world.getState(t.x, t.y, t.z), held, hand, fy, () => this._itemBlock(held) && this._canPlaceBlockOnSide(t, held))) activated = true;
       if((!this.player.sneaking||mainAndOffEmpty)&&b?.name==='decorated_pot')activated=true;
       if((!this.player.sneaking||mainAndOffEmpty)&&b?.name==='chiseled_bookshelf'){shelfResult=bookshelfUse766(g,t,getStateProperties(g.world.getState(t.x,t.y,t.z)),held,hand);if(shelfResult!==null)activated=true;}
-      if ((!this.player.sneaking || mainAndOffEmpty) && b && cavesBlockUse(b.name, getStateProperties(g.world.getState(t.x,t.y,t.z)), held ? g.items.name(held.id) : null, g.gameMode === 0 || g.gameMode === 1, g.food < 20, fy)) activated = true;
       // BlockCommandBlock.onBlockActivated: only for players who can use command blocks, who get GuiCommandBlock
       // (TileEntityStructure.usedBy too: GuiEditStructure)
       if (activated && (COMMAND_BLOCKS.has(b.name) || b.name === 'structure_block' || b.name==='jigsaw') && !g.canUseCommandBlock()) activated = false;
