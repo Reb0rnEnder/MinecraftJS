@@ -75,6 +75,33 @@ public class ExtractPlacement {
    }
    if(kind!=null)rules.put(name,Map.of("kind",kind));else if(!declared.endsWith(".Block")&&!declared.endsWith(".BlockBehaviour"))unreviewed.put(name,declared);
   }
-  Files.writeString(Path.of(args[0]),new Gson().toJson(Map.of("rules",rules,"soilPatterns",patterns,"rigidTop",rigid,"replaceable",replaceable,"otherSurvivalClasses",unreviewed)));System.out.println("Native placement rule families: "+rules.size()+", state predicates: "+count);
+  // Single-neighbour survival tables for the blocks with their own canSurvive: every placement variant (facing, face,
+  // attachment, half, hanging) is asked with one neighbour set to each state in turn and air everywhere else.
+  // Directions follow Direction.values(): down, up, north, south, west, east.
+  Class<?> fluidCls=c("net.minecraft.world.level.material.FluidState"),dirCls=c("net.minecraft.core.Direction");Method fluidOf=m(state,"getFluidState"),isAirM=m(state,"isAir");int[][] offs={{0,-1,0},{0,1,0},{0,0,-1},{0,0,1},{-1,0,0},{1,0,0}};
+  final Object[] nbPos={null},nbState={air};final int[] light={0};
+  Object world2=Proxy.newProxyInstance(reader.getClassLoader(),new Class[]{reader},(o,method,a)->{Object st=air;if(a!=null&&a.length>0&&pos.isInstance(a[0])){if(origin.equals(a[0]))st=current[0];else if(a[0].equals(nbPos[0]))st=nbState[0];}
+   Class<?> rt=method.getReturnType();if(rt==state)return st;if(rt==fluidCls)return fluidOf.invoke(st);if(rt==boolean.class)return a!=null&&a.length==1&&pos.isInstance(a[0])?isAirM.invoke(st):false;if(rt==int.class)return light[0];return null;});
+  // asked in darkness and in full light: crops need light, mushrooms off their soil need darkness
+  java.util.function.BiPredicate<Object,Object> lives=(blk,st)->{for(int l:new int[]{0,15}){light[0]=l;try{if((boolean)survive.invoke(blk,st,world2,origin)){light[0]=0;return true;}}catch(Throwable t){}}light[0]=0;return false;};
+  Set<String> keep=Set.of("facing","face","attachment","half","hanging");Map<String,Object> neighbour=new TreeMap<>();List<Object> allStates=soilStates;
+  Map<String,Object> defaults=new LinkedHashMap<>();for(Object value:(Iterable<?>)registry)defaults.put(m(c("net.minecraft.core.Registry"),"getKey",Object.class).invoke(registry,value).toString(),m(block,"defaultBlockState").invoke(value));
+  for(Object value:(Iterable<?>)registry){String name=m(c("net.minecraft.core.Registry"),"getKey",Object.class).invoke(registry,value).toString().replace("minecraft:","");if(!unreviewed.containsKey(name))continue;
+   Map<String,Object> variants=new LinkedHashMap<>();
+   for(Object st:allStates){if(m(state,"getBlock").invoke(st)!=value)continue;String str=st.toString();int b0=str.indexOf('[');StringBuilder key=new StringBuilder();
+    if(b0>=0)for(String kv:str.substring(b0+1,str.length()-1).split(",")){String k=kv.substring(0,kv.indexOf('='));if(keep.contains(k))key.append(key.length()>0?",":"").append(kv);}
+    variants.putIfAbsent(key.toString(),st);}
+   Map<String,Object> out=new LinkedHashMap<>();
+   for(Map.Entry<String,Object> v:variants.entrySet()){Object st=v.getValue();current[0]=st;nbPos[0]=null;boolean base=lives.test(value,st);
+    if(base){out.put(v.getKey(),true);continue;}Map<String,Object> per=new LinkedHashMap<>();
+    for(int d=0;d<6;d++){nbPos[0]=pos.getConstructor(int.class,int.class,int.class).newInstance(offs[d][0],offs[d][1],offs[d][2]);boolean any=false;
+     for(Object probe:defaults.values()){nbState[0]=probe;if(lives.test(value,st)){any=true;break;}}
+     if(!any)continue;List<Object> ranges=new ArrayList<>();int start=-1;
+     for(int id=0;id<count;id++){nbState[0]=allStates.get(id);boolean ok=lives.test(value,st);if(ok&&start<0)start=id;if(start>=0&&(!ok||id==count-1)){ranges.add(Arrays.asList(start,ok?id:id-1));start=-1;}}
+     if(ranges.isEmpty())continue;String k=new Gson().toJson(ranges);Integer pattern=patternKeys.get(k);if(pattern==null){pattern=patterns.size();patternKeys.put(k,pattern);patterns.add(ranges);}per.put(String.valueOf(d),pattern);}
+    out.put(v.getKey(),per);}
+   neighbour.put(name,out);}
+  current[0]=air;
+  Files.writeString(Path.of(args[0]),new Gson().toJson(Map.of("rules",rules,"soilPatterns",patterns,"rigidTop",rigid,"replaceable",replaceable,"otherSurvivalClasses",unreviewed,"neighbour",neighbour)));System.out.println("Native placement rule families: "+rules.size()+", state predicates: "+count);
  }
 }
