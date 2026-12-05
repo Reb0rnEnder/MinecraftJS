@@ -1,3 +1,4 @@
+import { defaultUsername } from './settings.js';
 // Account manager: offline names and Microsoft accounts (OAuth device code flow). The client signs in and talks to
 // Mojang services itself over its own TLS (msauth-client.js) through any raw TCP route (MinecraftJS proxy, Wisp
 // or relay); only without such a route does it ask a MinecraftJS proxy to relay the HTTP calls. Stored through
@@ -26,8 +27,14 @@ export class Accounts {
       const saved = JSON.parse(platform().loadSetting(KEY) || platform().loadSetting('minekampf.accounts') || 'null');
       if (saved) { this.list = saved.list || []; this.activeId = saved.active || null; }
     } catch (e) { /* corrupt store: start fresh */ }
-    if (!this.list.length) this.addOffline(settings.username || 'WebPlayer');
+    // an offline account still on the old fixed default takes the native default name instead
+    for (const a of this.list) if (a.type === 'offline' && a.name === 'WebPlayer') { const name = settings.username || defaultUsername(); if (this.activeId === a.id) this.activeId = 'offline:' + name; a.name = name; a.id = 'offline:' + name; }
+    if (!this.list.length) this.addOffline(settings.username || defaultUsername());
     if (!this.active()) this.activeId = this.list[0].id;
+    // the name in settings follows the saved active account, so a generated default stays the same between launches
+    const act = this.active();
+    if (act && settings.username !== act.name) { settings.username = act.name; settings.save?.(); }
+    this.save();
   }
 
   save() { platform().saveSetting(KEY, JSON.stringify({ list: this.list, active: this.activeId })); }
@@ -61,7 +68,7 @@ export class Accounts {
 
   remove(id) {
     this.list = this.list.filter((a) => a.id !== id);
-    if (!this.list.length) this.addOffline(this.settings.username || 'WebPlayer');
+    if (!this.list.length) this.addOffline(this.settings.username || defaultUsername());
     if (this.activeId === id) this.activeId = this.list[0].id;
     this.save();
     this.onActiveChanged?.();
