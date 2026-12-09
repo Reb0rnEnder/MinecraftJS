@@ -359,7 +359,9 @@ export class Items {
   // ItemTool.getStrVsBlock
   strVsBlock(item, blockDef) {
     if (!item) return 1;
-    const name = this.name(item.id);
+    // native Item.getDestroySpeed per tool and block (client/data/creative.json toolSpeeds, extracted from the client)
+    const name = this.name(item.id), native = this.assets.data.creative.toolSpeeds?.[item.id];
+    if (native) return native[blockDef.name] ?? 1;
     if (name === 'shears') {
       if (blockDef.name === 'cobweb' || blockDef.material === 'leaves') return 15;
       if (blockDef.material === 'wool') return 5;
