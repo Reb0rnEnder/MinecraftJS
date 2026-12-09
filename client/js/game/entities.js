@@ -409,8 +409,9 @@ export class EntityManager {
           break;
         case 50: if (m[12] !== undefined) e.creeperState = m[12]; if (m[13] !== undefined) e.powered = !!m[13]; break;
         case 51: case 5: case 6: if (m[12] !== undefined) e.armsRaised = !!m[12]; break; // AbstractSkeleton: swinging arms
-        case 54: case 23: case 27:
+        case 54: case 23: case 27: case 57: // EntityZombie: 12 child, 14 arms raised (ModelZombie.isArmsRaised)
           if (m[12] !== undefined) e.child = !!m[12];
+          if (m[14] !== undefined) e.armsRaised = !!m[14];
           if (e.entityType === 27 && m[16] !== undefined) e.villagerProfession = m[16];
           break;
         case 55: case 62: if (m[12] !== undefined) { e.size = m[12]; e.width = e.height = 0.51000005 * e.size; } break;

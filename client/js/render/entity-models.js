@@ -125,11 +125,12 @@ export function animateBiped(m, a) {
   p.rightArm.rz = 0; p.leftArm.rz = 0;
   p.rightLeg.rx = cos(ls * 0.6662) * 1.4 * lsa / f;
   p.leftLeg.rx = cos(ls * 0.6662 + PI) * 1.4 * lsa / f;
-  p.rightLeg.ry = 0; p.leftLeg.ry = 0;
+  p.rightLeg.ry = 0; p.leftLeg.ry = 0; p.rightLeg.rz = 0; p.leftLeg.rz = 0;
   if (a.riding) {
     p.rightArm.rx += -PI / 5; p.leftArm.rx += -PI / 5;
-    p.rightLeg.rx = -PI * 2 / 5; p.leftLeg.rx = -PI * 2 / 5;
+    p.rightLeg.rx = -1.4137167; p.leftLeg.rx = -1.4137167; // 1.12+ ModelBiped riding legs
     p.rightLeg.ry = PI / 10; p.leftLeg.ry = -PI / 10;
+    p.rightLeg.rz = 0.07853982; p.leftLeg.rz = -0.07853982;
   }
   const rp = a.rightPose || (a.heldRight ? 'item' : 'empty'), lp = a.leftPose || 'empty';
   p.rightArm.ry = 0; p.leftArm.ry = 0;
@@ -216,8 +217,10 @@ export function zombie(tw = 64, th = 64, villager = false) {
     const f1 = sin((1 - (1 - sw) * (1 - sw)) * PI);
     p.rightArm.rz = 0; p.leftArm.rz = 0;
     p.rightArm.ry = -(0.1 - f * 0.6); p.leftArm.ry = 0.1 - f * 0.6;
-    p.rightArm.rx = -PI / 2; p.leftArm.rx = -PI / 2;
-    p.rightArm.rx -= f * 1.2 - f1 * 0.4; p.leftArm.rx -= f * 1.2 - f1 * 0.4;
+    // ModelZombie (isArmsRaised): arms at -PI / 2.25, raised to -PI / 1.5 while attacking; the swing lifts them
+    const raised = -PI / (a.armsRaised || a.aggressive ? 1.5 : 2.25);
+    p.rightArm.rx = raised; p.leftArm.rx = raised;
+    p.rightArm.rx += f * 1.2 - f1 * 0.4; p.leftArm.rx += f * 1.2 - f1 * 0.4;
     p.rightArm.rz += cos(a.age * 0.09) * 0.05 + 0.05; p.leftArm.rz -= cos(a.age * 0.09) * 0.05 + 0.05;
     p.rightArm.rx += sin(a.age * 0.067) * 0.05; p.leftArm.rx -= sin(a.age * 0.067) * 0.05;
   };
@@ -263,8 +266,11 @@ export function villager(tw = 64, th = 64, witch = false) {
       q.leftLeg.rx = cos(a.ls * 0.6662 + PI) * 1.4 * a.lsa * 0.5;
       q.rightLeg.ry = 0; q.leftLeg.ry = 0;
       if (witch) {
+        // ModelWitch: the nose wiggles at a per-entity rate from ticksExisted; any held item tips it up
+        const nf = 0.01 * ((a.entityId | 0) % 10), nt = a.entityTicks ?? Math.floor(a.age);
         q.nose.px = 0; q.nose.py = -2; q.nose.pz = 0;
-        if (a.witchDrinking) { q.nose.py = -2 + sin(a.age * 0.8) * 1.5; }
+        q.nose.rx = sin(nt * nf) * 4.5 * PI / 180; q.nose.ry = 0; q.nose.rz = cos(nt * nf) * 2.5 * PI / 180;
+        if (a.witchHolding) { q.nose.py = 1; q.nose.pz = -1.5; q.nose.rx = -0.9; }
       }
     },
   };
@@ -528,19 +534,19 @@ export function blaze() {
       for (let i = 0; i < 4; i++) {
         q.rods[i].py = -2 + cos((i * 2 + a.age) * 0.25);
         q.rods[i].px = cos(f) * 9; q.rods[i].pz = sin(f) * 9;
-        f++;
+        f += PI / 2; // ModelBlaze: the four rods of a ring are a quarter turn apart
       }
       f = PI / 4 + a.age * PI * 0.03;
       for (let i = 4; i < 8; i++) {
         q.rods[i].py = 2 + cos((i * 2 + a.age) * 0.25);
         q.rods[i].px = cos(f) * 7; q.rods[i].pz = sin(f) * 7;
-        f++;
+        f += PI / 2; // ModelBlaze: the four rods of a ring are a quarter turn apart
       }
       f = 0.47123894 + a.age * PI * -0.05;
       for (let i = 8; i < 12; i++) {
         q.rods[i].py = 11 + cos((i * 1.5 + a.age) * 0.5);
         q.rods[i].px = cos(f) * 5; q.rods[i].pz = sin(f) * 5;
-        f++;
+        f += PI / 2; // ModelBlaze: the four rods of a ring are a quarter turn apart
       }
       q.head.ry = a.yaw * PI / 180; q.head.rx = a.pitch * PI / 180;
     },
@@ -697,6 +703,7 @@ export function armorStand() {
       const D = PI / 180;
       const set = (part, v, d) => { const x = v || d; part.rx = x[0] * D; part.ry = x[1] * D; part.rz = x[2] * D; };
       set(q.head, r.head, [0, 0, 0]); set(q.body, r.body, [0, 0, 0]);
+      q.head.py = 1; // ModelArmorStandArmor.setRotationAngles (called by ModelArmorStand) moves the head pivot to y=1
       set(q.leftArm, r.leftArm, [-10, 0, -10]); set(q.rightArm, r.rightArm, [-15, 0, 10]);
       set(q.leftLeg, r.leftLeg, [-1, 0, -1]); set(q.rightLeg, r.rightLeg, [1, 0, 1]);
       q.rightSide.rx = q.leftSide.rx = q.waist.rx = q.body.rx; q.rightSide.ry = q.leftSide.ry = q.waist.ry = q.body.ry; q.rightSide.rz = q.leftSide.rz = q.waist.rz = q.body.rz;
