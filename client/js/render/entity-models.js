@@ -134,11 +134,13 @@ export function animateBiped(m, a) {
   p.rightArm.rz = 0; p.leftArm.rz = 0;
   p.rightLeg.rx = cos(ls * 0.6662) * 1.4 * lsa / f;
   p.leftLeg.rx = cos(ls * 0.6662 + PI) * 1.4 * lsa / f;
-  p.rightLeg.ry = 0; p.leftLeg.ry = 0;
+  // 1.19.4+ HumanoidModel: the legs keep a slight outward yaw and roll (no z-fighting between them)
+  p.rightLeg.ry = 0.005; p.leftLeg.ry = -0.005; p.rightLeg.rz = 0.005; p.leftLeg.rz = -0.005;
   if (a.riding) {
     p.rightArm.rx += -PI / 5; p.leftArm.rx += -PI / 5;
-    p.rightLeg.rx = -PI * 2 / 5; p.leftLeg.rx = -PI * 2 / 5;
+    p.rightLeg.rx = -1.4137167; p.leftLeg.rx = -1.4137167; // 1.12+ ModelBiped riding legs
     p.rightLeg.ry = PI / 10; p.leftLeg.ry = -PI / 10;
+    p.rightLeg.rz = 0.07853982; p.leftLeg.rz = -0.07853982;
   }
   const rp = a.rightPose || (a.heldRight ? 'item' : 'empty'), lp = a.leftPose || 'empty';
   p.rightArm.ry = 0; p.leftArm.ry = 0;
@@ -176,7 +178,7 @@ export function animateBiped(m, a) {
     p.head.py = 1 + yOff;
   } else {
     p.body.rx = 0;
-    p.rightLeg.pz = 0.1; p.leftLeg.pz = 0.1;
+    p.rightLeg.pz = 0; p.leftLeg.pz = 0;
     p.rightLeg.py = 12 + yOff; p.leftLeg.py = 12 + yOff;
     p.head.py = yOff;
   }
@@ -267,8 +269,10 @@ export function zombie(tw = 64, th = 64, villager = false) {
     const f1 = sin((1 - (1 - sw) * (1 - sw)) * PI);
     p.rightArm.rz = 0; p.leftArm.rz = 0;
     p.rightArm.ry = -(0.1 - f * 0.6); p.leftArm.ry = 0.1 - f * 0.6;
-    p.rightArm.rx = -PI / 2; p.leftArm.rx = -PI / 2;
-    p.rightArm.rx -= f * 1.2 - f1 * 0.4; p.leftArm.rx -= f * 1.2 - f1 * 0.4;
+    // AnimationUtils.animateZombieArms (isAggressive): arms at -PI / 2.25, raised to -PI / 1.5 while attacking; the swing lifts them
+    const raised = -PI / (a.armsRaised || a.aggressive ? 1.5 : 2.25);
+    p.rightArm.rx = raised; p.leftArm.rx = raised;
+    p.rightArm.rx += f * 1.2 - f1 * 0.4; p.leftArm.rx += f * 1.2 - f1 * 0.4;
     p.rightArm.rz += cos(a.age * 0.09) * 0.05 + 0.05; p.leftArm.rz -= cos(a.age * 0.09) * 0.05 + 0.05;
     p.rightArm.rx += sin(a.age * 0.067) * 0.05; p.leftArm.rx -= sin(a.age * 0.067) * 0.05;
   };
@@ -308,7 +312,7 @@ export function villager(tw = 64, th = 64, witch = false) {
     p.arms.py=3;p.arms.pz=-1;p.arms.rx=-.75;
     p.rightLeg.rx=cos(a.ls*.6662)*1.4*a.lsa*.5;p.leftLeg.rx=cos(a.ls*.6662+PI)*1.4*a.lsa*.5;
     if(a.hideHat){p.hat.visible=false;p.hatRim.visible=false;}
-    if(witch&&a.witchDrinking){p.nose.py=-2+sin(a.age*.8)*1.5;}
+    if(witch){const f=.01*((a.entityId|0)%10),t=a.entityTicks??Math.floor(a.age);p.nose.px=0;p.nose.py=-2;p.nose.pz=0;p.nose.rx=sin(t*f)*4.5*D2R;p.nose.ry=0;p.nose.rz=cos(t*f)*2.5*D2R;if(a.witchHolding){p.nose.py=1;p.nose.pz=-1.5;p.nose.rx=-.9;}} // ModelWitch / WitchModel: the nose wiggles at a per-entity rate from tickCount; any held item tips it up
   });
 }
 
@@ -465,7 +469,7 @@ export function horse(type = 0) {
   const types = ['horse', 'donkey', 'mule', 'zombie_horse', 'skeleton_horse'];
   const kind = typeof type === 'string' ? (types.includes(type) ? type : 'horse') : (types[type] || 'horse');
   const chested = kind === 'donkey' || kind === 'mule';
-  const names = ['body', 'neck', 'leftHindLeg', 'rightHindLeg', 'leftFrontLeg', 'rightFrontLeg', 'tail', 'saddleParts', 'reins'];
+  const names = ['body', 'neck', 'rightHindLeg', 'leftHindLeg', 'rightFrontLeg', 'leftFrontLeg', 'tail', 'saddleParts', 'reins']; // 1.17+ part names
   const m = jarAdapter(chested ? 'donkey' : 'horse', [...names, ...(chested ? ['leftChest', 'rightChest'] : [])], (model, a) => {
     const q = model.parts, rear = clamp(a.rearing), graze = clamp(a.grazing), mouth = clamp(a.mouthOpen);
     const neutral = 1 - Math.max(rear, graze), down = 1 - rear;
@@ -594,7 +598,7 @@ export function wildMob(name) {
 // crossbow_hold, crossbow_charge, celebrating, neutral); the crossbow poses are always right-handed here.
 export function illager(kind = 'evoker') {
   if (!['evoker', 'vindicator', 'illusioner','pillager'].includes(kind)) kind = 'evoker';
-  return jarAdapter('illager', ['head', 'hat', 'body', 'arms', 'rightLeg', 'leftLeg', 'nose', 'rightArm', 'leftArm'], (m, a) => {
+  return jarAdapter('illager', ['head', 'hat', 'body', 'arms', 'leftLeg', 'rightLeg', 'nose', 'rightArm', 'leftArm'], (m, a) => {
     const p = m.parts, pose = a.illagerPose || 'crossed', R = p.rightArm, L = p.leftArm;
     p.head.ry = a.yaw * D2R; p.head.rx = a.pitch * D2R;
     p.hat.visible = a.showHat ?? kind === 'illusioner';
@@ -642,7 +646,8 @@ export function illager(kind = 'evoker') {
 // ---------------------------------------------------------------- Monsters
 
 export function creeper() {
-  const p = J('creeper', ['head', null, 'body', 'leg1', 'leg2', 'leg3', 'leg4']);
+  // 1.17+ CreeperModel wires right_hind_leg into leftHindLeg (and so on), so each leg takes its mirror's phase
+  const p = J('creeper', ['head', null, 'body', 'leg2', 'leg1', 'leg4', 'leg3']);
   return { parts: p, roots: [p.head, p.body, p.leg1, p.leg2, p.leg3, p.leg4], animate: animateQuadrupedNoBody };
 }
 
@@ -743,19 +748,19 @@ export function blaze() {
       for (let i = 0; i < 4; i++) {
         q.rods[i].py = -2 + cos((i * 2 + a.age) * 0.25);
         q.rods[i].px = cos(f) * 9; q.rods[i].pz = sin(f) * 9;
-        f++;
+        f += PI / 2; // ModelBlaze: the four rods of a ring are a quarter turn apart
       }
       f = PI / 4 + a.age * PI * 0.03;
       for (let i = 4; i < 8; i++) {
         q.rods[i].py = 2 + cos((i * 2 + a.age) * 0.25);
         q.rods[i].px = cos(f) * 7; q.rods[i].pz = sin(f) * 7;
-        f++;
+        f += PI / 2; // ModelBlaze: the four rods of a ring are a quarter turn apart
       }
       f = 0.47123894 + a.age * PI * -0.05;
       for (let i = 8; i < 12; i++) {
         q.rods[i].py = 11 + cos((i * 1.5 + a.age) * 0.5);
         q.rods[i].px = cos(f) * 5; q.rods[i].pz = sin(f) * 5;
-        f++;
+        f += PI / 2; // ModelBlaze: the four rods of a ring are a quarter turn apart
       }
       q.head.ry = a.yaw * PI / 180; q.head.rx = a.pitch * PI / 180;
     },
@@ -854,7 +859,7 @@ export function ironGolem() {
 }
 
 export function snowman() {
-  const p = J('snowman', ['body', 'bottomBody', 'head', 'rightHand', 'leftHand']);
+  const p = J('snowman', ['body', 'bottomBody', 'head', 'leftHand', 'rightHand']); // 1.17+ part names (left_arm at +x)
   return {
     parts: p, roots: [p.body, p.bottomBody, p.head, p.rightHand, p.leftHand],
     animate: (m, a) => {

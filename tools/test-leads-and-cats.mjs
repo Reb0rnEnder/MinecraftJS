@@ -5,8 +5,9 @@ import{animateOcelot}from'../client/js/render/ocelot-pose.js';
 import{setJarModels,J}from'../client/js/render/entity-models.js';
 const modelPath=new URL('../client/assets/bundles/entity-models.json',import.meta.url);const extracted=existsSync(modelPath)?JSON.parse(readFileSync(modelPath)):extractModels(new ZipFile(await mcassets.locateJar()));const models=extracted.models||extracted;setJarModels(models);
 const names=['backLeft','backRight','frontLeft','frontRight','tail','tail2','head','body'];
-test('sitting cats and older tame ocelots use native pivots and return to standing without accumulation',()=>{
- for(const name of ['ocelot',...(models.cat?['cat']:[])]){
+// 1.14+: ocelots are untamed and never sit (OcelotModel has no sitting state); CatModel adds the sitting pose
+test('sitting cats use native pivots and return to standing without accumulation',()=>{
+ for(const name of (models.cat?['cat']:[])){
   const m={parts:J(name,names),jarModel:name};const p=m.parts;animateOcelot(m,{sitting:true});
   assert.equal(p.body.py,8);assert.equal(p.body.pz,-5);assert.equal(p.body.rx,.7853982);assert.equal(p.head.py,11.7);
   assert.equal(p.backLeft.py,21);assert.equal(p.backLeft.pz,1);assert.equal(p.backLeft.rx,-1.5707964);assert.equal(p.frontLeft.py,name==='cat'?16.1:15.8);
