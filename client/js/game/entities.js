@@ -941,6 +941,13 @@ export class EntityManager {
       e.prevLimbSwingAmount = e.limbSwingAmount;
       e.prevSwingProgress = e.swingProgress;
       e.ticks++;
+      // Cat.handleLieDown / updateRelaxStateOneAmount: lying beside the owner and the relaxed head ease in and out
+      if (e.entityName === 'cat') {
+        e.catLieO = e.catLie || 0; e.catLieTailO = e.catLieTail || 0; e.catRelaxO = e.catRelax || 0;
+        e.catLie = e.catLying ? Math.min(1, e.catLieO + 0.15) : Math.max(0, e.catLieO - 0.22);
+        e.catLieTail = e.catLying ? Math.min(1, e.catLieTailO + 0.08) : Math.max(0, e.catLieTailO - 0.13);
+        e.catRelax = e.catRelaxing ? Math.min(1, e.catRelaxO + 0.1) : Math.max(0, e.catRelaxO - 0.13);
+      }
       if (e.id !== g.entityId) g.particles?.sprint?.(e);
       if(e.entityName==='fox')tickFox(e);
       if(e.entityName==='bee'){tickBeeSound(this,e);e.prevBeeRoll=e.beeRoll||0;e.beeRoll=Math.fround(e.beeRolling?Math.min(1,Math.fround(e.prevBeeRoll+Math.fround(.2))):Math.max(0,Math.fround(e.prevBeeRoll-Math.fround(.24))));}

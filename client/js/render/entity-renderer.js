@@ -1367,7 +1367,7 @@ export class EntityRenderer {
       rightPose: skeletonAim ? 'bow' : primaryRight ? mainPose : offPose, leftPose: primaryRight ? offPose : mainPose,
       swingSide: ((e.swingHand || 0) === 0) === primaryRight ? 1 : -1,
       elytra: (e.elytraTicks || 0) > 4, speedSq,
-      onGround: e.onGround, eatingGrass: e.eatingGrass || 0, sitting: e.sitting, angry: e.angry, hanging: e.hanging,
+      onGround: e.onGround, eatingGrass: e.eatingGrass || 0, sitting: e.sitting, sprinting: !!e.sprinting, lieDown: (e.catLieO || 0) + ((e.catLie || 0) - (e.catLieO || 0)) * partial, lieDownTail: (e.catLieTailO || 0) + ((e.catLieTail || 0) - (e.catLieTailO || 0)) * partial, relax: (e.catRelaxO || 0) + ((e.catRelax || 0) - (e.catRelaxO || 0)) * partial, angry: e.angry, hanging: e.hanging,
       carrying: !!e.carried, screaming: e.screaming, horseType: e.horseType, saddled: !!(e.horseFlags & 4) || e.saddled,
       tailRotation: wolfTailAngle(e),
       // ModelWolf / WolfModel: begging head tilt plus the wet shake rolling head, mane, body and tail
@@ -1375,7 +1375,7 @@ export class EntityRenderer {
       maneRoll: e.type === 95 ? wolfBodyRoll(e, partial, -0.08) : 0,
       bodyRoll: e.type === 95 ? wolfBodyRoll(e, partial, -0.16) : 0,
       tailRoll: e.type === 95 ? wolfBodyRoll(e, partial, -0.2) : 0,
-      witchDrinking: e.kind === 'mob' && e.type === 66 && e.usingItem,
+      witchDrinking: e.kind === 'mob' && e.type === 66 && e.usingItem, witchHolding: !!held, entityTicks: e.ticks || 0,
       squish: 0, tentacleAngle:isSquid(e)?squidTentacle(e,partial):undefined,
       peek: e.type === 69 ? (e.prevPeek || 0) + ((e.peek || 0) - (e.prevPeek || 0)) * partial : 0,
       attackTicks:e.attackTicks||0,aggressive:!!e.aggressive,piglinPose:e.dancing?'dancing':(e.offhand&&(g.tags?.registries.items.get('minecraft:piglin_loved')||[]).includes(e.offhand.id))?'admiring':e.crossbowCharging?'crossbow_charge':e.aggressive&&held&&g.items.name(held.id)==='crossbow'?'crossbow_hold':e.aggressive?'attacking':'default',
