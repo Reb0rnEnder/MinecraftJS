@@ -6,6 +6,7 @@ const attributeKey = name => 'attribute.name.' + name.replace(/^minecraft:/, '')
 // Item metadata helpers: names, tooltips, stack sizes, durability, use actions, tool speeds.
 import { simplify } from '../net/nbt.js';
 import { blocksByName } from '../world/blocks.js';
+import { DEFAULT_TAGS } from './default-tags.js';
 import { chatToLegacy } from '../gui/chat.js';
 import { appendHoverText766, trimTooltip766 } from './item-hover-text-1.20.6.js';
 
@@ -262,33 +263,37 @@ export class Items {
   chargedProjectiles(item) {const value=this.component(item,'charged_projectiles');return value?.projectiles??value??[];}
   crossbowCharged(item) {return this.chargedProjectiles(item).length>0;}
 
-  // ItemTool.getStrVsBlock
-  strVsBlock(item, blockDef) {
-    if (!item) return 1;
-    const name = this.name(item.id),native=this.assets.data.creative.toolSpeeds?.[item.id];
-    if(native)return native[blockDef.name]??1;
-    if (name === 'shears') {
-      if (blockDef.name === 'cobweb' || blockDef.material === 'leaves') return 15;
-      if (blockDef.material === 'wool') return 5;
-      return 1;
+  // 1.20.5+ Tool component (DiggerItem/SwordItem/ShearsItem defaults, or a server-set minecraft:tool):
+  // the first rule whose block set holds the block decides. getMiningSpeed falls back to default_mining_speed,
+  // isCorrectForDrops to false.
+  _toolRule(item, blockDef, key) {
+    const tool = item && this.component(item, 'tool');
+    if (!tool) return undefined;
+    const tags = this.registryTags?.(), id = blockDef.id, name = 'minecraft:' + blockDef.name;
+    const holds = (set) => {
+      if (Array.isArray(set)) return set.some((e) => typeof e === 'number' ? e === id : holds(e));
+      if (typeof set === 'number') return set === id;
+      if (typeof set !== 'string') return false;
+      if (set[0] !== '#') return (set.includes(':') ? set : 'minecraft:' + set) === name;
+      const tag = set.slice(1), full = tag.includes(':') ? tag : 'minecraft:' + tag;
+      return tags?.contains ? tags.contains('blocks', full, id) : (DEFAULT_TAGS.blocks[full] || []).includes(id);
+    };
+    for (const r of tool.rules || []) {
+      const v = r[key] ?? (key === 'correct_for_drops' ? r.correctForDrops : undefined);
+      if (v !== undefined && holds(r.blocks)) return v;
     }
-    if (SWORDS.has(name)) {
-      if (blockDef.name === 'cobweb') return 15;
-      const m = blockDef.material;
-      if (m === 'plant' || m === 'leaves' || blockDef.name === 'vine' || blockDef.name === 'pumpkin' || blockDef.name === 'melon') return 1.5;
-      return 1;
-    }
-    // materials.json still has 1.12 numeric keys. Express the same tool/material rules by registry names.
-    const tool = /^(wooden|stone|iron|diamond|golden|netherite)_(pickaxe|axe|shovel)$/.exec(name);
-    if (tool && ({ pickaxe: ['rock'], axe: ['wood', 'plant'], shovel: ['dirt'] }[tool[2]]).includes(blockDef.material)) {
-      return { wooden: 2, stone: 4, iron: 6, diamond: 8, golden: 12, netherite: 9 }[tool[1]];
-    }
-    return 1;
+    return key === 'speed' ? tool.default_mining_speed ?? tool.defaultMiningSpeed ?? 1 : false;
   }
 
+  // ItemStack.getDestroySpeed (Tool.getMiningSpeed; 1 without a tool component)
+  strVsBlock(item, blockDef) {
+    return this._toolRule(item, blockDef, 'speed') ?? 1;
+  }
+
+  // Player.hasCorrectToolForDrops: !requiresCorrectToolForDrops || Tool.isCorrectForDrops
   canHarvest(item, blockDef) {
     if (!blockDef.harvestTools) return true;
-    return !!(item && blockDef.harvestTools[item.id]);
+    return !!this._toolRule(item, blockDef, 'correct_for_drops');
   }
 
   blockFor(id) {
