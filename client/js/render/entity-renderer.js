@@ -1080,7 +1080,7 @@ export class EntityRenderer {
       ls, lsa, age, yaw: head - body, pitch, swing: swing > 0 ? swing : -9999, partial,
       sneak: !e.sleeping && !!e.sneaking, riding: e.riding >= 0, heldRight: held ? (e.usingItem && held && [267, 268, 272, 276, 283].includes(held.id) ? 3 : 1) : 0,
       aimedBow: e.kind === 'mob' && e.type === 51 ? !!(held && held.id === 261) : !!(e.usingItem && held && held.id === 261),
-      onGround: e.onGround, eatingGrass: e.eatingGrass || 0, sitting: e.sitting, angry: e.angry, hanging: e.hanging,
+      onGround: e.onGround, eatingGrass: e.eatingGrass || 0, sitting: e.sitting, sprinting: !!e.sprinting, angry: e.angry, hanging: e.hanging,
       carrying: !!e.carried, screaming: e.screaming, horseType: e.horseType, saddled: !!(e.horseFlags & 4) || e.saddled,
       tailRotation: wolfTailAngle(e),
       // ModelWolf / WolfModel: begging head tilt plus the wet shake rolling head, mane, body and tail
@@ -1088,7 +1088,7 @@ export class EntityRenderer {
       maneRoll: e.type === 95 ? wolfBodyRoll(e, partial, -0.08) : 0,
       bodyRoll: e.type === 95 ? wolfBodyRoll(e, partial, -0.16) : 0,
       tailRoll: e.type === 95 ? wolfBodyRoll(e, partial, -0.2) : 0,
-      witchDrinking: e.kind === 'mob' && e.type === 66 && e.usingItem,
+      witchDrinking: e.kind === 'mob' && e.type === 66 && e.usingItem, witchHolding: !!held, entityTicks: e.ticks || 0, entityId: e.id,
       squish: 0, tentacleAngle:isSquid(e)?squidTentacle(e,partial):undefined,
     };
     if (e.kind === 'armorstand') {
