@@ -393,39 +393,77 @@ export function horse() {
     'frontLeftLeg', 'frontLeftShin', 'frontLeftHoof', 'frontRightLeg', 'frontRightShin', 'frontRightHoof', 'muleLeftChest', 'muleRightChest',
     'saddle', 'saddleFront', 'saddleBack', 'leftSaddleRope', 'leftSaddleMetal', 'rightSaddleRope', 'rightSaddleMetal', 'leftFaceMetal',
     'rightFaceMetal', 'leftRein', 'rightRein']);
-  // the jaws are children of the head; ModelHorse.setLivingAnimations keeps them closed at these points
-  p.upperJaw.pivot(0, 0.02, 0.02).rot(0, 0, 0);
-  p.lowerJaw.pivot(0, 0, 0).rot(0, 0, 0);
-  const legs = ['backLeftLeg', 'backLeftShin', 'backLeftHoof', 'backRightLeg', 'backRightShin', 'backRightHoof',
-    'frontLeftLeg', 'frontLeftShin', 'frontLeftHoof', 'frontRightLeg', 'frontRightShin', 'frontRightHoof'];
+  const saddleParts = ['faceRopes', 'saddle', 'saddleFront', 'saddleBack', 'leftSaddleRope', 'leftSaddleMetal', 'rightSaddleRope', 'rightSaddleMetal', 'leftFaceMetal', 'rightFaceMetal'];
+  const roots = ['backLeftLeg', 'backLeftShin', 'backLeftHoof', 'backRightLeg', 'backRightShin', 'backRightHoof', 'frontLeftLeg', 'frontLeftShin',
+    'frontLeftHoof', 'frontRightLeg', 'frontRightShin', 'frontRightHoof', 'body', 'tailBase', 'tailMiddle', 'tailTip', 'neck', 'mane',
+    'muleLeftEar', 'muleRightEar', 'leftEar', 'rightEar', 'head', 'muleLeftChest', 'muleRightChest', ...saddleParts, 'leftRein', 'rightRein'];
+  const D = PI / 180;
   return {
-    parts: p,
-    roots: [p.head, p.leftEar, p.rightEar, p.muleLeftEar, p.muleRightEar, p.neck, p.mane, p.body, p.tailBase, p.tailMiddle, p.tailTip, ...legs.map((k) => p[k]), p.saddle],
+    parts: p, roots: roots.map((k) => p[k]),
+    // ModelHorse.render (part visibility) + setLivingAnimations
     animate: (m, a) => {
-      const q = m.parts;
-      const mule = a.horseType === 1 || a.horseType === 2;
-      q.leftEar.visible = q.rightEar.visible = !mule;
-      q.muleLeftEar.visible = q.muleRightEar.visible = mule;
-      q.mane.visible = !mule;
-      q.saddle.visible = !!a.saddled;
-      const headX = 0.5235988 + a.pitch * PI / 180;
-      const headY = a.yaw * PI / 180;
-      for (const k of ['head', 'leftEar', 'rightEar', 'muleLeftEar', 'muleRightEar', 'neck', 'mane']) { q[k].rx = headX; q[k].ry = headY; }
-      q.muleLeftEar.rz = 0.2617994; q.muleRightEar.rz = -0.2617994;
-      const f = cos(a.ls * 0.6662 + PI) * 0.8 * a.lsa;
-      const g = cos(a.ls * 0.6662) * 0.8 * a.lsa;
-      q.backLeftLeg.rx = g; q.backLeftShin.rx = g; q.backLeftHoof.rx = g;
-      q.backRightLeg.rx = f; q.backRightShin.rx = f; q.backRightHoof.rx = f;
-      q.frontLeftLeg.rx = f; q.frontLeftShin.rx = f; q.frontLeftHoof.rx = f;
-      q.frontRightLeg.rx = g; q.frontRightShin.rx = g; q.frontRightHoof.rx = g;
-      // keep shins attached below the upper legs
-      for (const [up, shin, hoof] of [['backLeftLeg', 'backLeftShin', 'backLeftHoof'], ['backRightLeg', 'backRightShin', 'backRightHoof'], ['frontLeftLeg', 'frontLeftShin', 'frontLeftHoof'], ['frontRightLeg', 'frontRightShin', 'frontRightHoof']]) {
-        const L = q[up]; const len = up.startsWith('back') ? 7 : 7;
-        q[shin].py = L.py + cos(L.rx) * len; q[shin].pz = L.pz + sin(L.rx) * len;
-        q[hoof].py = q[shin].py; q[hoof].pz = q[shin].pz;
+      const q = m.parts, adult = !a.child, mule = a.horseType === 1 || a.horseType === 2;
+      const saddled = adult && !!a.saddled, ridden = !!a.hasRider;
+      for (const k of saddleParts) q[k].visible = saddled;
+      q.leftRein.visible = q.rightRein.visible = saddled && ridden;
+      q.muleLeftEar.visible = q.muleRightEar.visible = mule; q.leftEar.visible = q.rightEar.visible = !mule;
+      q.muleLeftChest.visible = q.muleRightChest.visible = adult && mule && !!a.chested;
+      const lsa = a.lsa, ls = a.ls;
+      const yaw = Math.max(-20, Math.min(20, a.yaw));
+      let pitch = a.pitch * D;
+      if (lsa > 0.2) pitch += cos(ls * 0.4) * 0.15 * lsa;
+      const graze = clamp(a.grazing), rear = clamp(a.rearing), down = 1 - rear, mouth = clamp(a.mouthOpen);
+      const t = a.age, g = cos(ls * 0.6662 + PI), walk = g * 0.8 * lsa, rest = 1 - Math.max(rear, graze);
+      q.head.rx = rear * (0.2617994 + pitch) + graze * 2.1816616 + rest * (0.5235988 + pitch);
+      q.head.ry = rear * yaw * D + rest * yaw * D;
+      q.head.py = rear * -6 + graze * 11 + rest * 4;
+      q.head.pz = rear * -1 + graze * -10 + rest * -10;
+      q.tailBase.py = rear * 9 + down * 3;
+      q.tailMiddle.pz = rear * 18 + down * 14;
+      q.muleRightChest.py = rear * 5.5 + down * 3;
+      q.muleRightChest.pz = rear * 15 + down * 10;
+      q.body.rx = rear * -0.7853982;
+      for (const k of ['leftEar', 'rightEar', 'muleLeftEar', 'muleRightEar', 'neck', 'mane']) {
+        q[k].py = q.head.py; q[k].pz = q.head.pz; q[k].rx = q.head.rx; q[k].ry = q.head.ry;
       }
-      const tailSwing = cos(a.ls * 0.6662) * 0.3 * a.lsa;
-      q.tailBase.ry = q.tailMiddle.ry = q.tailTip.ry = tailSwing;
+      q.upperJaw.py = 0.02; q.upperJaw.pz = 0.02 - mouth; q.upperJaw.rx = -0.09424778 * mouth; q.upperJaw.ry = 0;
+      q.lowerJaw.py = 0; q.lowerJaw.pz = mouth; q.lowerJaw.rx = 0.15707964 * mouth; q.lowerJaw.ry = 0;
+      q.muleLeftEar.rz = 0.2617994; q.muleRightEar.rz = -0.2617994;
+      q.muleLeftChest.rx = walk / 5; q.muleRightChest.rx = -walk / 5;
+      const lift = 0.2617994 * rear, paw = cos((t) * 0.6 + PI);
+      q.frontLeftLeg.py = q.frontRightLeg.py = -2 * rear + 9 * down;
+      q.frontLeftLeg.pz = q.frontRightLeg.pz = -2 * rear - 8 * down;
+      const shin = (leg, s, ang) => { q[s].py = q[leg].py + sin(PI / 2 + ang) * 7; q[s].pz = q[leg].pz + cos(-PI / 2 + ang) * 7; };
+      shin('backLeftLeg', 'backLeftShin', lift + down * -g * 0.5 * lsa);
+      shin('backRightLeg', 'backRightShin', lift + down * g * 0.5 * lsa);
+      const fl = (-1.0471976 + paw) * rear + walk * down, fr = (-1.0471976 - paw) * rear - walk * down;
+      shin('frontLeftLeg', 'frontLeftShin', fl); shin('frontRightLeg', 'frontRightShin', fr);
+      q.backLeftLeg.rx = lift - g * 0.5 * lsa * down;
+      q.backLeftShin.rx = q.backLeftHoof.rx = -0.08726646 * rear + (-g * 0.5 * lsa - Math.max(0, g * 0.5 * lsa)) * down;
+      q.backRightLeg.rx = lift + g * 0.5 * lsa * down;
+      q.backRightShin.rx = q.backRightHoof.rx = -0.08726646 * rear + (g * 0.5 * lsa - Math.max(0, -g * 0.5 * lsa)) * down;
+      q.frontLeftLeg.rx = fl;
+      q.frontLeftShin.rx = q.frontLeftHoof.rx = (fl + PI * Math.max(0, 0.2 + paw * 0.2)) * rear + (walk + Math.max(0, g * 0.5 * lsa)) * down;
+      q.frontRightLeg.rx = fr;
+      q.frontRightShin.rx = q.frontRightHoof.rx = (fr + PI * Math.max(0, 0.2 - paw * 0.2)) * rear + (-walk + Math.max(0, -g * 0.5 * lsa)) * down;
+      for (const k of ['backLeft', 'backRight', 'frontLeft', 'frontRight']) { q[k + 'Hoof'].py = q[k + 'Shin'].py; q[k + 'Hoof'].pz = q[k + 'Shin'].pz; }
+      if (a.saddled) {
+        q.saddle.py = rear * 0.5 + down * 2; q.saddle.pz = rear * 11 + down * 2;
+        for (const k of ['saddleFront', 'saddleBack', 'leftSaddleRope', 'rightSaddleRope', 'leftSaddleMetal', 'rightSaddleMetal']) { q[k].py = q.saddle.py; q[k].pz = q.saddle.pz; }
+        q.muleLeftChest.py = q.muleRightChest.py; q.muleLeftChest.pz = q.muleRightChest.pz;
+        q.saddle.rx = q.saddleFront.rx = q.saddleBack.rx = q.body.rx;
+        for (const k of ['leftRein', 'rightRein', 'faceRopes', 'leftFaceMetal', 'rightFaceMetal']) { q[k].py = q.head.py; q[k].pz = q.head.pz; q[k].ry = q.head.ry; }
+        q.leftRein.rx = q.rightRein.rx = pitch;
+        q.faceRopes.rx = q.leftFaceMetal.rx = q.rightFaceMetal.rx = q.head.rx;
+        const ropes = ['leftSaddleRope', 'leftSaddleMetal', 'rightSaddleRope', 'rightSaddleMetal'];
+        if (ridden) for (const k of ropes) { q[k].rx = -1.0471976; q[k].rz = 0; }
+        else for (const k of ropes) { q[k].rx = walk / 3; q[k].rz = k.startsWith('left') ? walk / 5 : -walk / 5; }
+      }
+      let tail = -1.3089969 + lsa * 1.5;
+      if (tail > 0) tail = 0;
+      if (a.tailWag) { q.tailBase.ry = cos(t * 0.7); tail = 0; } else q.tailBase.ry = 0;
+      for (const k of ['tailMiddle', 'tailTip']) { q[k].ry = q.tailBase.ry; q[k].py = q.tailBase.py; q[k].pz = q.tailBase.pz; }
+      q.tailBase.rx = tail; q.tailMiddle.rx = tail; q.tailTip.rx = -0.2617994 + tail;
     },
   };
 }
