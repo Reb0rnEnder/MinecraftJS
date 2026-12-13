@@ -941,6 +941,23 @@ export class EntityManager {
       e.prevLimbSwingAmount = e.limbSwingAmount;
       e.prevSwingProgress = e.swingProgress;
       e.ticks++;
+      // PolarBear.tick (client): the stand animation steps one tick toward 6 while standing, back toward 0 otherwise
+      if (e.type === 'polar_bear') { e.standO = e.standT || 0; e.standT = Math.max(0, Math.min(6, e.standO + (e.standing ? 1 : -1))); }
+      // AbstractHorse: a random 1-in-200 tail swish (moveTail) lasts 8 ticks (tailCounter)
+      if (e.horseFlags !== undefined) {
+        if (Math.random() * 200 < 1) e.tailCounter = 1;
+        if (e.tailCounter > 0 && ++e.tailCounter > 8) e.tailCounter = 0;
+        e.tailWag = (e.tailCounter || 0) !== 0;
+        // onUpdate: eating (headLean), rearing and open-mouth amounts ease toward their flags
+        const f = e.horseFlags || 0, F = Math.fround;
+        e.eatAnimO = e.eatAnim || 0; e.eatAnim = e.eatAnimO;
+        e.eatAnim = f & 32 ? Math.min(1, F(e.eatAnim + F(F((1 - e.eatAnim) * F(0.4)) + F(0.05)))) : Math.max(0, F(e.eatAnim + F(F((0 - e.eatAnim) * F(0.4)) - F(0.05))));
+        e.standAnimO = e.standAnim || 0; e.standAnim = e.standAnimO;
+        if (f & 64) { e.eatAnimO = e.eatAnim = 0; e.standAnim = Math.min(1, F(e.standAnim + F(F((1 - e.standAnim) * F(0.4)) + F(0.05)))); }
+        else e.standAnim = Math.max(0, F(e.standAnim + F(F(F(F(F(F(0.8) * e.standAnim) * e.standAnim) * e.standAnim) - e.standAnim) * F(0.6)) - F(0.05)));
+        e.mouthAnimO = e.mouthAnim || 0; e.mouthAnim = e.mouthAnimO;
+        e.mouthAnim = f & 128 ? Math.min(1, F(e.mouthAnim + F(F((1 - e.mouthAnim) * F(0.7)) + F(0.05)))) : Math.max(0, F(e.mouthAnim + F(F((0 - e.mouthAnim) * F(0.7)) - F(0.05))));
+      }
       // Cat.handleLieDown / updateRelaxStateOneAmount: lying beside the owner and the relaxed head ease in and out
       if (e.entityName === 'cat') {
         e.catLieO = e.catLie || 0; e.catLieTailO = e.catLieTail || 0; e.catRelaxO = e.catRelax || 0;
