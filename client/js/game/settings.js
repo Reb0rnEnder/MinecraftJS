@@ -13,7 +13,7 @@ export const DEFAULT_KEYS = {
 };
 
 const DEFAULTS = {
-  preloadTextures:false,microprofiler:false,microprofilerOverlay:'compact',hideBundleTutorial:false,skipUndisplayedFrames:true,functionKeyChords:false,functionKeyChordsReset:1,zoomEnabled:true,dynamicLights:true,dynamicLightsOthers:true,fullBright:false,
+  preloadTextures:false,microprofiler:false,microprofilerOverlay:'compact',hideBundleTutorial:false,skipUndisplayedFrames:true,functionKeyChords:false,functionKeyChordsReset:1,zoomEnabled:true,dynamicLights:true,dynamicLightsOthers:true,fullBright:false,hdrHighlights:0,
   skipMultiplayerWarning: false,
   darkMojangStudiosBackground: false,
   fov: 70,

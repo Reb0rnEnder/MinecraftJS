@@ -297,6 +297,7 @@ export class WebGPUDevice {
     this.ctx = canvas.getContext('webgpu');
     this.format = navigator.gpu.getPreferredCanvasFormat();
     this.ctx.configure({ device, format: this.format, alphaMode: 'opaque', usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC });
+    this.hdrActive = false;
     this.width = canvas.width;
     this.height = canvas.height;
     this.modules = {};
@@ -413,6 +414,52 @@ export class WebGPUDevice {
 
   copyDepth(from,to){if(this.pass)this.pass.end();this.pass=null;this.encoder.copyTextureToTexture({texture:from.depthTex},{texture:to.depthTex},[from.width,from.height]);this._beginPass(null,false);}
   compositeTransparency(layers,output){compositeWebGPU(this,layers,output);}
+
+  // MinecraftJS extra: extended-range (HDR) output. The canvas becomes rgba16float with toneMapping 'extended'
+  // (Chrome/Edge 129+), so values above 1 are shown brighter than SDR white on an HDR display. Call between frames.
+  // Returns whether the browser accepted extended range.
+  setHdr(on) {
+    const sdr = navigator.gpu.getPreferredCanvasFormat(), usage = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC;
+    const configure = (format, extended) => this.ctx.configure({ device: this.device, format, alphaMode: 'opaque', usage, ...(extended ? { toneMapping: { mode: 'extended' } } : {}) });
+    let active = false;
+    if (on) {
+      try {
+        configure('rgba16float', true);
+        const cfg = this.ctx.getConfiguration?.();
+        active = !cfg || cfg.toneMapping?.mode === 'extended'; // browsers without toneMapping drop the member
+      } catch (e) { console.warn('HDR canvas unavailable', e.message); }
+    }
+    if (!active && (on || this.hdrActive)) configure(sdr, false);
+    this.hdrActive = active;
+    this.format = active ? 'rgba16float' : sdr;
+    return active;
+  }
+
+  // Inverse tone map of what has been drawn so far (the world, before the HUD): linear highlights above `knee`
+  // luminance are scaled up to `peak` times SDR white, keeping hue. Everything drawn afterwards stays SDR.
+  hdrExpand(peak, knee = 0.5) {
+    if (!this.hdrActive || !this.encoder || !(peak > 1)) return;
+    if (this.pass) this.pass.end();
+    this.pass = null;
+    const gpu = this.device, w = this.colorTex.width, h = this.colorTex.height;
+    let c = this.hdrPass;
+    if (!c) {
+      const module = gpu.createShaderModule({ code: HDR_EXPAND_WGSL });
+      c = this.hdrPass = { pipeline: gpu.createRenderPipeline({ layout: 'auto', vertex: { module, entryPoint: 'vs' }, fragment: { module, entryPoint: 'fs', targets: [{ format: 'rgba16float' }] }, primitive: { topology: 'triangle-list' } }),
+        buf: gpu.createBuffer({ size: 16, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST }), tex: null, group: null, peak: 0, knee: 0 };
+    }
+    if (!c.tex || c.tex.width !== w || c.tex.height !== h) {
+      if (c.tex) this.deferredDestroy.push(c.tex);
+      c.tex = gpu.createTexture({ size: [w, h], format: 'rgba16float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.COPY_DST });
+      c.group = gpu.createBindGroup({ layout: c.pipeline.getBindGroupLayout(0), entries: [{ binding: 0, resource: c.tex.createView() }, { binding: 1, resource: { buffer: c.buf } }] });
+    }
+    if (c.peak !== peak || c.knee !== knee) { gpu.queue.writeBuffer(c.buf, 0, new Float32Array([peak, knee, 0, 0])); c.peak = peak; c.knee = knee; }
+    this.encoder.copyTextureToTexture({ texture: this.colorTex }, { texture: c.tex }, [w, h]);
+    const pass = this.encoder.beginRenderPass({ colorAttachments: [{ view: this.colorView, loadOp: 'load', storeOp: 'store' }] });
+    pass.setPipeline(c.pipeline); pass.setBindGroup(0, c.group); pass.draw(3); pass.end();
+    this.target = null;
+    this._beginPass(null, false);
+  }
 
   // Draw into a render target (null = the screen). clear = [r, g, b, a] clears colour + depth.
   setRenderTarget(t, clear) {
@@ -603,8 +650,8 @@ export class WebGPUDevice {
     if (this.globalCount) q.writeBuffer(this.globalBuf, 0, this.globalData.buffer, 0, this.globalCount * GLOBAL_STRIDE);
     let readback = null;
     if (this.captureWaiters.length) {
-      const bpr = Math.ceil(this.width * 4 / 256) * 256;
-      readback = { buf: this.device.createBuffer({ size: bpr * this.height, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ }), bpr, w: this.width, h: this.height, waiters: this.captureWaiters.splice(0) };
+      const bpr = Math.ceil(this.width * (this.hdrActive ? 8 : 4) / 256) * 256;
+      readback = { buf: this.device.createBuffer({ size: bpr * this.height, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ }), bpr, w: this.width, h: this.height, half: this.hdrActive, waiters: this.captureWaiters.splice(0) };
       this.encoder.copyTextureToBuffer({ texture: this.colorTex }, { buffer: readback.buf, bytesPerRow: bpr }, [this.width, this.height]);
     }
     q.submit([this.encoder.finish()]);
@@ -629,7 +676,15 @@ export class WebGPUDevice {
     const src = new Uint8Array(r.buf.getMappedRange());
     const out = new Uint8Array(r.w * r.h * 4);
     const bgra = this.format.startsWith('bgra');
-    for (let y = 0; y < r.h; y++) {
+    if (r.half) {
+      // rgba16float (HDR canvas): screenshots keep the SDR range, highlights clip at white
+      const h16 = new Uint16Array(src.buffer, src.byteOffset, src.byteLength >> 1);
+      for (let y = 0; y < r.h; y++) for (let x = 0; x < r.w; x++) {
+        const s = (y * r.bpr >> 1) + x * 4, o = (y * r.w + x) * 4;
+        for (let k = 0; k < 3; k++) out[o + k] = Math.round(Math.min(1, Math.max(0, halfToFloat(h16[s + k]))) * 255);
+        out[o + 3] = 255;
+      }
+    } else for (let y = 0; y < r.h; y++) {
       for (let x = 0; x < r.w; x++) {
         const s = y * r.bpr + x * 4, o = (y * r.w + x) * 4;
         out[o] = src[s + (bgra ? 2 : 0)]; out[o + 1] = src[s + 1]; out[o + 2] = src[s + (bgra ? 0 : 2)]; out[o + 3] = 255;
@@ -642,6 +697,27 @@ export class WebGPUDevice {
 
   capture() { return new Promise((res) => this.captureWaiters.push(res)); }
 }
+
+function halfToFloat(h) {
+  const e = (h >> 10) & 31, f = h & 1023, sign = h & 32768 ? -1 : 1;
+  if (e === 0) return sign * f * 2 ** -24;
+  if (e === 31) return f ? NaN : sign * Infinity;
+  return sign * (1 + f / 1024) * 2 ** (e - 15);
+}
+
+// HDR highlight expansion: sRGB-encoded SDR in, extended-range sRGB out (the canvas colour space is 'srgb').
+const HDR_EXPAND_WGSL = `
+@group(0) @binding(0) var src: texture_2d<f32>;
+struct P { peak: f32, knee: f32, a: f32, b: f32 };
+@group(0) @binding(1) var<uniform> p: P;
+@vertex fn vs(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f { let q = vec2f(f32((i << 1u) & 2u), f32(i & 2u)); return vec4f(q * 2.0 - 1.0, 0.0, 1.0); }
+fn toLinear(c: vec3f) -> vec3f { return select(pow((c + 0.055) / 1.055, vec3f(2.4)), c / 12.92, c <= vec3f(0.04045)); }
+fn toSrgb(l: vec3f) -> vec3f { return select(1.055 * pow(l, vec3f(1.0 / 2.4)) - 0.055, l * 12.92, l <= vec3f(0.0031308)); }
+@fragment fn fs(@builtin(position) pos: vec4f) -> @location(0) vec4f {
+  let l = toLinear(clamp(textureLoad(src, vec2i(pos.xy), 0).rgb, vec3f(0.0), vec3f(1.0)));
+  let t = smoothstep(p.knee, 1.0, dot(l, vec3f(0.2126, 0.7152, 0.0722)));
+  return vec4f(toSrgb(l * (1.0 + (p.peak - 1.0) * t * t)), 1.0);
+}`;
 
 const IDENTITY = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1]);
 const ZERO16 = new Float32Array(16);
