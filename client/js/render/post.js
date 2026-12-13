@@ -136,8 +136,11 @@ export class PostChain {
   // ShaderGroup.createBindFramebuffers: every target at the screen size (or its own size)
   _resize() {
     const d = this.device, W = d.width, H = d.height;
-    if (W === this.width && H === this.height && this.main) return;
-    this.width = W; this.height = H;
+    // a captured screen copy must match the screen's format (it changes when HDR output is switched)
+    if (W === this.width && H === this.height && this.main && (!this.captureScreen || this.mainFormat === d.format)) return;
+    this.width = W; this.height = H; this.mainFormat = d.format;
+    for (const t of this.targets.values()) d.destroyTexture(t);
+    this.targets.clear();
     for (const t of this.targets.values()) d.destroyTexture(t);
     this.targets.clear();
     if (this.main) d.destroyTexture(this.main);
