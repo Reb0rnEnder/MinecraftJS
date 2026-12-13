@@ -219,6 +219,11 @@ export class Interaction {
   // ItemInHandRenderer.tick: a hand keeps showing its stack while ItemStack.matches (item, count, components) or
   // while it is the same stack object changed in place (eating shrinks it); otherwise it lowers, switches to the new
   // stack below 0.1 and rises again. The main hand also follows the attack cooldown (strength cubed).
+  // LocalPlayer.isHandsBusy: set while a movement key steers the boat being ridden
+  handsBusy() {
+    const r = this.game.player.ridingEntity, inp = this.game.input;
+    return !!(r && r.kind === 'boat' && ['forward', 'back', 'left', 'right'].some((k) => inp.isDown(k)));
+  }
   updateEquip() {
     this.prevEquipProgress = this.equipProgress;
     this.prevEquipProgressOff = this.equipProgressOff;
@@ -231,8 +236,13 @@ export class Interaction {
     const mainSame = keep(this._mainRef, this._mainSnap, main), offSame = keep(this._offRef, this._offSnap, off);
     if (mainSame) { this._mainRef = main; this._mainSnap = main && copy(main); }
     if (offSame) { this._offRef = off; this._offSnap = off && copy(off); }
-    this.equipProgress += clamp((mainSame ? f * f * f : 0) - this.equipProgress);
-    this.equipProgressOff += clamp((offSame ? 1 : 0) - this.equipProgressOff);
+    if (this.handsBusy()) { // both hands drop while paddling
+      this.equipProgress = Math.max(0, Math.min(1, this.equipProgress - 0.4));
+      this.equipProgressOff = Math.max(0, Math.min(1, this.equipProgressOff - 0.4));
+    } else {
+      this.equipProgress += clamp((mainSame ? f * f * f : 0) - this.equipProgress);
+      this.equipProgressOff += clamp((offSame ? 1 : 0) - this.equipProgressOff);
+    }
     if (this.equipProgress < 0.1) { this._mainRef = main; this._mainSnap = main && copy(main); }
     if (this.equipProgressOff < 0.1) { this._offRef = off; this._offSnap = off && copy(off); }
   }
@@ -247,7 +257,7 @@ export class Interaction {
   clickMouse() {
     const g = this.game;
     if (this.leftClickCounter > 0) return;
-    if (g.player.ridingEntity && g.player.ridingEntity.kind === 'boat') return; // isRowingBoat
+    if (this.handsBusy()) return; // isHandsBusy
     const t = this.target;
     let miss = !t;
     if (t && t.type === 'entity') this.attackEntity(t.entity);
@@ -526,7 +536,7 @@ export class Interaction {
     const g = this.game;
     if (this.isHitting) return;
     this.rightClickDelay = 4;
-    if (g.player.ridingEntity && g.player.ridingEntity.kind === 'boat') return; // isRowingBoat
+    if (this.handsBusy()) return; // isHandsBusy
     const t = this.target;
     for (let hand = 0; hand < 2; hand++) {
       const stack = g.inventory.getHand(hand);
