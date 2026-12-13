@@ -554,8 +554,10 @@ export class EntityManager {
     if (e.type === 95 && e.kind === 'mob' && wolfShakeEvent(e, p.entityStatus)) return;
     switch (p.entityStatus) {
       case 19: if(isSquid(e)){if(!e.squid)initSquid(e);e.squid.phase=0;}break;
-      case 2: e.hurtTime = 10; g.sound.playEntityHurt(e); break;
-      case 3: e.dead = true; e.health = 0; g.sound.playEntityDeath(e); break;
+      // the hurt / death sounds of other entities arrive as server sound packets; the client-side playSound in
+      // handleStatusUpdate / handleEntityEvent is silent for them (only the local player hears its own locally)
+      case 2: e.hurtTime = 10; break;
+      case 3: e.dead = true; e.health = 0; break;
       case 4: if (e.entityName === 'evoker_fangs') e.fangsActive = true; break;
       case 6: g.particles.entityEffect(e, 'smoke'); break;
       case 7: g.particles.entityEffect(e, 'heart'); break;
@@ -736,16 +738,7 @@ export class EntityManager {
     for (let i = 0; i < 2; i++) {
       if (e.paddleState[i]) {
         const pp = e.paddlePositions[i];
-        if (pp % (Math.PI * 2) <= Math.PI / 4 && (pp + 0.39269909262657166) % (Math.PI * 2) >= Math.PI / 4) {
-          // EntityBoat.getPaddleSound: water while floating / submerged, land on the ground, none in the air
-          const ctl = this.game.vehicle && this.game.vehicle.e === e ? this.game.vehicle : null;
-          let snd;
-          if (ctl) snd = ctl.status === 'land' ? 'entity.boat.paddle_land' : ctl.status === 'air' ? null : 'entity.boat.paddle_water';
-          else {
-            snd = isPointInFluid(this.game.world, e.x, e.y + 0.1, e.z) ? 'entity.boat.paddle_water' : 'entity.boat.paddle_land';
-          }
-          if (snd) this.game.sound.play(snd, e.x, e.y, e.z, 1, 0.8 + 0.4 * Math.random());
-        }
+        // Boat.tick plays the paddle sound with level.playSound(null, ...): silent on the client, the server sends it
         e.paddlePositions[i] = Math.fround(pp + 0.39269909262657166);
       } else e.paddlePositions[i] = 0;
     }

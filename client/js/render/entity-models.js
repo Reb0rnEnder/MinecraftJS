@@ -869,11 +869,13 @@ export function drowned(outer = false) {
     const p = m.parts, sw = Math.max(0, a.swing);
     const f = sin(sw * PI), g = sin((1 - (1 - sw) ** 2) * PI);
     p.rightArm.ry = -(0.1 - f * 0.6); p.leftArm.ry = -p.rightArm.ry;
-    p.rightArm.rx = p.leftArm.rx = -PI / (a.armsRaised ? 1.5 : 2.25) - f * 1.2 + g * 0.4;
+    // animateZombieArms: raised while aggressive, the swing adds f*1.2 - g*0.4
+    p.rightArm.rx = p.leftArm.rx = -PI / (a.armsRaised || a.aggressive ? 1.5 : 2.25) + f * 1.2 - g * 0.4;
     p.rightArm.rz = cos(a.age * 0.09) * 0.05 + 0.05; p.leftArm.rz = -p.rightArm.rz;
     p.rightArm.rx += sin(a.age * 0.067) * 0.05; p.leftArm.rx -= sin(a.age * 0.067) * 0.05;
-    const rightSpear = a.rightPose === 'spear' || (a.throwing && !a.leftHanded);
-    const leftSpear = a.leftPose === 'spear' || (a.throwing && a.leftHanded);
+    // DrownedModel.prepareMobModel: THROW_SPEAR only for a main-hand trident while aggressive, every other pose is EMPTY
+    const rightSpear = !!a.throwing && !a.leftHanded;
+    const leftSpear = !!a.throwing && !!a.leftHanded;
     if (rightSpear) { p.rightArm.rx = p.rightArm.rx * 0.5 - PI; p.rightArm.ry = 0; }
     if (leftSpear) { p.leftArm.rx = p.leftArm.rx * 0.5 - PI; p.leftArm.ry = 0; }
     const swim = clamp(a.swimAmount ?? (a.swimming ? 1 : 0));
