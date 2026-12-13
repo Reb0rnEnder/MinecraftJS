@@ -424,8 +424,10 @@ export class EntityManager {
     if (e.type === 95 && e.kind === 'mob' && wolfShakeEvent(e, p.entityStatus)) return;
     switch (p.entityStatus) {
       case 19: if(isSquid(e)){if(!e.squid)initSquid(e);e.squid.phase=0;}break;
-      case 2: e.hurtTime = 10; g.sound.playEntityHurt(e); break;
-      case 3: e.dead = true; e.health = 0; g.sound.playEntityDeath(e); break;
+      // the hurt / death sounds of other entities arrive as server sound packets; the client-side playSound in
+      // handleStatusUpdate / handleEntityEvent is silent for them (only the local player hears its own locally)
+      case 2: e.hurtTime = 10; break;
+      case 3: e.dead = true; e.health = 0; break;
       case 6: g.particles.entityEffect(e, 'smoke'); break;
       case 7: g.particles.entityEffect(e, 'heart'); break;
       case 10: e.eatingGrass = 40; break;

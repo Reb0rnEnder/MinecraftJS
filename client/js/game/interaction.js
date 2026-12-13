@@ -123,7 +123,7 @@ export class Interaction {
         this.player.usingItem = false;
         this.useTicks = 0;
       }
-      if (held && (g.items.useAction(held) === 'eat' || g.items.useAction(held) === 'drink') && this.useTicks > 4 && this.useTicks % 4 === 0) {
+      if (held && (g.items.useAction(held) === 'eat' || g.items.useAction(held) === 'drink') && useEffectDue(g, held, dur, this.useTicks)) {
         consumeEffect(g,held);
       }
     } else {
@@ -134,6 +134,8 @@ export class Interaction {
         if (code === k.pickItem) this.middleClick();
       }
       if (useDown && this.rightClickDelay === 0 && !this.player.usingItem) this.rightClickMouse();
+      // the use effects are also checked on the tick the use starts (the entity update runs after the clicks)
+      if (this.player.usingItem) { const held = g.inventory.held(); if (held && ['eat', 'drink'].includes(g.items.useAction(held)) && useEffectDue(g, held, g.items.useDuration(held), 0)) consumeEffect(g, held); }
     }
     this.sendClickBlockToController(attackDown);
     this.lastHeld = g.inventory.held();
@@ -820,4 +822,12 @@ export function pickBlockItem(state, game) {
   if (b.name === 'double_plant') damage = m & 7;
   if (b.name === 'quartz_block') damage = m >= 2 ? 2 : m;
   return { id, count: 1, damage };
+}
+
+// Eat particles / drink sound during use. elapsed = our useTicks; the native remaining count at that check is
+// duration - elapsed (the client counts down in the entity update, after this tick's clicks)
+function useEffectDue(g, held, duration, elapsed) {
+  const remaining = duration - elapsed;
+  // updateActiveHand / EntityPlayer.onUpdate: the last 25 ticks, every 4th remaining tick
+  return remaining <= 25 && remaining % 4 === 0;
 }
