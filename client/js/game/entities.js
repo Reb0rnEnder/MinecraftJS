@@ -1102,6 +1102,14 @@ export class EntityManager {
       e.prevLimbSwingAmount = e.limbSwingAmount;
       e.prevSwingProgress = e.swingProgress;
       e.ticks++;
+      // PolarBear.tick (client): the stand animation steps one tick toward 6 while standing, back toward 0 otherwise
+      if (e.type === 'polar_bear') { e.standO = e.standT || 0; e.standT = Math.max(0, Math.min(6, e.standO + (e.standing ? 1 : -1))); }
+      // AbstractHorse: a random 1-in-200 tail swish (moveTail) lasts 8 ticks (tailCounter)
+      if (e.horseFlags !== undefined) {
+        if (Math.random() * 200 < 1) e.tailCounter = 1;
+        if (e.tailCounter > 0 && ++e.tailCounter > 8) e.tailCounter = 0;
+        e.tailWag = (e.tailCounter || 0) !== 0;
+      }
       // Cat.handleLieDown / updateRelaxStateOneAmount: lying beside the owner and the relaxed head ease in and out
       if (e.entityName === 'cat') {
         e.catLieO = e.catLie || 0; e.catLieTailO = e.catLieTail || 0; e.catRelaxO = e.catRelax || 0;

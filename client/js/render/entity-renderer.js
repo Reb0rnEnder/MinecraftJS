@@ -1502,7 +1502,7 @@ export class EntityRenderer {
       inWater: isPointInFluid(g.world, e.x, e.y + e.height / 2, e.z),
       swimming: !e.sleeping && !!e.swimming, swimAmount: e.sleeping ? 0 : swimAmount, armsRaised: !!e.armsRaised,
       // AbstractHorse.getStandAnim / getEatAnim / getMouthAnim(partialTick)
-      rearing: e.type === 'polar_bear' ? (e.standing ? 1 : 0) : (e.standAnimO ?? 0) + ((e.standAnim ?? 0) - (e.standAnimO ?? 0)) * partial,
+      rearing: e.type === 'polar_bear' ? ((e.standO ?? 0) + ((e.standT ?? 0) - (e.standO ?? 0)) * partial) / 6 : (e.standAnimO ?? 0) + ((e.standAnim ?? 0) - (e.standAnimO ?? 0)) * partial,
       grazing: (e.eatAnimO ?? 0) + ((e.eatAnim ?? 0) - (e.eatAnimO ?? 0)) * partial,
       mouthOpen: (e.mouthAnimO ?? 0) + ((e.mouthAnim ?? 0) - (e.mouthAnimO ?? 0)) * partial,
       chested: !!e.horseChest, hasRider: e.passenger >= 0, tailWag: !!e.tailWag,
