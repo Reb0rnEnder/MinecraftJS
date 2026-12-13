@@ -167,7 +167,7 @@ export class HandRenderer {
     this.content.matrix = base;
     const ra = mat4.create(); R(ra, 54, 0, 1, 0); R(ra, 64, 1, 0, 0); R(ra, -62, 0, 0, 1); T(ra, 0.25, -0.85, 0.75);
     arms.right.matrix = ra;
-    const la = mat4.create(); R(la, 42, 0, 1, 0); R(la, -55, 0, 0, 1); T(la, -0.3, -1.1, 0.45);
+    const la = mat4.create(); R(la, 92, 0, 1, 0); R(la, 45, 1, 0, 0); R(la, 41, 0, 0, 1); T(la, -0.3, -1.1, 0.45); // ItemRenderer.renderLeftArm
     arms.left.matrix = la;
     const mm = mat4.create();
     const f4 = sin(sw * sw * Math.PI), f5 = sin(sqrt(sw) * Math.PI);
@@ -288,7 +288,8 @@ export class HandRenderer {
         const maxDur = g.items.useDuration(held);
         const inUse = maxDur - it.useTicks;
         if (act === 'eat' || act === 'drink') {
-          const f = inUse - partial + 1;
+          // native itemInUseCount = maxDur - useTicks - 1 here (input runs before updateEntities), so count - partial + 1
+          const f = inUse - partial;
           const f1 = f / maxDur;
           let f2 = Math.abs(cos(f / 4 * Math.PI) * 0.1);
           if (f1 >= 0.8) f2 = 0;
