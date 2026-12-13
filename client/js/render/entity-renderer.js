@@ -454,6 +454,8 @@ export class EntityRenderer {
       if (e.type === 100) {
         const markings = ['', 'white', 'whitefield', 'whitedots', 'blackdots'][((e.horseVariant || 0) >> 8) & 0xff];
         if (markings && (e.horseType || 0) === 0) addLayer(M.horse(), 'entity/horse/horse_markings_' + markings + '.png');
+        // RenderHorse's LayeredTexture: the armour texture is composited over the horse (no inflated model)
+        if ((e.horseType || 0) === 0) v.horseArmor = addLayer(M.horse(), 'entity/horse/armor/horse_armor_iron.png');
       }
       if (e.type === 51 || e.type === 53 || e.type === 54 || e.type === 57) this._addArmorLayers(v, e);
       if (e.type === 96) v.mushroomLayer = true;
@@ -1082,6 +1084,9 @@ export class EntityRenderer {
       aimedBow: e.kind === 'mob' && e.type === 51 ? !!(held && held.id === 261) : !!(e.usingItem && held && held.id === 261),
       onGround: e.onGround, eatingGrass: e.eatingGrass || 0, sitting: e.sitting, sprinting: !!e.sprinting, angry: e.angry, hanging: e.hanging,
       carrying: !!e.carried, screaming: e.screaming, horseType: e.horseType, saddled: !!(e.horseFlags & 4) || e.saddled,
+      // AbstractHorse.getGrassEatingAmount / getRearingAmount / getMouthOpennessAngle (interpolated tick values)
+      grazing: (e.eatAnimO ?? 0) + ((e.eatAnim ?? 0) - (e.eatAnimO ?? 0)) * partial, mouthOpen: (e.mouthAnimO ?? 0) + ((e.mouthAnim ?? 0) - (e.mouthAnimO ?? 0)) * partial,
+      hasRider: e.passenger >= 0, tailWag: !!e.tailWag, rearing: (e.standAnimO ?? 0) + ((e.standAnim ?? 0) - (e.standAnimO ?? 0)) * partial, chested: !!(e.horseFlags & 8), child: !!e.child,
       tailRotation: wolfTailAngle(e),
       // ModelWolf / WolfModel: begging head tilt plus the wet shake rolling head, mane, body and tail
       headRoll: e.type === 95 ? wolfHeadRoll(e, partial) + wolfBodyRoll(e, partial, 0) : 0,
@@ -1136,6 +1141,11 @@ export class EntityRenderer {
     if (v.wool) v.wool.obj.visible = !e.sheared && !e.invisible;
     if (v.wool) { const c = FLEECE[e.fleece || 0]; v.wool.mat.params.setTint(c[0], c[1], c[2], 1); }
     if (v.saddle) v.saddle.obj.visible = !!e.saddled;
+    if (v.horseArmor) { // HorseArmorType: 1 iron, 2 gold, 3 diamond
+      const armor = ['', 'iron', 'gold', 'diamond'][e.horseArmor | 0];
+      v.horseArmor.obj.visible = !!armor && !e.invisible;
+      if (armor) v.horseArmor.mat.tex = 'entity/horse/armor/horse_armor_' + armor + '.png';
+    }
     if (v.mushroomBack) { const vis = !e.child && !e.invisible; v.mushroomBack.visible = vis; if (v.mushroomHead) v.mushroomHead.visible = vis; }
     if (v.witherAura) {
       // shown while the wither is at or below half health; texture offset cos(t * 0.02) * 3, t * 0.01, tinted 0.5
