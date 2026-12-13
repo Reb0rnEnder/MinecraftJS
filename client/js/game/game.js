@@ -473,6 +473,8 @@ export class Game {
 
   // Graphics options that affect meshing (fancy leaves, smooth lighting)
   applyGraphicsSettings(initial = false) {
+    // MinecraftJS extra: HDR canvas (WebGPU only); the highlight boost itself runs before the HUD each frame
+    if (this.device.setHdr && (this.settings.hdrHighlights > 1) !== !!this.device.hdrActive) this.device.setHdr(this.settings.hdrHighlights > 1);
     const s = this.settings;
     if(this._distantTextures===false&&s.animateDistantTextures!==false&&this.assets.atlasTexture)this.device.updateTexture(this.assets.atlasTexture,this.assets.atlas.data);
     this._distantTextures=s.animateDistantTextures!==false;
@@ -1810,6 +1812,7 @@ export class Game {
     r.render(hand, post || packPost);
     if(packPost)packPost.render();
     if (post) post.render(r.lightmap, ((this.ticks + partial) % 20) / 20);
+    if (this.device.hdrActive) this.device.hdrExpand(this.settings.hdrHighlights);
     this.profiler.endStart('gui');
     gui.begin();
     this.hud.render(gui,partial,{underwater,inLava,portal});
