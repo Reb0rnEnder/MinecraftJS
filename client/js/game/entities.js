@@ -608,10 +608,14 @@ export class EntityManager {
     if (e.type === 95 && e.kind === 'mob' && wolfShakeEvent(e, p.entityStatus)) return;
     switch (p.entityStatus) {
       case 19: if(isSquid(e)){if(!e.squid)initSquid(e);e.squid.phase=0;}break;
-      case 2: e.hurtTime = 10; g.sound.playEntityHurt(e); break;
-      case 3: e.dead = true; e.health = 0; g.sound.playEntityDeath(e); break;
-      case 4: if (e.entityName === 'evoker_fangs') e.fangsActive = true;
-        else if(['hoglin','zoglin'].includes(e.entityName)){e.attackTicks=10;g.sound.play('entity.'+e.entityName+'.attack',e.x,e.y,e.z,1,e.child?1.4:1);}break;
+      // the hurt / death sounds of other entities arrive as server sound packets; the client-side playSound in
+      // handleStatusUpdate / handleEntityEvent is silent for them (only the local player hears its own locally)
+      case 2: e.hurtTime = 10; break;
+      case 3: e.dead = true; e.health = 0; break;
+      case 4: if (e.entityName === 'ravager') e.ravagerAttack = 10; // Ravager.handleEntityEvent (its attack sound is a server packet)
+        if (e.entityName === 'evoker_fangs') e.fangsActive = true;
+        else if(['hoglin','zoglin'].includes(e.entityName))e.attackTicks=10;break; // the attack sound is a server packet
+      case 39: if (e.entityName === 'ravager') e.ravagerStun = 40; break;
       case 6: g.particles.entityEffect(e, 'smoke'); break;
       case 7: g.particles.entityEffect(e, 'heart'); break;
       case 10: e.eatingGrass = 40; break;
@@ -801,16 +805,7 @@ export class EntityManager {
     for (let i = 0; i < 2; i++) {
       if (e.paddleState[i]) {
         const pp = e.paddlePositions[i];
-        if (pp % (Math.PI * 2) <= Math.PI / 4 && (pp + 0.39269909262657166) % (Math.PI * 2) >= Math.PI / 4) {
-          // EntityBoat.getPaddleSound: water while floating / submerged, land on the ground, none in the air
-          const ctl = this.game.vehicle && this.game.vehicle.e === e ? this.game.vehicle : null;
-          let snd;
-          if (ctl) snd = ctl.status === 'land' ? 'entity.boat.paddle_land' : ctl.status === 'air' ? null : 'entity.boat.paddle_water';
-          else {
-            snd = isPointInFluid(this.game.world, e.x, e.y + 0.1, e.z) ? 'entity.boat.paddle_water' : 'entity.boat.paddle_land';
-          }
-          if (snd) this.game.sound.play(snd, e.x, e.y, e.z, 1, 0.8 + 0.4 * Math.random());
-        }
+        // Boat.tick plays the paddle sound with level.playSound(null, ...): silent on the client, the server sends it
         e.paddlePositions[i] = Math.fround(pp + 0.39269909262657166);
       } else e.paddlePositions[i] = 0;
     }
@@ -1031,6 +1026,7 @@ export class EntityManager {
       if(e.attackTicks>0)e.attackTicks--;
       if(e.boosting&&++e.boostTicks>e.boostDuration)e.boosting=false;
       if (e.type === 95 && e.kind === 'mob') tickWolfShake(e, this._wolfWet(e), (dx, dz) => this.game.particles?.splash?.(e.x + dx, e.y + 0.8, e.z + dz, e.motionX || 0, e.motionY || 0, e.motionZ || 0));
+      if (e.entityName === 'ravager' && !e.dead) tickRavager(g, e);
       if (e.hurtTime > 0) e.hurtTime--;
       if (e.dead) {
         e.deathTime++;
@@ -1119,4 +1115,24 @@ export { MOB_NAMES };
     applyNativeSymbols(e, e.metadata || m);
     return result;
   };
+}
+
+// Ravager.aiStep (client side too): roar countdown with its poof burst, attack countdown, stun shake with particles and
+// the roar that follows it
+function tickRavager(g, e) {
+  if (e.ravagerRoar > 0 && --e.ravagerRoar === 10) {
+    // roar(): 40 poofs from the bounding box centre
+    const cy = e.y + (e.height || 2.2) / 2, gauss = () => { let u = 0, w = 0; while (!u) u = Math.random(); w = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * w); };
+    for (let i = 0; i < 40; i++) g.particles?.poof?.(e.x, cy, e.z, gauss() * 0.2, gauss() * 0.2, gauss() * 0.2);
+  }
+  if (e.ravagerAttack > 0) e.ravagerAttack--;
+  if (e.ravagerStun > 0) {
+    e.ravagerStun--;
+    if (Math.floor(Math.random() * 6) === 0) {
+      // stunEffect: behind the head, at the top of the box
+      const w = e.width || 1.95, body = (e.bodyYaw ?? e.yaw ?? 0) * Math.PI / 180;
+      g.particles?.spell?.(e.x - w * Math.sin(body) + (Math.random() * 0.6 - 0.3), e.y + (e.height || 2.2) - 0.3, e.z + w * Math.cos(body) + (Math.random() * 0.6 - 0.3), 0.4980392156862745, 0.5137254901960784, 0.5725490196078431, 0.4980392156862745, 0.5137254901960784, 0.5725490196078431);
+    }
+    if (e.ravagerStun === 0) e.ravagerRoar = 20; // the roar sound itself comes from the server
+  }
 }

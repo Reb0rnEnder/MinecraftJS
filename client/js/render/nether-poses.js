@@ -29,10 +29,11 @@ function swingWeapon(p,a){
 }
 export function animatePiglin(m,a,biped){
  biped(m,a);const p=m.parts,phase=a.age*.1+a.ls*.5,amount=.08+a.lsa*.4;
+ // PiglinModel.setupAnim (1.16: the first ear field, earRight, takes -pi/6 - cos(1.2f)*a; 1.17 swapped the names)
  p.earRight.rz=-.5235988-Math.cos(phase*1.2)*amount;p.earLeft.rz=.5235988+Math.cos(phase)*amount;
  if(a.zombified){
   const f=Math.sin(Math.max(0,a.swing)*PI),g=Math.sin((1-(1-Math.max(0,a.swing))**2)*PI),base=-PI/(a.aggressive?1.5:2.25);
-  p.leftArm.rz=p.rightArm.rz=0;p.leftArm.ry=-(.1-f*.6);p.rightArm.ry=.1-f*.6;
+  p.leftArm.rz=p.rightArm.rz=0;p.rightArm.ry=-(.1-f*.6);p.leftArm.ry=.1-f*.6; // animateZombieArms(leftArm, rightArm)
   p.leftArm.rx=p.rightArm.rx=base+f*1.2-g*.4;
   p.rightArm.rz+=Math.cos(a.age*.09)*.05+.05;p.leftArm.rz-=Math.cos(a.age*.09)*.05+.05;
   p.rightArm.rx+=Math.sin(a.age*.067)*.05;p.leftArm.rx-=Math.sin(a.age*.067)*.05;
