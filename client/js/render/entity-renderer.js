@@ -518,6 +518,8 @@ export class EntityRenderer {
       if (e.type === 100) {
         const markings = ['', 'white', 'whitefield', 'whitedots', 'blackdots'][((e.horseVariant || 0) >> 8) & 0xff];
         if (markings && (e.horseType || 0) === 0) addLayer(M.horse(), 'entity/horse/horse_markings_' + markings + '.png');
+        // RenderHorse's LayeredTexture: the armour texture is composited over the horse (no inflated model)
+        if ((e.horseType || 0) === 0) v.horseArmor = addLayer(M.horse(), 'entity/horse/armor/horse_armor_iron.png');
       }
       if (e.stray) addLayer(M.biped('strayOverlay'), 'entity/skeleton/stray_overlay.png');
       if (e.type === 'drowned') addLayer(M.drowned(true), 'entity/zombie/drowned_outer_layer.png', { cull: false });
@@ -1312,8 +1314,8 @@ export class EntityRenderer {
       entityId: e.id, child: !!e.child, leftHanded: !!e.leftHanded,
       inWater: isPointInFluid(g.world, e.x, e.y + e.height / 2, e.z),
       swimming: !!e.swimming, swimAmount, armsRaised: !!e.armsRaised,
-      rearing: e.type === 'polar_bear' ? (e.standing ? 1 : 0) : (e.horseFlags & 64 ? 1 : 0),
-      grazing: e.horseFlags & 32 ? 1 : 0, mouthOpen: e.horseFlags & 128 ? 1 : 0,
+      rearing: e.type === 'polar_bear' ? ((e.standO ?? 0) + ((e.standT ?? 0) - (e.standO ?? 0)) * partial) / 6 : (e.standAnimO ?? 0) + ((e.standAnim ?? 0) - (e.standAnimO ?? 0)) * partial,
+      grazing: (e.eatAnimO ?? 0) + ((e.eatAnim ?? 0) - (e.eatAnimO ?? 0)) * partial, mouthOpen: (e.mouthAnimO ?? 0) + ((e.mouthAnim ?? 0) - (e.mouthAnimO ?? 0)) * partial,
       chested: !!e.horseChest, hasRider: e.passenger >= 0, tailWag: !!e.tailWag,
       charging: !!e.charging, attacking: !!e.armsRaised, spellcasting: !!e.spell,
       aimedBow: e.type === 'illusioner' && !!e.armsRaised,
@@ -1384,6 +1386,11 @@ export class EntityRenderer {
     if (v.wool) v.wool.obj.visible = !e.sheared && !e.invisible;
     if (v.wool) { const c = FLEECE[e.fleece || 0]; v.wool.mat.params.setTint(c[0], c[1], c[2], 1); }
     if (v.saddle) v.saddle.obj.visible = !!e.saddled && !e.invisible;
+    if (v.horseArmor) { // HorseArmorType: 1 iron, 2 gold, 3 diamond
+      const armor = ['', 'iron', 'gold', 'diamond'][e.horseArmor | 0];
+      v.horseArmor.obj.visible = !!armor && !e.invisible;
+      if (armor) v.horseArmor.mat.tex = 'entity/horse/armor/horse_armor_' + armor + '.png';
+    }
     if (v.llamaDecor) {
       v.llamaDecor.obj.visible = !e.invisible && e.llamaCarpet >= 0 && e.llamaCarpet < ENTITY_DYES.length;
       v.llamaDecor.mat.tex = 'entity/llama/decor/' + (ENTITY_DYES[e.llamaCarpet] || 'white') + '.png';
