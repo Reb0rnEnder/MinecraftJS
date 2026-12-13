@@ -144,8 +144,9 @@ export class HandRenderer {
     const pitch = pl.prevPitch + (pl.pitch - pl.prevPitch) * partial, yaw = pl.prevYaw + (pl.yaw - pl.prevYaw) * partial;
     const armPitch = this.prevRenderArmPitch + (this.renderArmPitch - this.prevRenderArmPitch) * partial;
     const armYaw = this.prevRenderArmYaw + (this.renderArmYaw - this.prevRenderArmYaw) * partial;
-    R(base, (pitch - armPitch) * 0.1, 1, 0, 0);
-    R(base, (yaw - armYaw) * 0.1, 0, 1, 0);
+    // rotateArm: the current (not interpolated) rotation against the interpolated arm rotation
+    R(base, (pl.pitch - armPitch) * 0.1, 1, 0, 0);
+    R(base, (pl.yaw - armYaw) * 0.1, 0, 1, 0);
     this.content.matrix = base;
 
     // EntityLivingBase.getSwingProgress, applied to the hand that swung
@@ -154,9 +155,10 @@ export class HandRenderer {
     const swing = it.prevSwingProgress + sd * partial;
     const stacks = g.interaction?.shownHandStacks?.() ?? [g.inventory.held(), g.inventory.offhand];
     const primary = g.settings.mainHand === 'left' ? -1 : 1; // EnumHandSide of the main hand: 1 right, -1 left
+    // renderItemInFirstPerson: drawing a bow hides the other hand
     let drawMain = true, drawOff = true;
     if (pl.usingItem) {
-      const active = stacks[it.activeHand || 0];
+      const active = g.inventory.getHand ? g.inventory.getHand(it.activeHand || 0) : (it.activeHand ? g.inventory.offhand : g.inventory.held());
       if (active && active.id === 261) { drawMain = (it.activeHand || 0) === 0; drawOff = !drawMain; }
     }
     for (let hand = 0; hand < 2; hand++) {
@@ -242,7 +244,8 @@ export class HandRenderer {
       const maxDur = g.items.useDuration(stack);
       if (act === 'eat' || act === 'drink') {
         // transformEatFirstPerson
-        const f = maxDur - it.useTicks - partial + 1;
+        // transformEatFirstPerson: remaining - partial + 1; remaining is duration - useTicks - 1 (the use started this tick)
+        const f = maxDur - it.useTicks - partial;
         const f1 = f / maxDur;
         if (f1 < 0.8) mat4.translate(m, m, 0, Math.abs(cos(f / 4 * Math.PI) * 0.1), 0);
         const f3 = 1 - Math.pow(f1, 27);
