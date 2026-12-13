@@ -343,6 +343,19 @@ export function fox(){
 export function panda(){return jarAdapter('panda',QUADRUPED,(m,a)=>animateQuadruped(m,a),{quadruped:true,childY:8,childZ:4});}
 export function ravager(){return jarAdapter('ravager',['head','mouth','body','leg1','leg2','leg3','leg4','neck'],(m,a)=>{
   const p=m.parts;p.head.rx=a.pitch*D2R;p.head.ry=a.yaw*D2R;
+  // RavagerModel.prepareMobModel: the attack lunge, the stunned head shake and the roar open the mouth; at rest it is
+  // open by pi*0.01. The neck's own xRot persists between frames natively; it is 0 unless stunned.
+  const r=a.ravager||{},t=a.partial||0,attack=r.attack|0,stun=r.stun|0,roar=r.roar|0;
+  if(attack>0){
+    const x=attack-t,w=(Math.abs(x%10-5)-2.5)/2.5,f=(1+w)*.5,lunge=f*f*f*12; // Mth.triangleWave(x, 10)
+    p.neck.pz=-6.5+lunge;p.neck.py=-7;
+    p.mouth.rx=attack>5?Math.sin((-4+attack-t)/4)*PI*.4:.15707964*Math.sin(PI*(attack-t)/10);
+  }else{
+    const stunned=stun>0;
+    p.neck.px=stunned?Math.sin(stun/40*10)*3:0;p.neck.rx=stunned?.21991149:0;p.neck.py=-7+Math.sin(p.neck.rx);p.neck.pz=5.5;
+    p.mouth.rx=PI*(stunned?.05:.01);
+    if(!stunned&&roar>0)p.mouth.rx=1.5707964*Math.sin((20-roar-t)/20*PI*.25);
+  }
   for(const [key,phase] of [['leg1',0],['leg2',PI],['leg3',PI],['leg4',0]])p[key].rx=cos(a.ls*.6662+phase)*.4*a.lsa;
 });}
 
@@ -923,11 +936,13 @@ export function drowned(outer = false) {
     const p = m.parts, sw = Math.max(0, a.swing);
     const f = sin(sw * PI), g = sin((1 - (1 - sw) ** 2) * PI);
     p.rightArm.ry = -(0.1 - f * 0.6); p.leftArm.ry = -p.rightArm.ry;
-    p.rightArm.rx = p.leftArm.rx = -PI / (a.armsRaised ? 1.5 : 2.25) - f * 1.2 + g * 0.4;
+    // animateZombieArms: raised while aggressive, the swing adds f*1.2 - g*0.4
+    p.rightArm.rx = p.leftArm.rx = -PI / (a.armsRaised || a.aggressive ? 1.5 : 2.25) + f * 1.2 - g * 0.4;
     p.rightArm.rz = cos(a.age * 0.09) * 0.05 + 0.05; p.leftArm.rz = -p.rightArm.rz;
     p.rightArm.rx += sin(a.age * 0.067) * 0.05; p.leftArm.rx -= sin(a.age * 0.067) * 0.05;
-    const rightSpear = a.rightPose === 'spear' || (a.throwing && !a.leftHanded);
-    const leftSpear = a.leftPose === 'spear' || (a.throwing && a.leftHanded);
+    // DrownedModel.prepareMobModel: THROW_SPEAR only for a main-hand trident while aggressive, every other pose is EMPTY
+    const rightSpear = !!a.throwing && !a.leftHanded;
+    const leftSpear = !!a.throwing && !!a.leftHanded;
     if (rightSpear) { p.rightArm.rx = p.rightArm.rx * 0.5 - PI; p.rightArm.ry = 0; }
     if (leftSpear) { p.leftArm.rx = p.leftArm.rx * 0.5 - PI; p.leftArm.ry = 0; }
     const swim = clamp(a.swimAmount ?? (a.swimming ? 1 : 0));
@@ -1166,7 +1181,7 @@ export function blockModel(name, names) { return J(name, names); }
 export function hoglin(){return jarAdapter('hoglin',['head','rightEar','leftEar','body','frontRightLeg','frontLeftLeg','backRightLeg','backLeftLeg','mane'],animateHoglin,{hoglinAgeable:true});}
 export function strider(){return jarAdapter('strider',['rightLeg','leftLeg','body','bristle0','bristle1','bristle2','bristle3','bristle4','bristle5'],animateStrider);}
 export function piglin(zombified=false){
- const m=jarAdapter('piglin',[...BIPED,'leftSleeve','rightSleeve','leftPants','rightPants','jacket','earRight','earLeft'],(model,args)=>{animatePiglin(model,{...args,zombified},animateBiped);if(zombified)model.parts.earLeft.visible=false;},{piglinAgeable:true});
+ const m=jarAdapter('piglin',[...BIPED,'leftSleeve','rightSleeve','leftPants','rightPants','jacket','earRight','earLeft'],(model,args)=>{animatePiglin(model,{...args,zombified},animateBiped);if(zombified)model.parts.earRight.visible=false;/* PiglinRenderer: the public rightEar is hidden */},{piglinAgeable:true});
  return m;
 }
 

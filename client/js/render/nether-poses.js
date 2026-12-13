@@ -29,16 +29,17 @@ function swingWeapon(p,a){
 }
 export function animatePiglin(m,a,biped){
  biped(m,a);const p=m.parts,phase=a.age*.1+a.ls*.5,amount=.08+a.lsa*.4;
- p.earRight.rz=-.5235988-Math.cos(phase*1.2)*amount;p.earLeft.rz=.5235988+Math.cos(phase)*amount;
+ // PiglinModel.setupAnim: leftEar -pi/6 - cos(1.2f)*a, rightEar +pi/6 + cos(f)*a
+ p.earLeft.rz=-.5235988-Math.cos(phase*1.2)*amount;p.earRight.rz=.5235988+Math.cos(phase)*amount;
  if(a.zombified){
   const f=Math.sin(Math.max(0,a.swing)*PI),g=Math.sin((1-(1-Math.max(0,a.swing))**2)*PI),base=-PI/(a.aggressive?1.5:2.25);
-  p.leftArm.rz=p.rightArm.rz=0;p.leftArm.ry=-(.1-f*.6);p.rightArm.ry=.1-f*.6;
+  p.leftArm.rz=p.rightArm.rz=0;p.rightArm.ry=-(.1-f*.6);p.leftArm.ry=.1-f*.6; // animateZombieArms(leftArm, rightArm)
   p.leftArm.rx=p.rightArm.rx=base+f*1.2-g*.4;
   p.rightArm.rz+=Math.cos(a.age*.09)*.05+.05;p.leftArm.rz-=Math.cos(a.age*.09)*.05+.05;
   p.rightArm.rx+=Math.sin(a.age*.067)*.05;p.leftArm.rx-=Math.sin(a.age*.067)*.05;
  }else if(a.piglinPose==='dancing'){
   const f=a.age/60;
-  p.earLeft.rz=.5235988+rad*Math.sin(f*30)*10;p.earRight.rz=-.5235988-rad*Math.cos(f*30)*10;
+  p.earRight.rz=.5235988+rad*Math.sin(f*30)*10;p.earLeft.rz=-.5235988-rad*Math.cos(f*30)*10;
   p.head.px=Math.sin(f*10);p.head.py=Math.sin(f*40)+.4;
   p.rightArm.rz=rad*(70+Math.cos(f*40)*10);p.leftArm.rz=-p.rightArm.rz;
   p.rightArm.py=p.leftArm.py=Math.sin(f*40)*.5+1.5;p.body.py=Math.sin(f*40)*.35;
