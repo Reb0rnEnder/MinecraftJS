@@ -93,7 +93,8 @@ export class HandRenderer {
     const g = this.game;
     this._mapMeshes();
     const n = new Node();
-    n.addDrawable(this._mapBg, material('entity', 'map/map_background.png', this.mapParams.p, { cull: false }));
+    // renderMap: MAP_BACKGROUND_CHECKERBOARD once the map has data, MAP_BACKGROUND before
+    n.addDrawable(this._mapBg, material('entity', g.items.maps?.has(mapId) ? 'map/map_background_checkerboard.png' : 'map/map_background.png', this.mapParams.p, { cull: false }));
     n.addDrawable(this._mapFg, material('entity', () => g.entityRenderer.mapTexture(mapId), this.mapParams.p, { blend: 'alpha', cull: false, polygonOffset: true }), { order: 1 });
     const labels = g.entityRenderer.mapLabelNode?.(mapId, false, 0, 0, -0.03);
     if (labels) n.add(labels);
@@ -155,12 +156,17 @@ export class HandRenderer {
     const swing = it.prevSwingProgress + sd * partial;
     const stacks = g.interaction?.shownHandStacks?.() ?? [g.inventory.held(), g.inventory.offhand];
     const primary = g.settings.mainHand === 'left' ? -1 : 1; // EnumHandSide of the main hand: 1 right, -1 left
+    // evaluateWhichHandsToRender: only with a bow or crossbow in either (live) hand
     let drawMain = true, drawOff = true;
-    if (pl.usingItem) {
-      const active = stacks[it.activeHand || 0];
-      if (active && ['bow','crossbow'].includes(g.items.name(active.id))) { drawMain = (it.activeHand || 0) === 0; drawOff = !drawMain; }
+    const live = [g.inventory.held(), g.inventory.offhand], nameOf = (s) => s ? g.items.name(s.id) : '';
+    const charged = (s) => nameOf(s) === 'crossbow' && g.items.crossbowCharged(s);
+    if (live.some((s) => ['bow', 'crossbow'].includes(nameOf(s)))) {
+      if (pl.usingItem) {
+        const active = live[it.activeHand || 0];
+        if (['bow', 'crossbow'].includes(nameOf(active))) { drawMain = (it.activeHand || 0) === 0; drawOff = !drawMain; }
+        else if ((it.activeHand || 0) === 0 && charged(live[1])) drawOff = false;
+      } else if (charged(live[0])) drawOff = false;
     }
-    else if(stacks[0]&&g.items.name(stacks[0].id)==='crossbow'&&g.items.crossbowCharged(stacks[0]))drawOff=false;
     for (let hand = 0; hand < 2; hand++) {
       const h = this.hands[hand];
       const draw = hand === 0 ? drawMain : drawOff;
@@ -175,7 +181,7 @@ export class HandRenderer {
       const m = mat4.create();
       let key;
       if (!stack) key = hand === 0 && !pl.invisible ? 'arm' + side : null;
-      else if (g.items.name(stack.id) === 'filled_map') {const mapId=g.items.nbt(stack)?.map??0;key = (hand === 0 && !stacks[1] ? 'map2:' + mapId : 'mapside' + side + ':' + mapId) + ':' + (g.entityRenderer.mapLabelKey?.(mapId) || '');}
+      else if (g.items.name(stack.id) === 'filled_map') {const mapId=g.items.nbt(stack)?.map??0;key = (hand === 0 && !stacks[1] ? 'map2:' + mapId : 'mapside' + side + ':' + mapId) + ':' + (g.entityRenderer.mapLabelKey?.(mapId) || '') + ':' + (g.items.maps?.has(mapId) ? 1 : 0);}
       else key = 'item' + side + ':' + g.itemRenderer.iconKey(stack, true);
       if (key !== h.key) this._buildHand(h, key, stack, side);
       if (!stack) {
@@ -244,7 +250,8 @@ export class HandRenderer {
       const maxDur = g.items.useDuration(stack);
       if (act === 'eat' || act === 'drink') {
         // transformEatFirstPerson
-        const f = maxDur - it.useTicks - partial + 1;
+        // transformEatFirstPerson: remaining - partial + 1; remaining is duration - useTicks - 1 (the use started this tick)
+        const f = maxDur - it.useTicks - partial;
         const f1 = f / maxDur;
         if (f1 < 0.8) mat4.translate(m, m, 0, Math.abs(cos(f / 4 * Math.PI) * 0.1), 0);
         const f3 = 1 - Math.pow(f1, 27);
@@ -284,6 +291,13 @@ export class HandRenderer {
         mat4.scale(m, m, 1, 1, 1 + charge * 0.2);
         R(side * 45, 0, -1, 0);
       } else this._side(m, side, equip); // NONE and BLOCK (shields)
+      return;
+    }
+    if (pl.riptide && g.items.name(stack.id) !== 'crossbow') {
+      // isSpinAttacking: the riptide trident is held out to the side while spinning
+      this._side(m, side, equip);
+      mat4.translate(m, m, side * -0.4, 0.8, 0.3);
+      R(side * 65, 0, 1, 0); R(side * -85, 0, 0, 1);
       return;
     }
     const f = -0.4 * sin(sqrt(sw) * Math.PI);
