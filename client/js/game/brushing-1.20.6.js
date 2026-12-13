@@ -25,7 +25,8 @@ export function tickBrushing766(it,held){
   if(!it.player.usingItem)return;
   if(!held||held.id!==it.brushItemId||it.useTicks>=200){it.stopUsingItem();return;}
   const hit=it.updateTarget(1,it.reach());if(hit?.type!=='block'){it.stopUsingItem();return;}
-  if(it.useTicks%10!==5)return;
+  // BrushItem.onUseTick: useDuration - remaining + 1 (remaining before this tick's decrement) is useTicks + 1
+  if((it.useTicks+1)%10!==5)return;
   const state=g.world.getState(hit.x,hit.y,hit.z),block=getBlock(state),view=g.lookVector(0),delta=brushDust766(view,hit.face);
   const sign=(g.settings.mainHand==='left'?-1:1)*(it.activeHand===1?-1:1);
   if(block.renderType!==0&&block.name!=='moving_piston')for(let n=7+Math.floor(Math.random()*6);n>0;n--){
