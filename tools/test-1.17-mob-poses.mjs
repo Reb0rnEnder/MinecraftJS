@@ -6,10 +6,10 @@ test('native 1.17 LONG_JUMPING and DYING indices retain distinct dimensions',()=
  const m=new EntityManager({}),p=m._base(1,0,64,0);p.kind='player';p.entityName='player';m._applyMeta(p,{[NATIVE_METADATA.player.DATA_POSE]:7});assert.equal(p.height,Math.fround(.2));
  const g=m._base(2,0,64,0);g.kind='mob';g.entityName='goat';m._applyMeta(g,{6:6});assert.ok(Math.abs(g.width-.63)<1e-6);assert.ok(Math.abs(g.height-.91)<1e-6);m._applyMeta(g,{6:0});assert.ok(Math.abs(g.width-.9)<1e-6);
 });
-test('goat ramming status starts/stops head movement and native model keeps horns hidden for babies',()=>{
+test('goat ramming status starts/stops head movement; GoatModel (1.19+) shows horns from the horn data, babies included',()=>{
  const manager=new EntityManager({}),e=manager._base(1,0,64,0);e.kind='mob';e.entityName='goat';manager.map.set(1,e);
  manager.onStatus({entityId:1,entityStatus:58});assert.equal(e.goatRamming,true);manager.onStatus({entityId:1,entityStatus:59});assert.equal(e.goatRamming,false);
- const model=goat();model.animate(model,{child:true,rammingHeadRotation:Math.PI/6});assert.equal(model.parts.head.rx,Math.PI/6);assert.equal(model.parts.leftHorn.visible,false);
+ const model=goat();model.animate(model,{child:true,rammingHeadRotation:Math.PI/6});assert.equal(model.parts.head.rx,Math.PI/6);assert.equal(model.parts.leftHorn.visible,true);model.animate(model,{child:true,entity:{hasLeftHorn:false,hasRightHorn:true}});assert.equal(model.parts.leftHorn.visible,false);assert.equal(model.parts.rightHorn.visible,true);
  const groups={head:new Node(),body:new Node()};scaleAgeableGroups(groups,true,model.nativeAgeable);assert.equal(groups.head.scale.x,.6);assert.equal(groups.body.scale.x,.5);scaleAgeableGroups(groups,false,model.nativeAgeable);assert.equal(groups.head.scale.x,1);assert.equal(groups.head.position.y,0);
 });
 test('spyglass arms clamp at native pitch limits and have no idle bob',()=>{

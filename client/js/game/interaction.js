@@ -177,7 +177,7 @@ export class Interaction {
         this.player.usingItem = false;
         this.useTicks = 0;
       }
-      if (held && (g.items.useAction(held) === 'eat' || g.items.useAction(held) === 'drink') && this.useTicks > 4 && this.useTicks % 4 === 0) {
+      if (held && (g.items.useAction(held) === 'eat' || g.items.useAction(held) === 'drink') && useEffectDue(g, held, dur, this.useTicks)) {
         consumeEffect(g,held);
       }
     } else {
@@ -188,6 +188,8 @@ export class Interaction {
         if (code === k.pickItem) this.middleClick();
       }
       if (useDown && this.rightClickDelay === 0 && !this.player.usingItem) this.rightClickMouse();
+      // the use effects are also checked on the tick the use starts (the entity update runs after the clicks)
+      if (this.player.usingItem) { const held = g.inventory.getHand(this.activeHand); if (held && ['eat', 'drink'].includes(g.items.useAction(held)) && useEffectDue(g, held, g.items.useDuration(held), 0)) consumeEffect(g, held); }
     }
     this.sendClickBlockToController(attackDown);
     this.lastHeld = g.inventory.held();
@@ -1086,4 +1088,14 @@ function allayInteract(g, e, stack, hand) {
   if (!held && stack) { e.equipment[0] = { ...stack, count: 1 }; sound('entity.allay.item_given'); return true; }
   if (held && hand === 0 && !stack) { e.equipment[0] = null; sound('entity.allay.item_taken'); return true; }
   return false;
+}
+
+// Eat particles / drink sound during use. elapsed = our useTicks; the native remaining count at that check is
+// duration - elapsed (the client counts down in the entity update, after this tick's clicks)
+function useEffectDue(g, held, duration, elapsed) {
+  const remaining = duration - elapsed;
+  const fast = !!g.items.isFood?.(held) && duration === 16;
+  // LivingEntity.shouldTriggerItemUseEffects (1.15-1.20.4): fast food (dried kelp, the 16-tick food) from the start, otherwise
+  // from 7 ticks in; every 4th remaining tick
+  return (fast || remaining <= duration - 7) && remaining % 4 === 0;
 }

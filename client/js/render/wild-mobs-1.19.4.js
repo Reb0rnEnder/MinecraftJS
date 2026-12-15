@@ -39,8 +39,12 @@ export function animateWildMob(model,a){
   return;
  }
  if(name==='sniffer'){
-  if(a.moving)play('SNIFFER_WALK',a.age*50,Math.min(1,Math.hypot(e.motionX||0,e.motionZ||0)**2*9000));
-  const states={1:'SNIFFER_HAPPY',2:'SNIFFER_SNIFFSNIFF',3:'SNIFFER_LONGSNIFF',4:'SNIFFER_SNIFF_SEARCH',5:'SNIFFER_DIG',6:'SNIFFER_STAND_UP'};if(states[e.snifferState])play(states[e.snifferState]);return;
+  // SnifferModel.setupAnim (1.19.4): walking and searching clips run on their state's clock, weighted by the
+  // horizontal speed (min(speed^2 * 9000, 1)); digging, sniffing, rising, happy and scenting play at full weight
+  const speed=Math.min(1,Math.hypot(e.motionX||0,e.motionZ||0)**2*9000);
+  if(a.moving)play('SNIFFER_WALK',a.age*50,speed);
+  const states={1:'SNIFFER_HAPPY',2:'SNIFFER_SNIFFSNIFF',3:'SNIFFER_LONGSNIFF',5:'SNIFFER_DIG',6:'SNIFFER_STAND_UP'};
+  if(e.snifferState===4)play('SNIFFER_SNIFF_SEARCH',undefined,speed);else if(states[e.snifferState])play(states[e.snifferState]);return;
  }
  if(name==='warden'){
   const weight=Math.min(.5,3*a.lsa),phase=a.ls*.8662,c=cos(phase),s=sin(phase),small=Math.min(.35,weight),idle=a.age*.1;
