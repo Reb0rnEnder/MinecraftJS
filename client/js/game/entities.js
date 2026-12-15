@@ -158,6 +158,18 @@ export class EntityManager {
   }
 
   spawnMob(p) {
+    this.add(this._mob(p));
+  }
+
+  // BaseSpawner.getOrCreateDisplayEntity: the spawn data's mob, built like a spawned one but never added to the world
+  // (no ticks, yaw/pitch 0). Only living mobs and armor stands; other entity types are not drawn in the cage here.
+  displayMob(name, id) {
+    const type = Object.keys(ENTITY_TYPES).find((k) => ENTITY_TYPES[k]?.name === name);
+    if (type === undefined || !(ENTITY_TYPES[type].mob || name === 'armor_stand')) return null;
+    return this._mob({ entityId: id, type: Number(type), x: 0, y: 0, z: 0, yaw: 0, pitch: 0, headPitch: 0, velocity: { x: 0, y: 0, z: 0 }, metadata: [], entityUUID: null });
+  }
+
+  _mob(p) {
     const e = this._base(p.entityId, p.x, p.y, p.z, p.yaw, p.pitch);
     const def = nativeEntityDefinition(this.game, p.type);
     e.entityType = p.type; // the unmodified wire ID, never an internal family
@@ -180,7 +192,7 @@ export class EntityManager {
     e.motionX = p.velocity.x / 8000; e.motionY = p.velocity.y / 8000; e.motionZ = p.velocity.z / 8000;
     e.metadata = p.metadata;
     this._applyMeta(e);
-    this.add(e);
+    return e;
   }
 
   spawnObject(p) {
