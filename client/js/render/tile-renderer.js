@@ -68,6 +68,7 @@ export class TileEntityRenderer {
   }
 
   _dispose(t) {
+    if (t.mob) this.game.entityRenderer.dropSpawnerMob(t);
     if (t.obj) { this.group.remove(t.obj); t.obj = null; }
     for (const m of t.ownMeshes || []) this.device.destroyMesh(m);
     t.ownMeshes = [];
@@ -136,6 +137,7 @@ export class TileEntityRenderer {
     if (n === 'chest' || n === 'trapped_chest' || n === 'ender_chest') type = 'chest';
     else if (isSign(n)) type = 'sign';
     else if (skullType(n) !== undefined) type = 'skull';
+    else if (n === 'spawner') type = 'spawner';
     else if (n.endsWith('_banner') || n.endsWith('_wall_banner')) type = 'banner';
     else if (n === 'enchanting_table') type = 'book';
     else if (n === 'bell') type = 'bell';
@@ -211,14 +213,52 @@ export class TileEntityRenderer {
     const t = this._ensure(pos.x, pos.y, pos.z, st);
     if (!t) return;
     t.data = data;
+    if (t.type === 'spawner') { this._readSpawner(t, data); return; }
     if(nbt)t.nbt=nbt;
     if(t.type==='sign'){t.lines=signFace766(data,true).lines;this.signs.set(key(pos.x,pos.y,pos.z),t.lines);}
     this._rebuild(t);
   }
 
+  // BaseSpawner.load (client): delay, ranges and the next spawn data (SpawnData, else a weighted SpawnPotentials
+  // pick, else none); the spin carries over and the display entity is rebuilt
+  _readSpawner(t, data) {
+    const s = t.spawner || (t.spawner = { rot: 0, prevRot: 0, delay: 20, minDelay: 200, range: 16, id: null });
+    const spawnOf = (d) => d?.entity, entryOf = (e) => e.data?.entity, weightOf = (e) => e.weight | 0;
+    s.delay = data.Delay | 0;
+    if (data.MinSpawnDelay !== undefined) s.minDelay = data.MinSpawnDelay | 0;
+    if (data.MaxNearbyEntities !== undefined) s.range = data.RequiredPlayerRange | 0;
+    let spawn = spawnOf(data.SpawnData);
+    if (!spawn && Array.isArray(data.SpawnPotentials) && data.SpawnPotentials.length) {
+      const list = data.SpawnPotentials, total = list.reduce((a, e) => a + weightOf(e), 0);
+      let r = Math.floor(Math.random() * Math.max(1, total)); spawn = entryOf(list[0]);
+      for (const e of list) { r -= weightOf(e); if (r < 0) { spawn = entryOf(e); break; } }
+    }
+    if (spawn) s.id = String(spawn.id || '').replace(/^minecraft:/, '') || null;
+    else if (data.SpawnData === undefined) s.id = null;
+    s.cached = null; s.failed = null;
+  }
+
+  // BaseSpawner.clientTick: with a living non-spectator player in range, smoke and flame in the block, the delay
+  // counts down and the spin speeds up as it nears zero; nothing at all happens until the display entity exists
+  _tickSpawner(t) {
+    const g = this.game, s = t.spawner, cx = t.x + 0.5, cy = t.y + 0.5, cz = t.z + 0.5, r2 = s.range * s.range;
+    const near = (x, y, z) => s.range < 0 || (x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2 < r2;
+    let active = g.gameMode !== 3 && !(g.player.health <= 0) && near(g.player.x, g.player.y, g.player.z);
+    if (!active) for (const e of g.entities.all()) if (e.kind === 'player' && g.scoreboard?.players.get(e.uuid)?.gamemode !== 3 && !e.dead && !(e.health <= 0) && near(e.x, e.y, e.z)) { active = true; break; }
+    if (!active) { s.prevRot = s.rot; return; }
+    if (!t.mob) return;
+    const px = t.x + Math.random(), py = t.y + Math.random(), pz = t.z + Math.random();
+    g.particles.smoke(px, py, pz, 0, 0, 0); g.particles.flame(px, py, pz, 0, 0, 0);
+    if (s.delay > 0) s.delay--;
+    s.prevRot = s.rot;
+    s.rot = (s.rot + Math.fround(1000 / Math.fround(s.delay + 200))) % 360;
+  }
+
   onBlockAction(p) {
     const b = blocks[p.blockId];
     if (!b) return;
+    // BaseSpawner.onEventTriggered(1) on the client: the spawner just spawned, the delay restarts at the minimum
+    if (b.name === 'spawner' && p.byte1 === 1) { const t = this._get(p.location.x, p.location.y, p.location.z); if (t?.spawner) t.spawner.delay = t.spawner.minDelay; return; }
     if(b.name==='decorated_pot'&&p.byte1===1&&(p.byte2===0||p.byte2===1)){
       const t=this._ensure(p.location.x,p.location.y,p.location.z,this.game.world.getState(p.location.x,p.location.y,p.location.z));
       if(t){t.wobbleStyle=p.byte2;t.wobbleStart=Number.isFinite(this.game.world.worldAge)?this.game.world.worldAge:this.ticks;}
@@ -241,6 +281,7 @@ export class TileEntityRenderer {
   tick() {
     this.ticks++;
     const g = this.game;
+    for (const t of this.tiles.values()) if (t.type === 'spawner' && t.spawner) this._tickSpawner(t);
     // SkullBlockEntity.animation: powered heads count ticks
     for (const t of this.tiles.values()) {
       if (!t.skullAnimate) continue;
@@ -685,11 +726,11 @@ export class TileEntityRenderer {
     const maxD = (g.settings.renderDistance * 16) ** 2;
     for (const t of this.tiles.values()) {
       const dx = t.x - camPos[0], dz = t.z - camPos[2];
-      if (dx * dx + dz * dz > Math.min(maxD, 64 * 64) && t.type !== 'beacon') { if (t.obj) t.obj.visible = false; continue; }
+      if (dx * dx + dz * dz > Math.min(maxD, 64 * 64) && t.type !== 'beacon') { if (t.obj) t.obj.visible = false; if (t.mob) t.mob.outer.visible = false; continue; }
       // Block entity culling: frustum + occlusion (beacon beams reach the sky, so only frustum-test their column)
       const top = t.type === 'beacon' ? this.game.world.maxY : t.y + 1.5;
       const seen = t.type === 'beacon' ? aabbInFrustum(g.renderer.frustum, t.x, t.y, t.z, t.x + 1, top, t.z + 1) : g.renderer.boxVisible(t.x - 0.25, t.y, t.z - 0.25, t.x + 1.25, top, t.z + 1.25);
-      if (!seen) { if (t.obj) t.obj.visible = false; continue; }
+      if (!seen) { if (t.obj) t.obj.visible = false; if (t.mob) t.mob.outer.visible = false; continue; }
       if(t.built&&t.type==='sign'&&signOutlineKey766(g,t)!==t.signOutlineKey)this._rebuild(t);
       if (!t.built) this._build(t);
       if (!t.obj) continue;
@@ -752,6 +793,8 @@ export class TileEntityRenderer {
         t.bannerSwing.rotation.x = bannerSwing(time);
       } else if (t.type === 'beacon' && t.beamNode) {
         this._buildBeam(t, partial);
+      } else if (t.type === 'spawner') {
+        g.entityRenderer.spawnerMob(t, partial);
       } else if (t.type === 'skull' && t.skullAnimate) {
         // SkullBlockEntity.getAnimation: ticks + partial while powered, else the ticks it stopped at
         t.skullAnimate(t.skullAnimating ? t.skullTicks + partial : t.skullTicks);
