@@ -1,6 +1,7 @@
 import{EntityParams}from'../client/js/gfx/device.js';
 import { Renderer } from '../client/js/render/renderer.js';
-import { BreakingOverlay } from '../client/js/render/breaking.js';
+import { BreakingOverlay, decalUV } from '../client/js/render/breaking.js';
+import { DIR_OFFSETS } from '../client/js/world/blocks.js';
 import { blockModelOffset } from '../client/js/render/mesher.js';
 import { Interaction } from '../client/js/game/interaction.js';
 import { Assets } from '../client/js/assets.js';
@@ -604,7 +605,7 @@ if(native)test('1.13.2: controls use printable key names and video GUI scale use
  }finally{setTranslator(k=>k);}
 });
 
-test(version + ': breaking overlays use baked model geometry and UVs instead of selection bounds',()=>{
+test(version + ': breaking overlays use baked model geometry with native decal UVs instead of selection bounds',()=>{
  const w=new World(),c=new Chunk(0,0,true);w.chunks.set(World.key(0,0),c);const pos={x:3,y:64,z:3};
  const overlay=new BreakingOverlay(device,assets),context={world:w};
  for(const name of ['oak_stairs','stone_slab','lever',native?'oak_fence':'fence',native?'dandelion':'yellow_flower',...(native?['turtle_egg']:[])]){
@@ -613,8 +614,10 @@ test(version + ': breaking overlays use baked model geometry and UVs instead of 
   assert.equal(vertices.length,model.quads.length*4*9,name);
   let at=0;for(const q of model.quads){const uv=assets.atlas.uv(q.tex);for(let i=0;i<4;i++){
    for(let axis=0;axis<3;axis++)assert.ok(Math.abs(vertices[at+axis]-q.pos[i*3+axis]-offset[axis])<1e-6,name+' position');
-   assert.ok(Math.abs(vertices[at+3]-(q.uv[i*2]-uv[0])/(uv[2]-uv[0]))<1e-5,name+' U');
-   assert.ok(Math.abs(vertices[at+4]-(q.uv[i*2+1]-uv[1])/(uv[3]-uv[1]))<1e-5,name+' V');at+=9;
+   // 1.15+: SheetedDecalTextureGenerator projects by face direction and forces white, ignoring the quad UVs
+   const n=DIR_OFFSETS[q.dir],[du,dv]=decalUV(vertices[at],vertices[at+1],vertices[at+2],n[0],n[1],n[2]);void uv;
+   assert.ok(Math.abs(vertices[at+3]-du)<1e-5,name+' U');assert.ok(Math.abs(vertices[at+4]-dv)<1e-5,name+' V');
+   for(let k=5;k<9;k++)assert.equal(vertices[at+k],1,name+' white');at+=9;
   }}
   if(name==='oak_stairs')assert.ok(vertices.some((n,i)=>i%9===1&&Math.abs(n-.5)<1e-6),'cracks cover the stair tread inside its selection box');
  }
