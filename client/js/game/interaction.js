@@ -271,7 +271,7 @@ export class Interaction {
   // the 0.6 slowdown apply and crit particles appear locally; for mobs the server sends the crit animations.
   attackEntity(e) {
     const g = this.game, pl = this.player;
-    g.send(C.useEntity(e.id, 1, 0, 0, 0, 0, !!g.player.sneaking));
+    sendSynced(g, C.useEntity(e.id, 1, 0, 0, 0, 0, !!g.player.sneaking));
     if (g.gameMode === 3) return;
     this._attackTargetEntity(e);
     this.resetCooldown();
@@ -411,6 +411,7 @@ export class Interaction {
 
   onPlayerDamageBlock(t, face) {
     const g = this.game;
+    g.syncHeldItem?.(); // MultiPlayerGameMode.ensureHasSentCarriedItem
     const pos = { x: t.x, y: t.y, z: t.z };
     if(g.gameMode===3||g.gameMode===2&&!adventureAllows(g,g.inventory.held(),'CanDestroy',pos))return false;
     if (this.blockHitDelay > 0) { this.blockHitDelay--; return true; }
@@ -537,9 +538,9 @@ export class Interaction {
         const e = t.entity;
         const p = g.entities.interp(e, 1);
         // interactWithEntity (INTERACT_AT): armor stands (not markers) take it client-side
-        g.send(C.useEntity(e.id, 2, t.hit[0] - p.x, t.hit[1] - p.y, t.hit[2] - p.z, hand, !!g.player.sneaking));
+        sendSynced(g, C.useEntity(e.id, 2, t.hit[0] - p.x, t.hit[1] - p.y, t.hit[2] - p.z, hand, !!g.player.sneaking));
         if (e.kind === 'armorstand' && !((e.armorFlags || 0) & 16)) return;
-        g.send(C.useEntity(e.id, 0, 0, 0, 0, hand, !!g.player.sneaking)); // interactWithEntity (INTERACT)
+        sendSynced(g, C.useEntity(e.id, 0, 0, 0, 0, hand, !!g.player.sneaking)); // interactWithEntity (INTERACT)
         // EntityMinecartCommandBlock.processInitialInteract: GuiEditCommandBlockMinecart (COMMAND 12, LAST_OUTPUT 13)
         if (e.kind === 'minecart' && e.cartType === 6 && g.canUseCommandBlock()) { g.screens.open(new CommandMinecartScreen(g, e, 12, 13)); return; }
         if (g.entities.isInteractive(e, stack)) return;
@@ -588,7 +589,7 @@ export class Interaction {
       if (!activated && held && this._itemBlock(held) && g.items.name(held.id)!=='scaffolding' && !this._canPlaceBlockOnSide(t, held)) return false;
     }
     // CPacketPlayerTryUseItemOnBlock (cursor position on the face)
-    g.send(C.blockPlace(t.x, t.y, t.z, t.face, hand, fx, fy, fz));
+    sendSynced(g, C.blockPlace(t.x, t.y, t.z, t.face, hand, fx, fy, fz));
     if (activated) {
       playActivatedBlockSound(g,t,b);
       if (COMMAND_BLOCKS.has(b.name)) g.screens.open(new CommandBlockScreen(g, { x: t.x, y: t.y, z: t.z }));
@@ -812,7 +813,7 @@ export class Interaction {
       // ItemWritableBook opens the editor client-side
       import('../gui/screens/book.js').then((m) => g.screens.open(new m.BookScreen(g, held, true, hand)));
     }
-    g.send(C.useItem(hand)); // CPacketPlayerTryUseItem
+    sendSynced(g, C.useItem(hand)); // CPacketPlayerTryUseItem
     if (g.cooldownFraction(held.id, 0) > 0) return false; // CooldownTracker: still cooling down
     if (name === 'ender_pearl') g.addCooldown(held.id, 20); // ItemEnderPearl.onItemRightClick sets it on both sides (1.9+)
     if (name === 'trident') {
@@ -901,7 +902,7 @@ export class Interaction {
     const g = this.game;
     const held = g.inventory.getHand(this.activeHand);
     // Every release ends the server's active hand, including a charge under ten ticks.
-    g.send(C.blockDig(5, 0, 0, 0, 0));
+    sendSynced(g, C.blockDig(5, 0, 0, 0, 0));
     if (held && g.items.name(held.id) === 'trident' && this.useTicks >= 10) {
       const level = g.items.enchantLevel(held, 'riptide');
       if (level > 0 && this._wetForRiptide()) {
@@ -1045,3 +1046,6 @@ function useEffectDue(g, held, duration, elapsed) {
   // from 7 ticks in; every 4th remaining tick
   return (fast || remaining <= duration - 7) && remaining % 4 === 0;
 }
+
+// The held slot reaches the server first (Game.syncHeldItem), like the native carried-item sync
+function sendSynced(g, bytes) { g.syncHeldItem?.(); g.send(bytes); }
