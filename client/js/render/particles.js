@@ -8,6 +8,8 @@ import { NATIVE_766_PARTICLES, particle766, animateTick766, leavesDrip766, fluid
 // Particle system (port of EffectRenderer + common EntityFX subclasses), batched into one buffer per texture.
 import { getBlock, getStateProperties } from '../world/blocks.js';
 import { getFluidState,isPointInFluid } from '../world/fluids.js';
+// getFluidState(BlockPos.containing(x, y, z)).is(FluidTags.WATER)
+const waterAt = (w, q) => { const f = getFluidState(w.getState(Math.floor(q.x), Math.floor(q.y), Math.floor(q.z))); return !!f && !f.isLava; };
 import { resolveState } from '../world/blockstates.js';
 import { FORMAT, litParams } from '../gfx/device.js';
 import { particleSprite } from './particle-sprites.js';
@@ -401,13 +403,14 @@ export class Particles {
   }
 
   bubble(x, y, z, mx, my, mz) {
-    const p = { x, y, z, tex: 32, scale: (rand() * 0.6 + 0.2) * 1 };
+    // Particle's (r * 0.5 + 0.5) * 2 scale times BubbleParticle's r * 0.6 + 0.2, on a 0.02 box
+    const p = { x, y, z, tex: 32, scale: (rand() * 0.5 + 0.5) * 2 * (rand() * 0.6 + 0.2), width: 0.02, height: 0.02 };
     p.mx = mx * 0.2 + (rand() * 2 - 1) * 0.02; p.my = my * 0.2 + (rand() * 2 - 1) * 0.02; p.mz = mz * 0.2 + (rand() * 2 - 1) * 0.02;
     p.maxAge = Math.floor(8 / (rand() * 0.8 + 0.2));
     p.update = (q) => {
       q.my += 0.002; this.move(q, this.game.world);
       q.mx *= 0.85; q.my *= 0.85; q.mz *= 0.85;
-      if (!isPointInFluid(this.game.world, q.x, q.y, q.z)) return false;
+      if (!waterAt(this.game.world, q)) return false; // the block's fluid, whatever its surface height
     };
     return this.add(p);
   }
@@ -713,9 +716,16 @@ export class Particles {
       case 'spit':p.gravity=.5;break;
       case 'squid_ink':p.r=p.g=p.b=0;p.maxAge=Math.floor(12/(rand()*.8+.2));p.scale=1.5;break;
       case 'sweep_attack':p.maxAge=4;p.scale=10;p.update=()=>{};break;
-      case 'bubble_pop':p.maxAge=4;break;
-      case 'current_down':p.my=-.05;p.maxAge=30+Math.floor(rand()*60);break;
-      case 'bubble_column_up':p.my=.06;p.maxAge=40+Math.floor(rand()*40);break;
+      // BubblePopParticle: gravity 0.008 straight off the speed, collides, no friction
+      case 'bubble_pop':p.maxAge=4;p.collide=true;p.update=q=>{q.my-=.008;this.move(q,this.game.world);};break;
+      // WaterCurrentDownParticle: no physics, spirals down; gone outside water or on the ground
+      case 'current_down':{p.mx=0;p.my=-.05;p.mz=0;p.width=p.height=.02;p.scale=(rand()*.5+.5)*2*(rand()*.6+.2);p.maxAge=Math.trunc(Math.random()*60)+30;let angle=0;
+        p.update=q=>{q.mx+=.6*Math.cos(angle);q.mz+=.6*Math.sin(angle);q.mx*=.07;q.mz*=.07;this.move(q,this.game.world);if(!waterAt(this.game.world,q)||q.onGround)return false;angle+=.08;};break;}
+      // BubbleColumnUpParticle: collides (a block over the column stops it), rises 0.005 a tick with 0.85 friction and
+      // is gone as soon as its block holds no water
+      case 'bubble_column_up':p.collide=true;p.width=p.height=.02;p.scale=(rand()*.5+.5)*2*(rand()*.6+.2);
+        p.mx=mx*.2+(Math.random()*2-1)*.02;p.my=my*.2+(Math.random()*2-1)*.02;p.mz=mz*.2+(Math.random()*2-1)*.02;p.maxAge=Math.trunc(40/(Math.random()*.8+.2));
+        p.update=q=>{q.my+=.005;this.move(q,this.game.world);q.mx*=.85;q.my*=.85;q.mz*=.85;if(q.onGround){q.mx*=.7;q.mz*=.7;}if(!waterAt(this.game.world,q))return false;};break;
       case 'dolphin':p.r=.3;p.g=.5;p.b=1;p.maxAge=Math.floor(16/(rand()*.8+.2));break;
       case 'nautilus':p.fullBright=true;p.maxAge=30+Math.floor(rand()*30);p.scale=.75;break;
     }
