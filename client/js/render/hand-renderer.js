@@ -137,9 +137,9 @@ export class HandRenderer {
     if (g.hurtTime > 0) { let f = (g.hurtTime - partial) / 10; f = sin(f * f * f * f * Math.PI); R(base, -f * 14, 0, 0, 1); }
     if (g.settings.viewBobbing) {
       const f = pl.distanceWalked - pl.prevDistanceWalked, f1 = -(pl.distanceWalked + f * partial);
-      const f2 = pl.prevCameraYaw + (pl.cameraYaw - pl.prevCameraYaw) * partial, f3 = pl.prevCameraPitch + (pl.cameraPitch - pl.prevCameraPitch) * partial;
+      const f2 = pl.prevCameraYaw + (pl.cameraYaw - pl.prevCameraYaw) * partial;
       T(base, sin(f1 * Math.PI) * f2 * 0.5, -Math.abs(cos(f1 * Math.PI) * f2), 0);
-      R(base, sin(f1 * Math.PI) * f2 * 3, 0, 0, 1); R(base, Math.abs(cos(f1 * Math.PI - 0.2) * f2) * 5, 1, 0, 0); R(base, f3, 1, 0, 0);
+      R(base, sin(f1 * Math.PI) * f2 * 3, 0, 0, 1); R(base, Math.abs(cos(f1 * Math.PI - 0.2) * f2) * 5, 1, 0, 0);
     }
     const pitch = pl.prevPitch + (pl.pitch - pl.prevPitch) * partial, yaw = pl.prevYaw + (pl.yaw - pl.prevYaw) * partial;
     const armPitch = this.prevRenderArmPitch + (this.renderArmPitch - this.prevRenderArmPitch) * partial;
