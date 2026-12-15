@@ -39,8 +39,12 @@ export function animateWildMob(model,a){
   return;
  }
  if(name==='sniffer'){
-  if(a.moving)play('SNIFFER_WALK',a.age*50,Math.min(1,Math.hypot(e.motionX||0,e.motionZ||0)**2*9000));
-  const states={1:'SNIFFER_HAPPY',2:'SNIFFER_SNIFFSNIFF',3:'SNIFFER_LONGSNIFF',4:'SNIFFER_SNIFF_SEARCH',5:'SNIFFER_DIG',6:'SNIFFER_STAND_UP'};if(states[e.snifferState])play(states[e.snifferState]);return;
+  // SnifferModel.setupAnim (1.20.5+): animateWalk(walk, limbSwing, limbSwingAmount, 9, 100) - the clip follows the stride,
+  // and a searching sniffer walks with the sniff-search clip; the other states play from the tick they started
+  play(e.snifferState===4?'SNIFFER_SNIFF_SEARCH':'SNIFFER_WALK',Math.trunc(a.ls*50*9),Math.min(a.lsa*100,1));
+  const states={1:'SNIFFER_HAPPY',2:'SNIFFER_SNIFFSNIFF',3:'SNIFFER_LONGSNIFF',5:'SNIFFER_DIG',6:'SNIFFER_STAND_UP'};if(states[e.snifferState])play(states[e.snifferState]);
+  // BABY_TRANSFORM (applyStatic): head scale 1.2, posVec(0, 1, 1)
+  if(a.child&&p.head){p.head.sx=p.head.sy=p.head.sz=1.2;p.head.py-=1;p.head.pz+=1;}return;
  }
  if(name==='warden'){
   const weight=Math.min(.5,3*a.lsa),phase=a.ls*.8662,c=cos(phase),s=sin(phase),small=Math.min(.35,weight),idle=a.age*.1;

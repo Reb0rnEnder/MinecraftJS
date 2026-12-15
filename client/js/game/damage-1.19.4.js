@@ -7,9 +7,10 @@ export function handleDamage762(game,packet,codec){
  e.lastDamageSource=packet;e.hurtTime=10;e.invulnerableTime=20;
  if(local)game.hurtTime=10;
  if(e.silent)return;
- if(local||e.kind==='player'){
+ // handleDamageEvent's playSound is only audible for the local player; everyone else's hurt sound is a server packet
+ if(local){
   const type=registryEntries(codec,'minecraft:damage_type').find(entry=>entry.id===packet.sourceTypeId);
   const name=PLAYER_SOUNDS[type?.element?.effects]||PLAYER_SOUNDS.hurt,pitch=1+(Math.random()-Math.random())*.2;
   game.sound.play(name,e.x,e.y,e.z,1,pitch,{category:'player',global:local});
- }else game.sound.playEntityHurt(e);
+ }
 }
