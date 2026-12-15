@@ -61,6 +61,7 @@ export class TileEntityRenderer {
   }
 
   _dispose(t) {
+    if (t.mob) this.game.entityRenderer.dropSpawnerMob(t);
     if (t.obj) { this.group.remove(t.obj); t.obj = null; }
     for (const m of t.ownMeshes || []) this.device.destroyMesh(m);
     t.ownMeshes = [];
@@ -133,6 +134,7 @@ export class TileEntityRenderer {
     else if (n === 'end_portal' || n === 'end_gateway') type = 'endportal';
     else if (n === 'bed') type = 'bed';
     else if (n.endsWith('_shulker_box')) type = 'shulker';
+    else if (n === 'mob_spawner') type = 'spawner';
     if (!type) return null;
     t = { x, y, z, type, state, data: null, lid: 0, prevLid: 0, open: 0 };
     this.tiles.set(k, t);
@@ -195,15 +197,35 @@ export class TileEntityRenderer {
     const t = this._ensure(pos.x, pos.y, pos.z, st);
     if (!t) return;
     t.data = data;
+    if (t.type === 'spawner') { this._readSpawner(t, data); return; }
     if (t.type === 'sign' && data.Text1 !== undefined) {
       // Signs can also arrive as tile entity NBT
     }
     this._rebuild(t);
   }
 
+  // MobSpawnerBaseLogic.readFromNBT (client): delay, ranges and the next SpawnData (or a weighted potential); the
+  // spin carries over and the cached entity is rebuilt
+  _readSpawner(t, data) {
+    const s = t.spawner || (t.spawner = { rot: 0, prevRot: 0, delay: 20, minDelay: 200, range: 16, id: null });
+    s.delay = data.Delay | 0;
+    if (data.MinSpawnDelay !== undefined) s.minDelay = data.MinSpawnDelay | 0;
+    if (data.MaxNearbyEntities !== undefined && data.RequiredPlayerRange !== undefined) s.range = data.RequiredPlayerRange | 0;
+    let spawn = data.SpawnData;
+    if (!spawn && Array.isArray(data.SpawnPotentials) && data.SpawnPotentials.length) {
+      const list = data.SpawnPotentials, total = list.reduce((a, e) => a + (e.Weight | 0), 0);
+      let r = Math.floor(Math.random() * Math.max(1, total)); spawn = list[0].Entity;
+      for (const e of list) { r -= e.Weight | 0; if (r < 0) { spawn = e.Entity; break; } }
+    }
+    if (spawn) s.id = String(spawn.id || '').replace(/^minecraft:/, '');
+    s.cached = null;
+  }
+
   onBlockAction(p) {
     const b = blocks[p.blockId];
     if (!b) return;
+    // MobSpawnerBaseLogic.setDelayToMin(1) on the client: the spawner just spawned, the delay restarts at the minimum
+    if (b.name === 'mob_spawner' && p.byte1 === 1) { const t = this._get(p.location.x, p.location.y, p.location.z); if (t?.spawner) t.spawner.delay = t.spawner.minDelay; return; }
     if (b.name === 'chest' || b.name === 'trapped_chest' || b.name === 'ender_chest' || b.name.endsWith('_shulker_box')) {
       const t = this._ensure(p.location.x, p.location.y, p.location.z, this.game.world.getState(p.location.x, p.location.y, p.location.z));
       if (t && p.byte1 === 1) {
@@ -236,6 +258,21 @@ export class TileEntityRenderer {
           const before = t.lid;
           t.lid = Math.max(0, Math.min(1, t.lid + (t.open > 0 ? 0.1 : -0.1)));
           void before; // chest open/close sounds come from the server's TileEntityChest
+        }
+      } else if (t.type === 'spawner' && t.spawner) {
+        // MobSpawnerBaseLogic.updateSpawner, client side: with a non-spectating player in range, smoke and flame in the
+        // block, the delay counts down and the mob spins faster as it nears zero
+        const s = t.spawner, cx = t.x + 0.5, cy = t.y + 0.5, cz = t.z + 0.5, r2 = s.range * s.range;
+        const near = (x, y, z) => s.range < 0 || (x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2 < r2;
+        let active = g.gameMode !== 3 && near(g.player.x, g.player.y, g.player.z);
+        if (!active) for (const e of g.entities.all()) if (e.kind === 'player' && g.scoreboard?.players.get(e.uuid)?.gamemode !== 3 && near(e.x, e.y, e.z)) { active = true; break; }
+        if (!active) s.prevRot = s.rot;
+        else {
+          const F = Math.fround, px = F(t.x + F(Math.random())), py = F(t.y + F(Math.random())), pz = F(t.z + F(Math.random()));
+          g.particles.smoke(px, py, pz, 0, 0, 0); g.particles.flame(px, py, pz, 0, 0, 0);
+          if (s.delay > 0) s.delay--;
+          s.prevRot = s.rot;
+          s.rot = (s.rot + F(1000 / F(s.delay + 200))) % 360;
         }
       } else if (t.type === 'skull' && (t.data?.SkullType | 0) === 5) {
         // TileEntitySkull.update: a dragon head counts ticks while its block is powered
@@ -645,11 +682,11 @@ export class TileEntityRenderer {
     const maxD = (g.settings.renderDistance * 16) ** 2;
     for (const t of this.tiles.values()) {
       const dx = t.x - camPos[0], dz = t.z - camPos[2];
-      if (dx * dx + dz * dz > Math.min(maxD, 64 * 64) && t.type !== 'beacon') { if (t.obj) t.obj.visible = false; continue; }
+      if (dx * dx + dz * dz > Math.min(maxD, 64 * 64) && t.type !== 'beacon') { if (t.obj) t.obj.visible = false; if (t.mob) t.mob.outer.visible = false; continue; }
       // Block entity culling: frustum + occlusion (beacon beams reach the sky, so only frustum-test their column)
       const top = t.type === 'beacon' ? 256 : t.y + 1.5;
       const seen = t.type === 'beacon' ? aabbInFrustum(g.renderer.frustum, t.x, t.y, t.z, t.x + 1, top, t.z + 1) : g.renderer.boxVisible(t.x - 0.25, t.y, t.z - 0.25, t.x + 1.25, top, t.z + 1.25);
-      if (!seen) { if (t.obj) t.obj.visible = false; continue; }
+      if (!seen) { if (t.obj) t.obj.visible = false; if (t.mob) t.mob.outer.visible = false; continue; }
       if (!t.built) this._build(t);
       if (!t.obj) continue;
       t.obj.visible = true;
@@ -691,6 +728,8 @@ export class TileEntityRenderer {
         const f = t.prevLid + (t.lid - t.prevLid) * partial;
         t.shulkerLid.position.set(0, -f * 0.5 * 16, 0);
         t.shulkerLid.rotation.set(0, 270 * f * D2R, 0);
+      } else if (t.type === 'spawner') {
+        g.entityRenderer.spawnerMob(t, partial);
       } else if (t.type === 'skull' && t.dragonJaw) {
         // getAnimationProgress + ModelDragonHead.render: jaw = (sin(f * PI * 0.2) + 1) * 0.2
         const f = Math.fround(t.dragonAnimated ? (t.dragonTicks | 0) + partial : t.dragonTicks | 0);

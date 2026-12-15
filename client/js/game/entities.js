@@ -173,6 +173,24 @@ export class EntityManager {
     this.add(e);
   }
 
+  // MobSpawnerBaseLogic.getCachedEntity: the spawner's SpawnData mob, built like a spawned mob but never added to the
+  // world (no ticks: ticksExisted stays 0, yaw/pitch 0)
+  displayMob(registryId, id) {
+    const e = this._base(id, 0, 0, 0, 0, 0);
+    e.kind = 'mob';
+    e.entityType = registryId;
+    const fam = MOB_FAMILY[registryId];
+    e.type = fam ? fam[0] : registryId;
+    if (fam) Object.assign(e, fam[1]);
+    e.typeName = MOB_NAMES[e.type] || 'Mob';
+    const s = MOB_SIZES_BY_ID[registryId] || MOB_SIZES[e.type] || [0.6, 1.8, 1.62];
+    e.width = s[0]; e.height = s[1]; e.eyeHeight = s[2];
+    if (registryId === 30) { e.kind = 'armorstand'; e.typeName = 'ArmorStand'; e.width = 0.5; e.height = 1.975; e.eyeHeight = 1.975 * 0.85; }
+    if (e.elder) { e.width = e.height = 1.9975; }
+    this._applyMeta(e);
+    return e;
+  }
+
   spawnObject(p) {
     const e = this._base(p.entityId, p.x, p.y, p.z, p.yaw, p.pitch);
     e.kind = 'object';

@@ -1039,6 +1039,43 @@ export class EntityRenderer {
     this.effects.update(partial);
   }
 
+  // TileEntityMobSpawnerRenderer.renderMob: the cached SpawnData mob inside the cage, lit like the spawner block.
+  // translate(0.5, 0, 0.5) translate(0, 0.4, 0) rotate(spin * 10, Y) translate(0, -0.2, 0) rotate(-30, X) scale(f),
+  // f = 0.53125 / max(width, height) when that is over 1. Only living mobs are drawn (other SpawnData entities are not).
+  spawnerMob(t, partial) {
+    const g = this.game, s = t.spawner;
+    const def = s?.id ? g.assets.data.entities.find((d) => d.name === s.id && d.type === 'mob') : null;
+    if (!def) { if (t.mob) this.dropSpawnerMob(t); return; }
+    if (t.mob && (t.mob.def !== def || !this.visuals.has(t.mob.e.id) || s.cached !== t.mob)) this.dropSpawnerMob(t);
+    if (!t.mob) {
+      const e = g.entities.displayMob(def.id, -1000 - (this.spawnerIds = (this.spawnerIds || 0) + 1));
+      const v = this._build(e);
+      this.group.remove(v.root);
+      const outer = new Node(), spin = new Node(), tilt = new Node();
+      outer.add(spin); spin.add(tilt); tilt.add(v.root);
+      spin.position.set(0, 0.4, 0); tilt.position.set(0, -0.2, 0); tilt.rotation.set(-30 * D2R, 0, 0);
+      let f = 0.53125; const m = Math.max(e.width, e.height); if (m > 1) f /= m;
+      tilt.scale.setScalar(f);
+      this.group.add(outer);
+      s.cached = t.mob = { def, e, v, outer, spin };
+    }
+    const { e, v, outer, spin } = t.mob;
+    outer.visible = true; outer.position.set(t.x + 0.5, t.y, t.z + 0.5);
+    spin.rotation.set(0, (s.prevRot + (s.rot - s.prevRot) * partial) * 10 * D2R, 0);
+    v.root.visible = true; v.root.position.set(0, 0, 0);
+    const sky = g.world.getSkyLight(t.x, t.y, t.z), blk = g.world.getBlockLight(t.x, t.y, t.z);
+    for (const mat of v.materials) mat.params.setLight(sky, blk);
+    try { if (v.kind === 'living') this._renderLiving(e, v, { x: 0, y: 0, z: 0 }, partial); } catch (err) { console.warn('spawner mob', err); }
+    if (v.shadow) v.shadow.visible = false; // the cached entity's shadow lands around its camera-relative position, not here
+  }
+
+  dropSpawnerMob(t) {
+    if (!t.mob) return;
+    this.remove(t.mob.e);
+    this.group.remove(t.mob.outer);
+    t.mob = null;
+  }
+
   // Draw the entity tree (called by the world renderer)
   draw(device, camRot) {
     // model parts sharing a material go out as one draw (scene.js Batcher)
