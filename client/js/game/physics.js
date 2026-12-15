@@ -18,6 +18,8 @@ const F = {
 };
 
 const f32 = Math.fround;
+// EntityPlayer.onLivingUpdate camera tilt of a rider: motionY = (0 - 0.08) * 0.98 after its own travel
+const RIDE_FALL_PITCH = f32(Math.atan(-((0 - 0.08) * 0.9800000190734863) * 0.20000000298023224) * 15);
 
 export function calcYOffset(box, bb, off) {
   if (bb[3] > box[0] && bb[0] < box[3] && bb[5] > box[2] && bb[2] < box[5]) {
@@ -493,6 +495,23 @@ export class LocalPlayer {
       this.motionX *= f4;
       this.motionZ *= f4;
     }
+  }
+
+  // EntityPlayerSP.onLivingUpdate still runs while riding (EntityPlayer.updateRidden): the sprint key and its stop
+  // rule (the rider never stands on the ground or collides, so no double tap), no walk distance (Entity.move skips it
+  // for a passenger), and the view bob fades: cameraYaw eases to 0 and updateRidden keeps it only as prevCameraYaw;
+  // cameraPitch eases to the tilt of the rider's own 0.08 * 0.98 fall inside travel, before updatePassenger puts it
+  // back on the seat.
+  rideTick(input, forward) {
+    this.prevDistanceWalked = this.distanceWalked;
+    if (this.sprintToggleTimer > 0) this.sprintToggleTimer--;
+    const foodOk = this.food > 6 || this.allowFlying;
+    if (!this.sprinting && forward >= 0.8 && foodOk && !this.usingItem && !this.blind && input.sprint) this.sprinting = true;
+    if (this.sprinting && (forward < 0.8 || !foodOk)) this.sprinting = false;
+    this.prevForwardHeld = forward >= 0.8; this.prevSneak = !!input.sneak;
+    this.prevCameraPitch = this.cameraPitch;
+    this.cameraPitch += (RIDE_FALL_PITCH - this.cameraPitch) * 0.8;
+    this.prevCameraYaw = f32(this.cameraYaw * 0.6); this.cameraYaw = 0;
   }
 
   // input: { forward, back, left, right, jump, sneak, sprint }

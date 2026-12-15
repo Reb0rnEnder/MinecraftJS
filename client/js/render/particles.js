@@ -392,7 +392,8 @@ export class Particles {
   }
 
   bubble(x, y, z, mx, my, mz) {
-    const p = { x, y, z, tex: 32, scale: (rand() * 0.6 + 0.2) * 1 };
+    // Particle's (r * 0.5 + 0.5) * 2 scale times BubbleParticle's r * 0.6 + 0.2, on a 0.02 box
+    const p = { x, y, z, tex: 32, scale: (rand() * 0.5 + 0.5) * 2 * (rand() * 0.6 + 0.2), width: 0.02, height: 0.02 };
     p.mx = mx * 0.2 + (rand() * 2 - 1) * 0.02; p.my = my * 0.2 + (rand() * 2 - 1) * 0.02; p.mz = mz * 0.2 + (rand() * 2 - 1) * 0.02;
     p.maxAge = Math.floor(8 / (rand() * 0.8 + 0.2));
     p.update = (q) => {

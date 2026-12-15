@@ -204,7 +204,7 @@ export class Interaction {
   // the 0.6 slowdown apply and crit particles appear locally; for mobs the server sends the crit animations.
   attackEntity(e) {
     const g = this.game, pl = this.player;
-    g.send(C.useEntity(e.id, 1));
+    sendSynced(g, C.useEntity(e.id, 1));
     if (g.gameMode === 3) return;
     if (e.kind === 'item' || e.kind === 'xp' || e.kind === 'arrow') return; // canAttackWithItem() is false
     if (e.kind !== 'player') return;
@@ -336,6 +336,7 @@ export class Interaction {
 
   onPlayerDamageBlock(t, face) {
     const g = this.game;
+    g.syncHeldItem?.(); // PlayerControllerMP.syncCurrentPlayItem
     const pos = { x: t.x, y: t.y, z: t.z };
     if(g.gameMode===3||g.gameMode===2&&!adventureAllows(g,g.inventory.held(),'CanDestroy',pos))return false;
     if (this.blockHitDelay > 0) { this.blockHitDelay--; return true; }
@@ -438,11 +439,11 @@ export class Interaction {
       const e = t.entity;
       const p = g.entities.interp(e, 1);
       // isPlayerRightClickingOnEntity: INTERACT_AT; armor stands (not markers) accept it client-side
-      g.send(C.useEntity(e.id, 2, t.hit[0] - p.x, t.hit[1] - p.y, t.hit[2] - p.z));
+      sendSynced(g, C.useEntity(e.id, 2, t.hit[0] - p.x, t.hit[1] - p.y, t.hit[2] - p.z));
       const armorStandTakes = e.kind === 'armorstand' && !((e.armorFlags || 0) & 16);
       if (armorStandTakes) useItem = false;
       else {
-        g.send(C.useEntity(e.id, 0)); // interactWithEntitySendPacket
+        sendSynced(g, C.useEntity(e.id, 0)); // interactWithEntitySendPacket
         if (g.entities.isInteractive(e, held)) useItem = false;
         // EntityMinecartCommandBlock.interactFirst
         if (e.kind === 'minecart' && e.cartType === 6) g.openCommandBlock({ entity: e });
@@ -477,7 +478,7 @@ export class Interaction {
       // ItemBlock.canPlaceBlockOnSide: no packet at all when the block could not go there
       if (!activated && held && this._itemBlock(held) && !this._canPlaceBlockOnSide(t, held)) return false;
     }
-    g.send(C.blockPlace(t.x, t.y, t.z, t.face, held, Math.floor(fx * 16), Math.floor(fy * 16), Math.floor(fz * 16)));
+    sendSynced(g, C.blockPlace(t.x, t.y, t.z, t.face, held, Math.floor(fx * 16), Math.floor(fy * 16), Math.floor(fz * 16)));
     if (activated) {
       if (b.name === 'command_block') g.openCommandBlock({ pos: { x: t.x, y: t.y, z: t.z } });
       if (b.isDoor || b.name === 'trapdoor' || b.isFenceGate) this.predictToggle(t, b);
@@ -642,7 +643,7 @@ export class Interaction {
       // ItemWritableBook opens the editor client-side
       import('../gui/screens/book.js').then((m) => g.screens.open(new m.BookScreen(g, held, true)));
     }
-    g.send(C.blockPlace(-1, -1, -1, 255, held, 0, 0, 0));
+    sendSynced(g, C.blockPlace(-1, -1, -1, 255, held, 0, 0, 0));
     const action = g.items.useAction(held);
     if (action !== 'none') {
       // ItemFood.onItemRightClick -> EntityPlayer.canEat(alwaysEdible): hungry (golden apples always) and not
@@ -689,7 +690,7 @@ export class Interaction {
 
   stopUsingItem() {
     const g = this.game;
-    g.send(C.blockDig(5, 0, 0, 0, 0));
+    sendSynced(g, C.blockDig(5, 0, 0, 0, 0));
     this.player.usingItem = false;
     this.useTicks = 0;
   }
@@ -831,3 +832,6 @@ function useEffectDue(g, held, duration, elapsed) {
   // updateActiveHand / EntityPlayer.onUpdate: the last 25 ticks, every 4th remaining tick
   return remaining <= 25 && remaining % 4 === 0;
 }
+
+// The held slot reaches the server first (Game.syncHeldItem), like the native carried-item sync
+function sendSynced(g, bytes) { g.syncHeldItem?.(); g.send(bytes); }

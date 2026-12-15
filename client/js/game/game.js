@@ -193,7 +193,7 @@ export class Game {
     this.xpBar = 0;
     this.xpLevel = 0;
     this.xpTotal = 0;
-    this.heldSlot = 0;
+    this.heldSlot = 0; this.reportedSlot = 0;
     this.spawnPos = null;
     this.doneLoadingTerrain = false;
     this.lastReported = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, sneak: false, sprint: false };
@@ -693,6 +693,7 @@ export class Game {
   on_keep_alive(p) { this.send(C.keepAlive(p.keepAliveId)); }
 
   on_login(p) {
+    this.reportedSlot = 0; // a new player controller starts at slot 0
     this.spawnPos=null;this.spawnAngle=0;
     this.worldBorder?.reset();
     resetPlayerView(this);
@@ -1284,11 +1285,7 @@ export class Game {
     if (e.code === k.drop) { this.interaction.dropItem(e.ctrl); return; }
     if (e.code === k.fullscreen) { platform().toggleFullscreen(); return; }
     for (let i = 1; i <= 9; i++) {
-      if (e.code === k['hotbar' + i]) {
-        if (this.gameMode === 3) this.hud.spectatorGui.onHotbarSelected(i - 1);
-        else this.selectSlot(i - 1);
-        return;
-      }
+      if (e.code === k['hotbar' + i]) { (this._hotbarPresses ||= new Array(9).fill(0))[i - 1]++; return; }
     }
     if (!this.input.locked) this.input.lock();
   }
@@ -1320,8 +1317,31 @@ export class Game {
   selectSlot(i) {
     if (i === this.heldSlot) return;
     this.heldSlot = i;
-    this.send(C.heldItemSlot(i));
     this.interaction.onSlotChanged();
+  }
+
+  // PlayerControllerMP.syncCurrentPlayItem: the server only hears of a new slot at the start of the next tick or just before an attack, use,
+  // interaction or continued dig. A hotbar swap and an attack in one tick therefore arrive together, before the
+  // server's player tick moves the attribute modifiers to the new item (attribute swapping).
+  syncHeldItem() {
+    if (this.heldSlot === this.reportedSlot) return;
+    this.reportedSlot = this.heldSlot;
+    this.send(C.heldItemSlot(this.heldSlot));
+  }
+  sendSynced(bytes) { this.syncHeldItem(); this.send(bytes); }
+
+  // Minecraft.processKeyBinds: every hotbar key once per tick (KeyBinding.isPressed), lowest first, before the
+  // attack / use clicks
+  _processHotbarKeys() {
+    const q = this._hotbarPresses;
+    if (!q) return;
+    if (this.screens.current) { q.fill(0); return; }
+    for (let i = 1; i <= 9; i++) {
+      if (!q[i - 1]) continue;
+      q[i - 1]--;
+      if (this.gameMode === 3) this.hud.spectatorGui.onHotbarSelected(i - 1);
+      else this.selectSlot(i - 1);
+    }
   }
 
   takeScreenshot() {
@@ -1375,6 +1395,7 @@ export class Game {
 
     if (this.hurtTime > 0) this.hurtTime--;
 
+    this.syncHeldItem(); // PlayerControllerMP.updateController
     scrollZoom(this);
     // Mouse wheel hotbar scroll
     if (this.input.wheel !== 0 && !this.screens.current) {
@@ -1388,6 +1409,7 @@ export class Game {
       else this.selectSlot(s);
     }
     this.input.wheel = 0;
+    this._processHotbarKeys();
 
     const canMove = !this.screens.current || this.screens.current.allowsMovement;
     const inp = canMove && this.input.locked ? {
@@ -1501,6 +1523,7 @@ export class Game {
     if (inp.forward) forward++; if (inp.back) forward--;
     if (inp.left) strafe++; if (inp.right) strafe--;
     if (inp.sneak) { forward *= 0.3; strafe *= 0.3; }
+    pl.rideTick(inp, Math.fround(forward));
     // EntityLivingBase.onLivingUpdate: moveStrafing / moveForward *= 0.98F (the boat reads them next tick)
     forward = Math.fround(Math.fround(forward) * Math.fround(0.98)); strafe = Math.fround(Math.fround(strafe) * Math.fround(0.98));
     this._rideMove = [strafe, forward];
