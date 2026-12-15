@@ -44,7 +44,14 @@ export class TitleScreen extends Screen {
     this.buttons.push(new Button(0, cx - 100, y + 72 + 12, 98, 20, tr('menu.options'), () => {
       import('./options.js').then((m) => g.screens.open(new m.OptionsScreen(g, this)));
     }));
-    const quit = new Button(4, cx + 2, y + 72 + 12, 98, 20, tr('menu.quit'), () => { if (platform().quit) platform().quit(); });
+    const quit = new Button(4, cx + 2, y + 72 + 12, 98, 20, tr('menu.quit'), () => {
+      if (!platform().quit) return;
+      quit.focused = false;
+      Promise.resolve(platform().quit()).then((closed) => {
+        if (closed !== false) return;
+        quit.focused = false; // a blocked close leaves nothing to show for the click
+      });
+    });
     this.buttons.push(quit);
     // GuiButtonLanguage: 20x20 globe left of Options
     const lang = new Button(5, cx - 124, y + 72 + 12, 20, 20, '', () => {
