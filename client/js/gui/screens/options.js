@@ -215,7 +215,7 @@ class LanguageScreen extends OptionsBase {
 // GuiVideoSettings: GuiOptionsRowList (two columns, scrolling) with GameSettings.Options in 1.14.4 order
 // MinecraftJS extras, grouped: a landing page of categories, each opening its own page.
 const EXTRA_CATEGORIES=['graphics','performance','lighting','controls','debug'];
-const EXTRA_CATEGORY_OF={lodFastLeaves:'performance',reduceDistantAnimations:'performance',animateDistantTextures:'performance',preloadTextures:'performance',skipUndisplayedFrames:'performance',functionKeyChords:'controls',zoomEnabled:'controls',dynamicLights:'lighting',dynamicLightsOthers:'lighting',fullBright:'lighting',hdrHighlights:'graphics',microprofiler:'debug'};
+const EXTRA_CATEGORY_OF={lodFastLeaves:'performance',reduceDistantAnimations:'performance',animateDistantTextures:'performance',preloadTextures:'performance',skipUndisplayedFrames:'performance',functionKeyChords:'controls',zoomEnabled:'controls',dynamicLights:'lighting',dynamicLightsOthers:'lighting',fullBright:'lighting',hdrHighlights:'graphics',microprofiler:'debug',logToChat:'debug'};
 export class MinecraftJSExtrasScreen extends OptionsBase{
   constructor(game,parent,options,category=null){super(game,parent,category?'minecraftjs.extras.category.'+category:'minecraftjs.extras.title');this.options=options||[];this.category=category;}
   items(){const g=this.game,s=this.s,toggle=(key,field)=>({cat:EXTRA_CATEGORY_OF[field]||'graphics',label:()=>trOption(key,onOff(!!s[field])),click:()=>{s[field]=!s[field];}});
@@ -226,6 +226,7 @@ export class MinecraftJSExtrasScreen extends OptionsBase{
     items.push({cat:'graphics',tip:hdrTip,label:()=>trOption('minecraftjs.extras.hdr',!g.device.setHdr?tr('minecraftjs.extras.hdr.needsWebGPU'):s.hdrHighlights>1?(g.device.hdrActive?s.hdrHighlights+'×':'§c'+s.hdrHighlights+'×'):onOff(false)),
       click:()=>{if(!g.device.setHdr)return;const steps=[0,2,3,4];s.hdrHighlights=steps[(steps.indexOf(s.hdrHighlights|0)+1)%steps.length]||0;g.device.setHdr(s.hdrHighlights>1);}});
     items.push({...toggle('minecraftjs.extras.microprofiler','microprofiler'),tip:()=>tr('minecraftjs.extras.microprofiler.tooltip')},{cat:'debug',label:()=>tr('minecraftjs.extras.microprofiler.open')+'…',click:()=>g.screens.open(new MicroProfilerScreen(g,this))});
+    items.push({...toggle('minecraftjs.extras.logToChat','logToChat'),tip:()=>tr('minecraftjs.extras.logToChat.tooltip')});
     return items;}
   init(){const g=this.game,all=this.items();
     if(this.category){this.grid(all.filter(it=>it.cat===this.category));this.doneButton();return;}
