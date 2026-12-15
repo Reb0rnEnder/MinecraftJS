@@ -69,6 +69,7 @@ export class TileEntityRenderer {
   }
 
   _dispose(t) {
+    if (t.mob) this.game.entityRenderer.dropSpawnerMob(t);
     if (t.obj) { this.group.remove(t.obj); t.obj = null; }
     for (const m of t.ownMeshes || []) this.device.destroyMesh(m);
     t.ownMeshes = [];
@@ -137,6 +138,7 @@ export class TileEntityRenderer {
     if (n === 'chest' || n === 'trapped_chest' || n === 'ender_chest') type = 'chest';
     else if (isSign(n)) type = 'sign';
     else if (skullType(n) !== undefined) type = 'skull';
+    else if (n === 'spawner') type = 'spawner';
     else if (n.endsWith('_banner') || n.endsWith('_wall_banner')) type = 'banner';
     else if (n === 'enchanting_table') type = 'book';
     else if (n === 'bell') type = 'bell';
@@ -210,6 +212,7 @@ export class TileEntityRenderer {
     const t = this._ensure(pos.x, pos.y, pos.z, st);
     if (!t) return;
     t.data = data;
+    if (t.type === 'spawner') { this._readSpawner(t, data); return; }
     if(nbt)t.nbt=nbt;
     if (t.type === 'sign' && data.Text1 !== undefined) {
       t.lines = [1,2,3,4].map(n=>chatToLegacy(data['Text'+n]||''));
@@ -218,9 +221,44 @@ export class TileEntityRenderer {
     this._rebuild(t);
   }
 
+  // BaseSpawner.load (client): delay, ranges and the next spawn data (SpawnData, else a weighted SpawnPotentials
+  // pick, else the previous one (a pig by default)); the spin carries over and the display entity is rebuilt
+  _readSpawner(t, data) {
+    const s = t.spawner || (t.spawner = { rot: 0, prevRot: 0, delay: 20, minDelay: 200, range: 16, id: 'pig' });
+    const spawnOf = (d) => d, entryOf = (e) => e.Entity, weightOf = (e) => e.Weight | 0;
+    s.delay = data.Delay | 0;
+    if (data.MinSpawnDelay !== undefined) s.minDelay = data.MinSpawnDelay | 0;
+    if (data.MaxNearbyEntities !== undefined) s.range = data.RequiredPlayerRange | 0;
+    let spawn = spawnOf(data.SpawnData);
+    if (!spawn && Array.isArray(data.SpawnPotentials) && data.SpawnPotentials.length) {
+      const list = data.SpawnPotentials, total = list.reduce((a, e) => a + weightOf(e), 0);
+      let r = Math.floor(Math.random() * Math.max(1, total)); spawn = entryOf(list[0]);
+      for (const e of list) { r -= weightOf(e); if (r < 0) { spawn = entryOf(e); break; } }
+    }
+    if (spawn) s.id = String(spawn.id || '').replace(/^minecraft:/, '') || null;
+    s.cached = null; s.failed = null;
+  }
+
+  // BaseSpawner.clientTick: with a living non-spectator player in range, smoke and flame in the block, the delay
+  // counts down and the spin speeds up as it nears zero
+  _tickSpawner(t) {
+    const g = this.game, s = t.spawner, cx = t.x + 0.5, cy = t.y + 0.5, cz = t.z + 0.5, r2 = s.range * s.range;
+    const near = (x, y, z) => s.range < 0 || (x - cx) ** 2 + (y - cy) ** 2 + (z - cz) ** 2 < r2;
+    let active = g.gameMode !== 3 && !(g.player.health <= 0) && near(g.player.x, g.player.y, g.player.z);
+    if (!active) for (const e of g.entities.all()) if (e.kind === 'player' && g.scoreboard?.players.get(e.uuid)?.gamemode !== 3 && !e.dead && !(e.health <= 0) && near(e.x, e.y, e.z)) { active = true; break; }
+    if (!active) { s.prevRot = s.rot; return; }
+    const F = Math.fround, px = F(t.x + F(Math.random())), py = F(t.y + F(Math.random())), pz = F(t.z + F(Math.random()));
+    g.particles.smoke(px, py, pz, 0, 0, 0); g.particles.flame(px, py, pz, 0, 0, 0);
+    if (s.delay > 0) s.delay--;
+    s.prevRot = s.rot;
+    s.rot = (s.rot + Math.fround(1000 / Math.fround(s.delay + 200))) % 360;
+  }
+
   onBlockAction(p) {
     const b = blocks[p.blockId];
     if (!b) return;
+    // BaseSpawner.onEventTriggered(1) on the client: the spawner just spawned, the delay restarts at the minimum
+    if (b.name === 'spawner' && p.byte1 === 1) { const t = this._get(p.location.x, p.location.y, p.location.z); if (t?.spawner) t.spawner.delay = t.spawner.minDelay; return; }
     if (b.name === 'bell' && p.byte1 === 1) {
       const t=this._ensure(p.location.x,p.location.y,p.location.z,this.game.world.getState(p.location.x,p.location.y,p.location.z));
       if(t){t.bellTime=0;t.bellDirection=p.byte2;t.bellShaking=true;}
@@ -239,6 +277,7 @@ export class TileEntityRenderer {
   tick() {
     this.ticks++;
     const g = this.game;
+    for (const t of this.tiles.values()) if (t.type === 'spawner' && t.spawner) this._tickSpawner(t);
     const beaconUpdate = (Number(g.world.worldAge) || this.ticks) % 80 === 0;
     for (const t of this.tiles.values()) {
       if(t.type==='campfire'&&g.player&&Math.hypot(t.x-g.player.x,t.y-g.player.y,t.z-g.player.z)<64) {
@@ -702,11 +741,11 @@ export class TileEntityRenderer {
     const maxD = (g.settings.renderDistance * 16) ** 2;
     for (const t of this.tiles.values()) {
       const dx = t.x - camPos[0], dz = t.z - camPos[2];
-      if (dx * dx + dz * dz > Math.min(maxD, 64 * 64) && t.type !== 'beacon') { if (t.obj) t.obj.visible = false; continue; }
+      if (dx * dx + dz * dz > Math.min(maxD, 64 * 64) && t.type !== 'beacon') { if (t.obj) t.obj.visible = false; if (t.mob) t.mob.outer.visible = false; continue; }
       // Block entity culling: frustum + occlusion (beacon beams reach the sky, so only frustum-test their column)
       const top = t.type === 'beacon' ? 256 : t.y + 1.5;
       const seen = t.type === 'beacon' ? aabbInFrustum(g.renderer.frustum, t.x, t.y, t.z, t.x + 1, top, t.z + 1) : g.renderer.boxVisible(t.x - 0.25, t.y, t.z - 0.25, t.x + 1.25, top, t.z + 1.25);
-      if (!seen) { if (t.obj) t.obj.visible = false; continue; }
+      if (!seen) { if (t.obj) t.obj.visible = false; if (t.mob) t.mob.outer.visible = false; continue; }
       if (!t.built) this._build(t);
       if (!t.obj) continue;
       t.obj.visible = true;
@@ -756,6 +795,8 @@ export class TileEntityRenderer {
         const f = t.prevLid + (t.lid - t.prevLid) * partial;
         t.shulkerLid.position.set(0, -f * 0.5 * 16, 0);
         t.shulkerLid.rotation.set(0, 270 * f * D2R, 0);
+      } else if (t.type === 'spawner') {
+        g.entityRenderer.spawnerMob(t, partial);
       } else if (t.type === 'skull' && (t.dragonJaw || t.piglinEars)) {
         // getAnimation: ticks + partial while animated; DragonHeadModel jaw (sin(f*PI*0.2)+1)*0.2
         const F = Math.fround, f = F(t.headAnimated ? (t.headTicks | 0) + partial : t.headTicks | 0), a = F(F(f * F(Math.PI)) * F(0.2));
