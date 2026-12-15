@@ -392,7 +392,11 @@ export class BrowserPlatform extends Emitter {
   // the script opened; try the normal path, then the opener-less one used by embedded builds.
   quit() {
     try { window.close(); } catch (e) { /* not script-opened */ }
-    setTimeout(() => { try { window.open('', '_self', '')?.close(); } catch (e) { /* still blocked */ } }, 30);
+    // resolves false when the browser kept the tab open (it only lets scripts close tabs they opened)
+    return new Promise((done) => setTimeout(() => {
+      try { window.open('', '_self', '')?.close(); } catch (e) { /* still blocked */ }
+      setTimeout(() => done(!!window.closed), 250);
+    }, 30));
   }
 
   async fetchBytes(path) {
