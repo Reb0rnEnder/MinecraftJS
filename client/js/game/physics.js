@@ -21,6 +21,8 @@ const F = {
 };
 
 const f32 = Math.fround;
+// Input.hasForwardImpulse: forwardImpulse > 1.0E-5F
+const IMPULSE_EPS = f32(1e-5);
 
 // HoneyBlock.onFallenUpon and the movement slowdown used by the 1.15 client.
 export const honeyFallMultiplier = (blockName) => blockName === 'honey_block' ? 0.2 : 1;
@@ -110,7 +112,7 @@ export class LocalPlayer {
     this.speedAttr = { base: 0.1, modifiers: [] };
     this.food = 20;
     this.sprintToggleTimer = 0; this.flyToggleTimer = 0;
-    this.prevJump = false; this.prevForwardHeld = false; this.prevSneak = false;
+    this.prevJump = false; this.prevForwardImpulse = 0; this.prevSneak = false;
     this.usingItem = false;
     this.riptideTicks = 0; this.riptide = false;
     this.blind = false;
@@ -443,7 +445,7 @@ export class LocalPlayer {
     this.y = bb[1];
     this.z = (bb[2] + bb[5]) / 2;
     this._bb = bb;
-    this.collidedH = dx0 !== x || dz0 !== z;
+    this.collidedH = !(Math.abs(x - dx0) < IMPULSE_EPS) || !(Math.abs(z - dz0) < IMPULSE_EPS); // !Mth.equal
     this.collidedV = d4 !== y;
     this.onGround = this.collidedV && d4 < 0;
 
@@ -737,6 +739,28 @@ export class LocalPlayer {
     }
   }
 
+  // LocalPlayer.aiStep still runs while riding (Entity.rideTick -> tick): the sprint rules with the rider's input
+  // (it never stands on the ground itself and does not collide), no walk distance, and the view bob eases towards 0
+  // before Player.rideTick keeps it only as oBob and zeroes it.
+  rideTick(input, forward, vehicle = {}) {
+    this.prevDistanceWalked = this.distanceWalked;
+    if (this.sprintToggleTimer > 0) this.sprintToggleTimer--;
+    const prevEnough = this.eyesInWater ? this.prevForwardImpulse > IMPULSE_EPS : this.prevForwardImpulse >= 0.8;
+    const foodOk = this.food > 6 || this.allowFlying;
+    const enough = this.eyesInWater ? forward > IMPULSE_EPS : forward >= 0.8;
+    // canStartSprinting
+    const canStart = !this.sprinting && enough && foodOk && !this.usingItem && !this.blind;
+    if ((false || this.eyesInWater) && !this.prevSneak && !prevEnough && canStart) {
+      if (this.sprintToggleTimer <= 0 && !input.sprint) this.sprintToggleTimer = 7;
+      else this.sprinting = true;
+    }
+    if ((!this.inWater || this.eyesInWater) && canStart && input.sprint) this.sprinting = true;
+    if (this.sprinting && (!(forward > IMPULSE_EPS) || !foodOk || this.inWater && !this.eyesInWater)) this.sprinting = false;
+    this.prevForwardImpulse = forward; this.prevSneak = !!input.sneak;
+    this.prevCameraYaw = f32(this.cameraYaw * 0.6); this.cameraYaw = 0;
+    this.prevCameraPitch = this.cameraPitch = 0;
+  }
+
   // input: { forward, back, left, right, jump, sneak, sprint }
   // returns { abilitiesChanged }
   tick(world, input) {
@@ -788,16 +812,19 @@ export class LocalPlayer {
       this.pushOutOfBlocks(world, this.x + w35, py, this.z + w35);
     }
 
-    // Sprint logic
+    // Sprint logic (LocalPlayer.aiStep): hasEnoughImpulseToStartSprinting with last tick's impulse and now
     const f = 0.8;
+    const prevEnough = this.eyesInWater ? this.prevForwardImpulse > IMPULSE_EPS : this.prevForwardImpulse >= f;
+    const enough = this.eyesInWater ? moveForward > IMPULSE_EPS : moveForward >= f;
     const foodOk = this.food > 6 || this.allowFlying;
-    if ((this.onGround || this.eyesInWater) && !this.prevSneak && !this.prevForwardHeld && moveForward >= f && !this.sprinting && foodOk && !this.usingItem && !this.blind) {
+    if ((this.onGround || this.eyesInWater) && !this.prevSneak && !prevEnough && enough && !this.sprinting && foodOk && !this.usingItem && !this.blind) {
       if (this.sprintToggleTimer <= 0 && !input.sprint) this.sprintToggleTimer = 7;
       else this.sprinting = true;
     }
-    if (!this.sprinting && (!this.inWater || this.eyesInWater) && moveForward >= f && foodOk && !this.usingItem && !this.blind && input.sprint) this.sprinting = true;
+    if (!this.sprinting && (!this.inWater || this.eyesInWater) && enough && foodOk && !this.usingItem && !this.blind && input.sprint) this.sprinting = true;
     if(this.sprinting) {
-      const stopped=moveForward<f||!foodOk;
+      // 1.14+: only losing all forward impulse stops it, so a sneak (0.3) or item use (0.2) keeps the sprint
+      const stopped=!(moveForward>IMPULSE_EPS)||!foodOk;
       if(this.swimming ? (!this.onGround&&!sneakKey&&stopped||!this.inWater) : (stopped||this.collidedH||this.inWater&&!this.eyesInWater))this.sprinting=false;
     }
     // The server confirms this through entity metadata bit 4 for remote
@@ -825,7 +852,7 @@ export class LocalPlayer {
       if (jump) this.motionY += f32(this.flySpeed * 3);
     }
     this.prevJump = jump;
-    this.prevForwardHeld = moveForward >= f; // movementInput.moveForward as the next tick starts
+    this.prevForwardImpulse = moveForward; // input.forwardImpulse as the next tick starts
     this.prevSneak = sneakKey;
 
     // EntityLivingBase.onLivingUpdate
@@ -867,7 +894,7 @@ export class LocalPlayer {
     let f2 = f32(Math.atan(-this.motionY * 0.20000000298023224) * 15);
     f1 = f32(f1);
     if (f1 > 0.1) f1 = 0.1;
-    if (!this.onGround || this.health <= 0) f1 = 0;
+    if (!this.onGround || this.health <= 0 || this.swimming) f1 = 0;
     if (this.onGround || this.health <= 0) f2 = 0;
     this.cameraYaw += (f1 - this.cameraYaw) * 0.4;
     this.cameraPitch += (f2 - this.cameraPitch) * 0.8;
