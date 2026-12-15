@@ -1,6 +1,7 @@
 import{signTextItems}from'./sign-text-layout.js';
 // Tile entity (block entity) rendering: chests, signs, skulls, banners, enchanting book, beacon beam, end portal,
 // beds and shulker boxes.
+import { isBlockPowered } from '../game/redstone-power.js';
 import { composeBanner, bannerLayers, buildBanner, bannerSwing } from './banner.js';
 import { entityMaterial, entityMesh } from './boxmodel.js';
 import { blockModel } from './entity-models.js';
@@ -236,6 +237,10 @@ export class TileEntityRenderer {
           t.lid = Math.max(0, Math.min(1, t.lid + (t.open > 0 ? 0.1 : -0.1)));
           void before; // chest open/close sounds come from the server's TileEntityChest
         }
+      } else if (t.type === 'skull' && (t.data?.SkullType | 0) === 5) {
+        // TileEntitySkull.update: a dragon head counts ticks while its block is powered
+        t.dragonAnimated = isBlockPowered(g.world, t.x, t.y, t.z, (x, y, z) => this._get(x, y, z));
+        if (t.dragonAnimated) t.dragonTicks = (t.dragonTicks | 0) + 1;
       } else if (t.type === 'book') {
         // TileEntityEnchantmentTable.update
         const p = g.player;
@@ -466,6 +471,7 @@ export class TileEntityRenderer {
         }
         outer.add(model);
         obj.add(outer);
+        t.dragonJaw = model.dragonJaw || null;
         break;
       }
       case 'banner': {
@@ -685,6 +691,11 @@ export class TileEntityRenderer {
         const f = t.prevLid + (t.lid - t.prevLid) * partial;
         t.shulkerLid.position.set(0, -f * 0.5 * 16, 0);
         t.shulkerLid.rotation.set(0, 270 * f * D2R, 0);
+      } else if (t.type === 'skull' && t.dragonJaw) {
+        // getAnimationProgress + ModelDragonHead.render: jaw = (sin(f * PI * 0.2) + 1) * 0.2
+        const f = Math.fround(t.dragonAnimated ? (t.dragonTicks | 0) + partial : t.dragonTicks | 0);
+        t.dragonJaw.rx = Math.fround((Math.sin(Math.fround(Math.fround(f * Math.fround(Math.PI)) * Math.fround(0.2))) + 1) * Math.fround(0.2));
+        t.dragonJaw.sync();
       } else if (t.type === 'banner' && t.bannerSwing) {
         const time = Number(this.game.world.worldAge ?? this.ticks) + partial + t.x * 7 + t.y * 9 + t.z * 13;
         t.bannerSwing.rotation.x = bannerSwing(time);
@@ -756,6 +767,7 @@ export function skullModel(type, mat) {
   if (type === 5) {
     const d = blockModel('dragonHead', ['head', 'jaw']);
     d.jaw.rx = 0.2;
+    model.dragonJaw = d.jaw;
     const g = new Node(); g.position.set(0, -0.374375 * 16, 0); g.scale.setScalar(0.75);
     g.add(d.head.build()); d.head.setMaterial(mat);
     model.add(g);
