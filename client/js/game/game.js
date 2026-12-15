@@ -72,6 +72,7 @@ import { tr } from '../gui/i18n.js';
 import { Connection } from '../net/connection.js';
 import { isEaglerAddress } from '../net/address.js';
 import { C } from '../net/packets.js';
+import { installConsoleChat } from './console-chat.js';
 import { Reader, Writer } from '../net/buffer.js';
 import { simplify } from '../net/nbt.js';
 import { World } from '../world/world.js';
@@ -1896,6 +1897,7 @@ export class Game {
     const changed = runs ? A.atlas.tick() : []; // texture animations stop while the server is frozen
     for (const e of this._updateCompassClock()) changed.push(e);
     for (const e of changed) this.device.updateTexture(A.atlasTexture, A.atlas.region(e), e.x, e.y, e.w, e.h, this.settings.animateDistantTextures===false?null:{mipmapSource:A.atlas.data});
+    installConsoleChat(this).flush(); // MinecraftJS extra: Log Errors to Chat
     this.screens.tick();
     this.hud.tick();
     if (!this.inWorld || !this.doneLoadingTerrain) { this.sound.tick(); return; } // menus still run the MusicTicker
