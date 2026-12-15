@@ -210,7 +210,7 @@ export class TileEntityRenderer {
     const s = t.spawner || (t.spawner = { rot: 0, prevRot: 0, delay: 20, minDelay: 200, range: 16, id: null });
     s.delay = data.Delay | 0;
     if (data.MinSpawnDelay !== undefined) s.minDelay = data.MinSpawnDelay | 0;
-    if (data.MaxNearbyEntities !== undefined && data.RequiredPlayerRange !== undefined) s.range = data.RequiredPlayerRange | 0;
+    if (data.MaxNearbyEntities !== undefined) s.range = data.RequiredPlayerRange | 0;
     let spawn = data.SpawnData;
     if (!spawn && Array.isArray(data.SpawnPotentials) && data.SpawnPotentials.length) {
       const list = data.SpawnPotentials, total = list.reduce((a, e) => a + (e.Weight | 0), 0);

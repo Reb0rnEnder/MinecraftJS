@@ -898,7 +898,7 @@ export class EntityRenderer {
         break;
       }
       case 'crystal': {
-        v = { root: new Node(), kind: 'crystal', materials: [] };
+        v = { root: new Node(), kind: 'crystal', materials: [], showBottom: e.showBottom !== false };
         const mat = this._mat(v, 'entity/endercrystal/endercrystal.png', { fullBright: true });
         // ModelEnderCrystal (RenderEnderCrystal builds it with the base): base scaled 2, then glass, glass and cube
         const cm = M.blockModel(e.showBottom === false ? 'enderCrystalNoBase' : 'enderCrystal', ['cube', 'glass', 'base']);
@@ -969,6 +969,9 @@ export class EntityRenderer {
       let v = this.visuals.get(e.id);
       if (v && v.kind === 'living' && e.kind === 'mob' && this._texFor(e) !== v.texPath) { this.remove(e); v = null; }
       // a thrown potion's stack (EntityPotion.ITEM) can arrive after the first frame: rebuild for its colour/model
+      // EntityEnderCrystal.SHOW_BOTTOM arrives in the metadata after the spawn packet: player-placed crystals (ItemEndCrystal
+      // sets it false) lose the base plate, tower crystals keep the default true
+      if (v && e.kind === 'crystal' && v.showBottom !== (e.showBottom !== false)) { this.remove(e); v = null; }
       if (v && e.kind === 'projectile' && e.type === 73 && v.potionKey !== (e.item ? this.game.itemRenderer.iconKey(e.item) : null)) { this.remove(e); v = null; }
       const p = g.entities.interp(e, partial);
       const dx = p.x - camPos[0], dy = p.y - camPos[1], dz = p.z - camPos[2];
