@@ -13,7 +13,7 @@ export const DEFAULT_KEYS = {
 };
 
 const DEFAULTS = {
-  preloadTextures:false,microprofiler:false,microprofilerOverlay:'compact',skipUndisplayedFrames:true,functionKeyChords:false,functionKeyChordsReset:1,zoomEnabled:true,dynamicLights:true,dynamicLightsOthers:true,fullBright:false,hdrHighlights:0,
+  preloadTextures:false,microprofiler:false,microprofilerOverlay:'compact',skipUndisplayedFrames:true,functionKeyChords:false,functionKeyChordsReset:1,zoomEnabled:true,dynamicLights:true,dynamicLightsOthers:true,fullBright:false,hdrHighlights:0,logToChat:false,
   skipMultiplayerWarning: false,
   fov: 70,
   fovEffectScale:1,screenEffectScale:1,entityDistanceScaling:1,chatLineSpacing:0,chatDelay:0,hideMatchedNames:true,
