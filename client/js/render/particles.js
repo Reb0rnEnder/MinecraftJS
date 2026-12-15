@@ -3,6 +3,8 @@ import {moveParticle} from './particle-collision.js';
 // Particle system (port of EffectRenderer + common EntityFX subclasses), batched into one buffer per texture.
 import { getBlock, getStateProperties } from '../world/blocks.js';
 import { isPointInFluid, getFluidState } from '../world/fluids.js';
+// getFluidState(BlockPos.containing(x, y, z)).is(FluidTags.WATER)
+const waterAt = (w, q) => { const f = getFluidState(w.getState(Math.floor(q.x), Math.floor(q.y), Math.floor(q.z))); return !!f && !f.isLava; };
 import { resolveState } from '../world/blockstates.js';
 import { FORMAT, litParams } from '../gfx/device.js';
 
@@ -402,13 +404,14 @@ export class Particles {
   }
 
   bubble(x, y, z, mx, my, mz) {
-    const p = { x, y, z, tex: 32, scale: (rand() * 0.6 + 0.2) * 1 };
+    // Particle's (r * 0.5 + 0.5) * 2 scale times BubbleParticle's r * 0.6 + 0.2, on a 0.02 box
+    const p = { x, y, z, tex: 32, scale: (rand() * 0.5 + 0.5) * 2 * (rand() * 0.6 + 0.2), width: 0.02, height: 0.02 };
     p.mx = mx * 0.2 + (rand() * 2 - 1) * 0.02; p.my = my * 0.2 + (rand() * 2 - 1) * 0.02; p.mz = mz * 0.2 + (rand() * 2 - 1) * 0.02;
     p.maxAge = Math.floor(8 / (rand() * 0.8 + 0.2));
     p.update = (q) => {
       q.my += 0.002; this.move(q, this.game.world);
       q.mx *= 0.85; q.my *= 0.85; q.mz *= 0.85;
-      if (!isPointInFluid(this.game.world, q.x, q.y, q.z)) return false;
+      if (!waterAt(this.game.world, q)) return false; // the block's fluid, whatever its surface height
     };
     return this.add(p);
   }
