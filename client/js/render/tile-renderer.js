@@ -3,6 +3,7 @@ import{signTextItems}from'./sign-text-layout.js';
 import{isShulkerBox,shulkerTexture}from'./shulker-box.js';
 // Tile entity (block entity) rendering: chests, signs, skulls, banners, enchanting book, beacon beam, end portal,
 // beds and shulker boxes.
+import { hasNeighborSignal } from '../game/redstone-power.js';
 import { composeBanner, bannerLayers, buildBanner, bannerSwing, placedBannerLayers } from './banner.js';
 import { Part, entityMaterial, entityMesh } from './boxmodel.js';
 import { blockModel } from './entity-models.js';
@@ -263,6 +264,10 @@ export class TileEntityRenderer {
           t.lid = Math.max(0, Math.min(1, t.lid + (t.open > 0 ? 0.1 : -0.1)));
           void before; // chest open/close sounds come from the server's TileEntityChest
         }
+      } else if (t.type === 'skull') {
+        // SkullBlockEntity tick/animation (client side, dragon heads): counts ticks while Level.hasNeighborSignal
+        const n = getBlock(t.state).name;
+        if (n === 'dragon_head' || n === 'dragon_wall_head') { t.headAnimated = hasNeighborSignal(g.world, t.x, t.y, t.z, (x, y, z) => this._get(x, y, z)); if (t.headAnimated) t.headTicks = (t.headTicks | 0) + 1; }
       } else if (t.type === 'book') {
         // TileEntityEnchantmentTable.update
         const p = g.player;
@@ -494,6 +499,7 @@ export class TileEntityRenderer {
         }
         outer.add(model);
         obj.add(outer);
+        t.dragonJaw = model.dragonJaw || null; t.piglinEars = model.piglinEars || null;
         break;
       }
       case 'banner': {
@@ -752,6 +758,11 @@ export class TileEntityRenderer {
         const f = t.prevLid + (t.lid - t.prevLid) * partial;
         t.shulkerLid.position.set(0, -f * 0.5 * 16, 0);
         t.shulkerLid.rotation.set(0, 270 * f * D2R, 0);
+      } else if (t.type === 'skull' && (t.dragonJaw || t.piglinEars)) {
+        // getAnimation: ticks + partial while animated; DragonHeadModel jaw (sin(f*PI*0.2)+1)*0.2
+        const F = Math.fround, f = F(t.headAnimated ? (t.headTicks | 0) + partial : t.headTicks | 0), a = F(F(f * F(Math.PI)) * F(0.2));
+        if (t.dragonJaw) { t.dragonJaw.rx = F((Math.sin(a) + 1) * F(0.2)); t.dragonJaw.sync(); }
+        if (t.piglinEars) { t.piglinEars[0].rz = F(-(Math.cos(F(a * F(1.2))) + 2.5) * F(0.2)); t.piglinEars[1].rz = F((Math.cos(a) + 2.5) * F(0.2)); for (const e of t.piglinEars) e.sync(); }
       } else if (t.type === 'banner' && t.bannerSwing) {
         const time = Number(this.game.world.worldAge ?? this.ticks) + partial + t.x * 7 + t.y * 9 + t.z * 13;
         t.bannerSwing.rotation.x = bannerSwing(time);
@@ -823,6 +834,7 @@ export function skullModel(type, mat) {
   if (type === 5) {
     const d = blockModel('dragonHead', ['head', 'jaw']);
     d.jaw.rx = 0.2;
+    model.dragonJaw = d.jaw;
     const g = new Node(); g.position.set(0, -0.374375 * 16, 0); g.scale.setScalar(0.75);
     g.add(d.head.build()); d.head.setMaterial(mat);
     model.add(g);
